@@ -4,18 +4,31 @@ const navLinks = [
   { label: "Pricing", href: "#pricing" },
   { label: "FAQ", href: "#faq" },
 ];
+import Image from "next/image";
 
 export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <nav className="section-container flex h-18 items-center justify-between">
-        <a href="#" className="flex items-center gap-2">
-          <span className="rounded-xl bg-blue-600 px-2 py-1 text-sm font-bold text-white">
-            EZE
-          </span>
-          <span className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
-            EasyEnglish
-          </span>
+        <a href="#" className="flex items-center gap-3">
+          <Image
+            src="/1.jpg"
+            alt="Easy English Logo"
+            width={46}
+            height={46}
+            className="rounded-xl object-cover"
+            priority
+          />
+
+          <div className="leading-tight">
+            <span className="block text-base font-extrabold tracking-tight text-blue-600 sm:text-lg">
+              EASY ENGLISH
+            </span>
+
+            <span className="hidden text-xs font-medium text-cyan-400 sm:block">
+              Unlock your potential
+            </span>
+          </div>
         </a>
 
         <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
