@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FluentPath - Learn English Faster",
+  title: "EasyEnglish - Learn English Faster",
   description:
     "Premium eLearning platform to help you speak English with confidence.",
 };
