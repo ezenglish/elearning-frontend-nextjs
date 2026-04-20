@@ -1,0 +1,28 @@
+export default function CTA() {
+  return (
+    <section className="section-spacing">
+      <div className="section-container">
+        <div className="rounded-3xl bg-gradient-to-r from-blue-700 to-slate-900 px-6 py-12 text-center text-white shadow-2xl shadow-blue-900/30 sm:px-10">
+          <p className="text-sm font-semibold text-blue-100">
+            Start your fluency journey today
+          </p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            Join FluentPath and speak English with confidence
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-sm text-blue-100 sm:text-base">
+            Get full access to premium lessons, live speaking clubs, and AI coaching.
+            Try it free for 7 days.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <button className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-50">
+              Start Free Trial
+            </button>
+            <button className="rounded-xl border border-blue-200 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+              Talk to an Advisor
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

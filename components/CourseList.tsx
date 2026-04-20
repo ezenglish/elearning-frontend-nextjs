@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const courses = [
   { id: 1, title: "Basic Grammar", level: "Beginner" },
   { id: 2, title: "Listening Skills", level: "Intermediate" },
@@ -18,8 +20,11 @@ export default function CourseList() {
               key={course.id}
               className="bg-white rounded-[20px] shadow-md overflow-hidden hover:-translate-y-1 transition"
             >
-              <img
-                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f"
+              <Image
+                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop"
+                alt={course.title}
+                width={1200}
+                height={800}
                 className="w-full h-[200px] object-cover"
               />
 
