@@ -1,36 +1,196 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📘 E-Learning English Platform (Next.js)
 
-## Getting Started
+## 🚀 Giới thiệu
 
-First, run the development server:
+Dự án E-Learning English là một nền tảng học tiếng Anh trực tuyến, được xây dựng bằng **Next.js (App Router)**, hướng tới kiến trúc tách biệt Frontend và Backend.
+
+* Frontend: Next.js + TailwindCSS
+* Backend (planned): ASP.NET Core API
+* Database (planned): PostgreSQL
+
+---
+
+## 🏗️ Cấu trúc thư mục
+
+```
+src/
+├── app/                    # App Router (Next.js)
+│   ├── layout.tsx          # Root layout
+│   ├── page.tsx            # Trang chủ
+│
+├── components/             # UI components tái sử dụng
+│   ├── Navbar.tsx
+│   ├── Hero.tsx
+│   ├── CourseList.tsx
+│   ├── Footer.tsx
+│
+├── services/               # Gọi API (future)
+├── types/                  # TypeScript types (future)
+```
+
+---
+
+## ⚙️ Cài đặt & chạy project
+
+### 1. Clone project
+
+```bash
+git clone <repo-url>
+cd elearning-english
+```
+
+### 2. Cài dependencies
+
+```bash
+npm install
+```
+
+### 3. Chạy project
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+👉 Mở trình duyệt: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🧩 Các thành phần chính
 
-## Learn More
+### 1. Navbar
 
-To learn more about Next.js, take a look at the following resources:
+* Hiển thị logo (EZE English)
+* Menu điều hướng
+* Nút Login
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. Hero Section
 
-## Deploy on Vercel
+* Banner chính của trang
+* Call-to-action (Get Started)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 3. CourseList
+
+* Hiển thị danh sách khóa học
+* Dữ liệu mock (sẽ thay bằng API)
+
+---
+
+### 4. Footer
+
+* Thông tin bản quyền
+
+---
+
+## 🖼️ Luồng UI trang chủ
+
+```
+Navbar
+  ↓
+Hero (Banner)
+  ↓
+Course List
+  ↓
+Footer
+```
+
+---
+
+## 🔌 Kết nối Backend (Planned)
+
+Frontend sẽ gọi API từ ASP.NET:
+
+```
+Next.js (Frontend)
+   ↓ fetch()
+ASP.NET Core API
+   ↓
+PostgreSQL
+```
+
+Ví dụ:
+
+```ts
+const res = await fetch("http://localhost:5000/api/courses");
+const data = await res.json();
+```
+
+---
+
+## 📱 Responsive Design
+
+Sử dụng TailwindCSS:
+
+```tsx
+grid grid-cols-1 md:grid-cols-3
+```
+
+---
+
+## 🔐 Authentication (Planned)
+
+* Đăng ký / đăng nhập
+* JWT Authentication
+* Role-based (Student / Teacher / Admin)
+
+---
+
+## ⚠️ Các lỗi thường gặp
+
+### 1. Component không render
+
+* Sai `export default`
+* Sai import `{}` vs default
+
+---
+
+### 2. Hydration Error
+
+* Dùng `Math.random()` / `Date.now()`
+* SSR khác Client
+* Fix nhanh:
+
+```tsx
+<html suppressHydrationWarning>
+```
+
+---
+
+## 📌 TODO (Roadmap)
+
+* [ ] Kết nối API thật
+* [ ] Trang danh sách khóa học
+* [ ] Trang chi tiết khóa học
+* [ ] Login / Register
+* [ ] Dashboard học tập
+* [ ] Video learning + progress tracking
+
+---
+
+## 💡 Định hướng mở rộng
+
+* Microservices backend
+* Mobile app (React Native)
+* AI recommendation course
+* Real-time chat (WebSocket)
+
+---
+
+## 👨‍💻 Tác giả
+
+* Project by: You 🚀
+
+---
+
+## ⭐ Ghi chú
+
+Đây là phiên bản MVP (Minimum Viable Product), tập trung vào:
+
+* UI cơ bản
+* Kiến trúc rõ ràng
+* Dễ mở rộng backend
+
+---
