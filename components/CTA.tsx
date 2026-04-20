@@ -7,7 +7,7 @@ export default function CTA() {
             Start your fluency journey today
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Join FluentPath and speak English with confidence
+            Join EasyEnglish and speak English with confidence
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm text-blue-100 sm:text-base">
             Get full access to premium lessons, live speaking clubs, and AI coaching.

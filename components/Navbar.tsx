@@ -11,10 +11,10 @@ export default function Navbar() {
       <nav className="section-container flex h-18 items-center justify-between">
         <a href="#" className="flex items-center gap-2">
           <span className="rounded-xl bg-blue-600 px-2 py-1 text-sm font-bold text-white">
-            FP
+            EZE
           </span>
           <span className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
-            FluentPath
+            EasyEnglish
           </span>
         </a>
 

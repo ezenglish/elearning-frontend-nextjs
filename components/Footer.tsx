@@ -5,9 +5,9 @@ export default function Footer() {
         <div className="md:col-span-2">
           <div className="flex items-center gap-2">
             <span className="rounded-xl bg-blue-600 px-2 py-1 text-sm font-bold text-white">
-              FP
+              EZE
             </span>
-            <p className="text-lg font-semibold text-white">FluentPath</p>
+            <p className="text-lg font-semibold text-white">EasyEnglish</p>
           </div>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
             Premium English learning platform for ambitious learners who want real
@@ -37,7 +37,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        © 2026 FluentPath. All rights reserved.
+        © 2026 EasyEnglish. All rights reserved.
       </div>
     </footer>
   );
