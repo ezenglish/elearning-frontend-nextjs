@@ -1,32 +1,32 @@
 const testimonials = [
   {
     name: "Emma Watson",
-    role: "Product Manager, Singapore",
+    role: "Quản lý sản phẩm, Singapore",
     quote:
-      "I became confident in meetings after just two months. The speaking practice is practical and intense.",
+      "Chỉ sau 2 tháng, tôi tự tin hơn hẳn khi họp với đối tác quốc tế. Lộ trình luyện nói rất thực tế và hiệu quả.",
   },
   {
     name: "Daniel Tran",
-    role: "IELTS Learner, Vietnam",
+    role: "Học viên IELTS, Việt Nam",
     quote:
-      "My IELTS speaking improved from 6.0 to 7.5. The feedback is clear and helps me fix mistakes fast.",
+      "Điểm IELTS Speaking của tôi tăng từ 6.0 lên 7.5. Nhận xét rõ ràng, sửa đúng lỗi nên tiến bộ rất nhanh.",
   },
   {
     name: "Carla Rivera",
-    role: "Marketing Specialist, Mexico",
+    role: "Chuyên viên Marketing, Mexico",
     quote:
-      "The course flow is polished and easy to follow. It feels like learning with a private coach.",
+      "Cấu trúc khóa học rất chỉn chu và dễ theo. Cảm giác như có gia sư đồng hành xuyên suốt.",
   },
 ];
 
 export default function Testimonials() {
   return (
-    <section className="section-spacing bg-white">
+    <section id="danh-gia" className="section-spacing scroll-mt-24 bg-white">
       <div className="section-container">
         <div className="mb-10 text-center">
-          <p className="text-sm font-semibold text-blue-600">Testimonials</p>
+          <p className="text-sm font-semibold text-blue-600">Cảm nhận học viên</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Loved by learners around the world
+            Được yêu thích bởi học viên trên toàn thế giới
           </h2>
         </div>
 

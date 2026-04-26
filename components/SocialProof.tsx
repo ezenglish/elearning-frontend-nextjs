@@ -9,28 +9,28 @@ export default function SocialProof() {
             <div>
               <p className="text-3xl font-bold text-slate-900">4.9/5.0</p>
               <p className="mt-1 text-sm text-slate-600">
-                Rated by 12,000+ English learners
+                Được đánh giá bởi hơn 12.000 học viên tiếng Anh
               </p>
             </div>
 
             <div>
               <p className="text-3xl font-bold text-slate-900">50,000+</p>
               <p className="mt-1 text-sm text-slate-600">
-                Active students across 120 countries
+                Học viên đang học tại 120+ quốc gia
               </p>
             </div>
 
             <div>
               <p className="text-3xl font-bold text-slate-900">92%</p>
               <p className="mt-1 text-sm text-slate-600">
-                Learners improve speaking in 8 weeks
+                Học viên cải thiện giao tiếp sau 8 tuần
               </p>
             </div>
           </div>
 
           <div className="mt-7 border-t border-slate-200 pt-5">
             <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Teams and professionals from these companies learn with us
+              Được đội ngũ và chuyên gia từ các doanh nghiệp tin tưởng
             </p>
             <div className="grid grid-cols-2 gap-3 text-center text-sm font-semibold text-slate-500 sm:grid-cols-3 lg:grid-cols-5">
               {logos.map((logo) => (

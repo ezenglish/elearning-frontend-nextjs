@@ -1,71 +1,112 @@
-const plans = [
+type ToeicPlan = {
+  name: string;
+  audience: string;
+  duration: string;
+  oldPrice?: string;
+  price: string;
+  note?: string;
+  badge?: string;
+  cta: string;
+  highlight?: boolean;
+  features: string[];
+};
+
+const plans: ToeicPlan[] = [
   {
-    name: "Starter",
-    price: "$19",
-    description: "Perfect for consistent self-study",
+    name: "TOEIC Cơ Bản",
+    audience: "Mất gốc / Người mới bắt đầu",
+    duration: "42 buổi (14 + 4 + 24) + 5 buổi thi thử",
+    oldPrice: "7.500.000đ",
+    price: "7.500.000đ",
+    note: "Lộ trình nền tảng giúp bạn xây gốc chắc và làm quen đề thi TOEIC.",
+    cta: "Đăng ký ngay",
     features: [
-      "Access to 100+ video lessons",
-      "Daily vocabulary trainer",
-      "Weekly quiz and progress report",
+      "Xây móng ngữ pháp và từ vựng từ đầu",
+      "Làm quen format bài thi TOEIC Part 1-7",
+      "Giải đề thực chiến theo từng giai đoạn",
+      "Thi thử mô phỏng để đánh giá năng lực",
     ],
-    highlight: false,
   },
   {
-    name: "Pro",
-    price: "$39",
-    description: "Best for fast speaking improvement",
+    name: "TOEIC 1 Kèm 1",
+    audience: "Muốn tăng điểm nhanh / cá nhân hóa",
+    duration: "42 buổi cá nhân hóa + 5 mock tests",
+    oldPrice: "7.500.000đ",
+    price: "4.500.000đ",
+    note: "Giảng viên theo sát 1-1, tối ưu tốc độ tiến bộ theo điểm mục tiêu.",
+    cta: "Tư vấn ngay",
     features: [
-      "Everything in Starter",
-      "Live speaking rooms 3x/week",
-      "AI pronunciation coach",
+      "Phương pháp giải nhanh theo từng dạng bài",
+      "Chữa đề chuyên sâu, tăng tốc độ làm bài",
+      "Theo dõi tiến độ hằng tuần cùng giảng viên",
+      "Định hướng chiến lược thi thật và tâm lý phòng thi",
     ],
+  },
+  {
+    name: "TOEIC 1 Kèm 1 Ưu Đãi",
+    audience: "Người đăng ký đầu tiên",
+    duration: "42 buổi 1-1 + 5 mock tests ưu tiên lịch đẹp",
+    oldPrice: "7.500.000đ",
+    price: "4.500.000đ",
+    badge: "Ưu đãi giới hạn",
+    note: "Gói nổi bật cho học viên chốt sớm, giữ mức học phí tốt nhất hiện tại.",
+    cta: "Giữ suất ưu đãi",
     highlight: true,
-  },
-  {
-    name: "Elite",
-    price: "$79",
-    description: "For career and exam breakthroughs",
     features: [
-      "Everything in Pro",
-      "1:1 coach session every week",
-      "Custom IELTS/Business roadmap",
+      "Trọn quyền lợi của khóa TOEIC 1 kèm 1",
+      "Ưu tiên xếp lịch học theo khung giờ mong muốn",
+      "Ưu tiên xếp lớp và hỗ trợ tài liệu ôn thi",
+      "Tặng buổi định hướng chiến lược tăng điểm đầu khóa",
     ],
-    highlight: false,
   },
 ];
 
 export default function Pricing() {
   return (
-    <section id="pricing" className="section-spacing">
+    <section id="pricing" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Pricing Plans</p>
+          <p className="text-sm font-semibold text-blue-600">Học phí TOEIC</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Flexible plans for every learning goal
+            Khóa học TOEIC & Học phí
           </h2>
+          <p className="mt-4 text-slate-600">
+            Lựa chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
+          </p>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => (
             <article
               key={plan.name}
-              className={`soft-card p-6 ${
+              className={`soft-card hover-lift relative flex h-full flex-col p-6 ${
                 plan.highlight
-                  ? "border-blue-600 ring-2 ring-blue-200"
+                  ? "bg-gradient-to-b from-blue-50 to-white ring-2 ring-blue-300 md:scale-[1.03]"
                   : "border-slate-200"
               }`}
             >
               {plan.highlight ? (
-                <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white">
-                  Most Popular
+                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-blue-500/30">
+                  {plan.badge}
                 </span>
               ) : null}
-              <h3 className="mt-4 text-2xl font-bold text-slate-900">{plan.name}</h3>
-              <p className="mt-2 text-sm text-slate-600">{plan.description}</p>
-              <p className="mt-4 text-4xl font-bold text-slate-900">
-                {plan.price}
-                <span className="text-base font-medium text-slate-500">/month</span>
+              <p className="text-sm font-semibold text-blue-600">{plan.audience}</p>
+              <h3 className="mt-2 text-2xl font-bold text-slate-900">{plan.name}</h3>
+              <p className="mt-3 text-sm text-slate-600">{plan.note}</p>
+              <p className="mt-3 text-sm font-medium text-slate-600">
+                Thời lượng: {plan.duration}
               </p>
+
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                {plan.oldPrice ? (
+                  <p className="text-sm text-slate-500">
+                    Giá gốc:{" "}
+                    <span className="line-through decoration-2">{plan.oldPrice}</span>
+                  </p>
+                ) : null}
+                <p className="mt-1 text-3xl font-bold text-slate-900">{plan.price}</p>
+              </div>
+
               <ul className="mt-5 space-y-2 text-sm text-slate-700">
                 {plan.features.map((feature) => (
                   <li key={feature}>✓ {feature}</li>
@@ -74,11 +115,11 @@ export default function Pricing() {
               <button
                 className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   plan.highlight
-                    ? "bg-blue-600 text-white hover:bg-blue-700"
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30 hover:bg-blue-700"
                     : "border border-slate-300 text-slate-700 hover:border-blue-500 hover:text-blue-700"
                 }`}
               >
-                Choose {plan.name}
+                {plan.cta}
               </button>
             </article>
           ))}

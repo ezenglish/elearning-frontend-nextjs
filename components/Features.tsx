@@ -1,26 +1,26 @@
 const features = [
   {
-    title: "Live Speaking Rooms",
+    title: "Phòng luyện nói trực tiếp",
     description:
-      "Practice with expert tutors and peers in guided conversation sessions every day.",
+      "Luyện phản xạ cùng giảng viên và bạn học trong các phiên hội thoại có định hướng mỗi ngày.",
     icon: "🎙️",
   },
   {
-    title: "AI Pronunciation Coach",
+    title: "AI sửa phát âm thông minh",
     description:
-      "Get instant pronunciation and fluency feedback while speaking naturally.",
+      "Nhận phản hồi tức thì về phát âm, ngữ điệu và độ trôi chảy ngay khi bạn nói.",
     icon: "🤖",
   },
   {
-    title: "Structured Learning Paths",
+    title: "Lộ trình học có cấu trúc",
     description:
-      "Follow goal-based roadmaps for Grammar, IELTS, Business English, and more.",
+      "Theo sát mục tiêu Ngữ pháp, IELTS, Business English và nhiều kỹ năng quan trọng khác.",
     icon: "🧭",
   },
   {
-    title: "Progress Analytics",
+    title: "Báo cáo tiến bộ rõ ràng",
     description:
-      "Track your vocabulary, confidence, and test readiness with clear dashboards.",
+      "Theo dõi từ vựng, độ tự tin và mức sẵn sàng thi qua dashboard trực quan.",
     icon: "📈",
   },
 ];
@@ -30,13 +30,13 @@ export default function Features() {
     <section id="features" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Why Choose Us</p>
+          <p className="text-sm font-semibold text-blue-600">Vì sao chọn chúng tôi</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Everything you need to become fluent faster
+            Mọi thứ bạn cần để tiến bộ nhanh và bền vững
           </h2>
           <p className="mt-4 text-slate-600">
-            Built for modern learners who want practical outcomes, confidence, and
-            a premium learning experience.
+            Thiết kế cho người học hiện đại muốn kết quả thực tế, sự tự tin khi giao
+            tiếp và trải nghiệm học tập cao cấp.
           </p>
         </div>
 

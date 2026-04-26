@@ -1,23 +1,23 @@
 const faqs = [
   {
-    question: "How fast can I improve my speaking?",
+    question: "Mình có thể cải thiện giao tiếp nhanh đến mức nào?",
     answer:
-      "Most learners feel noticeable improvement in confidence within 4 to 8 weeks with consistent practice.",
+      "Phần lớn học viên cảm nhận sự tự tin tăng rõ rệt sau 4-8 tuần nếu duy trì lịch học đều đặn.",
   },
   {
-    question: "Is this suitable for beginners?",
+    question: "Người mới bắt đầu có học được không?",
     answer:
-      "Yes. We have beginner-friendly paths and a placement quiz to match you to the right level.",
+      "Có. Chúng tôi có lộ trình cho người mất gốc và bài kiểm tra đầu vào để xếp đúng trình độ.",
   },
   {
-    question: "Do you provide IELTS preparation?",
+    question: "Nền tảng có lộ trình IELTS không?",
     answer:
-      "Absolutely. Our IELTS path includes speaking simulations, writing feedback, and strategy sessions.",
+      "Có đầy đủ. Lộ trình IELTS gồm mô phỏng Speaking, nhận xét Writing và chiến lược làm bài theo band mục tiêu.",
   },
   {
-    question: "Can I cancel my subscription anytime?",
+    question: "Mình có thể hủy gói bất cứ lúc nào không?",
     answer:
-      "Yes, all plans are monthly and you can cancel anytime from your account dashboard.",
+      "Có. Tất cả gói đều theo tháng và bạn có thể hủy trực tiếp trong trang quản lý tài khoản.",
   },
 ];
 
@@ -26,9 +26,9 @@ export default function FAQ() {
     <section id="faq" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">FAQ</p>
+          <p className="text-sm font-semibold text-blue-600">Câu hỏi thường gặp</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Everything you need to know
+            Mọi thông tin bạn cần trước khi bắt đầu
           </h2>
         </div>
 

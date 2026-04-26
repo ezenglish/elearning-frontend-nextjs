@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EasyEnglish - Learn English Faster",
+  title: "EasyEnglish - Học tiếng Anh bứt phá",
   description:
-    "Premium eLearning platform to help you speak English with confidence.",
+    "Nền tảng eLearning cao cấp giúp bạn chinh phục tiếng Anh tự tin và thực chiến.",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="vi"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >

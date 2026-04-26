@@ -9,12 +9,14 @@ import Navbar from "@/components/Navbar";
 import Pricing from "@/components/Pricing";
 import SocialProof from "@/components/SocialProof";
 import Testimonials from "@/components/Testimonials";
+import ToeicCourses from "@/components/ToeicCourses";
 
 export default function Home() {
   return (
-    <div className="bg-slate-50 text-slate-900">
+    <div id="trang-chu" className="bg-slate-50 text-slate-900">
       <Navbar />
       <Hero />
+      <ToeicCourses />
       <SocialProof />
       <Courses />
       <Features />

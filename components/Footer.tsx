@@ -1,6 +1,6 @@
 export default function Footer() {
   return (
-    <footer className="bg-slate-950 text-slate-300">
+    <footer id="lien-he" className="scroll-mt-24 bg-slate-950 text-slate-300">
       <div className="section-container grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-2">
           <div className="flex items-center gap-2">
@@ -10,34 +10,34 @@ export default function Footer() {
             <p className="text-lg font-semibold text-white">EasyEnglish</p>
           </div>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
-            Premium English learning platform for ambitious learners who want real
-            speaking confidence for work, study, and life.
+            Nền tảng học tiếng Anh cao cấp cho người học nghiêm túc, mong muốn giao
+            tiếp tự tin phục vụ công việc, học tập và phát triển sự nghiệp.
           </p>
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-white">Company</p>
+          <p className="text-sm font-semibold text-white">Về EasyEnglish</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-400">
-            <li>About Us</li>
-            <li>Careers</li>
+            <li>Giới thiệu</li>
+            <li>Tuyển dụng</li>
             <li>Blog</li>
-            <li>Contact</li>
+            <li>Liên hệ</li>
           </ul>
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-white">Resources</p>
+          <p className="text-sm font-semibold text-white">Tài nguyên</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-400">
-            <li>Help Center</li>
-            <li>Community</li>
-            <li>Privacy Policy</li>
-            <li>Terms of Service</li>
+            <li>Trung tâm hỗ trợ</li>
+            <li>Cộng đồng học viên</li>
+            <li>Chính sách bảo mật</li>
+            <li>Điều khoản sử dụng</li>
           </ul>
         </div>
       </div>
 
       <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        © 2026 EasyEnglish. All rights reserved.
+        © 2026 EasyEnglish. Bảo lưu mọi quyền.
       </div>
     </footer>
   );
