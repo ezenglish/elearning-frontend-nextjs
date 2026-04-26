@@ -5,6 +5,7 @@ const navLinks = [
   { label: "Liên hệ", href: "#lien-he" },
 ];
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Navbar() {
   return (
@@ -44,12 +45,18 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button className="hidden rounded-xl px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:block">
+          <Link
+            href="/login"
+            className="hidden rounded-xl px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:block"
+          >
             Đăng nhập
-          </button>
-          <button className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700">
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+          >
             Đăng ký
-          </button>
+          </Link>
         </div>
       </nav>
     </header>

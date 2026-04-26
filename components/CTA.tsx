@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function CTA() {
   return (
     <section className="section-spacing">
@@ -14,17 +16,19 @@ export default function CTA() {
             coach đồng hành. Trải nghiệm miễn phí 7 ngày.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <button className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-50">
+            <Link
+              href="/register"
+              className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-50"
+            >
               Bắt đầu học thử
-            </button>
+            </Link>
             <a
               href="https://www.facebook.com/profile.php?id=61580931628342"
               target="_blank"
               rel="noopener noreferrer"
+              className="rounded-xl border border-blue-200 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
             >
-              <button className="rounded-xl border border-blue-200 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-                Nhận tư vấn lộ trình
-              </button>
+              Nhận tư vấn lộ trình
             </a>
           </div>
         </div>
