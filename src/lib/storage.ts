@@ -1,8 +1,40 @@
+import { AuthUser } from "@/src/types/auth.type";
+
+const isBrowser = typeof window !== "undefined";
+
 export const storage = {
-    getToken: () => localStorage.getItem("access_token"),
-    setToken: (token: string) => localStorage.setItem("access_token", token),
-    removeToken: () => localStorage.removeItem("access_token"),
-    setUser: (user: any) => localStorage.setItem("user", JSON.stringify(user)),
-    getUser: () => { const raw = localStorage.getItem("user"); return raw ? JSON.parse(raw) : null; },
-    clearAll: () => { localStorage.removeItem("access_token"); localStorage.removeItem("user"); },
+  getToken: () =>
+    isBrowser ? localStorage.getItem("access_token") : null,
+
+  setToken: (token: string) => {
+    if (isBrowser) localStorage.setItem("access_token", token);
+  },
+
+  removeToken: () => {
+    if (isBrowser) localStorage.removeItem("access_token");
+  },
+
+  setUser: (user: AuthUser) => {
+    if (isBrowser) {
+      localStorage.setItem("user", JSON.stringify(user));
+    }
+  },
+
+  getUser: () => {
+    if (!isBrowser) return null;
+
+    const raw = localStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  },
+
+  removeUser: () => {
+    if (isBrowser) localStorage.removeItem("user");
+  },
+
+  clearAll: () => {
+    if (isBrowser) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+    }
+  },
 };

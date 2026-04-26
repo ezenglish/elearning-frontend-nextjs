@@ -16,6 +16,10 @@ type LoginForm = {
   remember: boolean;
 };
 
+function normalizeRole(role: unknown): string {
+  return typeof role === "string" ? role.trim().toLowerCase() : "";
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -53,7 +57,35 @@ export default function LoginPage() {
     setApiError("");
     setIsSubmitting(true);
 
-    try { const data = await authService.login({ email: form.email, password: form.password, }); storage.setToken(data.access_token); storage.setUser(data.user); router.push("/dashboard"); } catch (error: any) { setApiError( error?.response?.data?.message || "Đăng nhập thất bại" ); }
+    try {
+      const data = await authService.login({
+        email: form.email,
+        password: form.password,
+      });
+
+      storage.setToken(data.access_token);
+      storage.setUser(data.user);
+
+      const role = normalizeRole(data?.user?.roles?.[0]);
+      if (role === "student") router.push("/dashboard/student");
+      else if (role === "teacher") router.push("/dashboard/teacher");
+      else if (role === "admin") router.push("/dashboard/admin");
+      else router.push("/");
+    } catch (error: unknown) {
+      const message =
+  typeof error === "object" &&
+  error !== null &&
+  "response" in error &&
+  typeof (error as { response?: { data?: { message?: unknown } } }).response
+    ?.data?.message === "string"
+    ? (error as { response?: { data?: { message?: string } } }).response
+        ?.data?.message ?? "Đăng nhập thất bại"
+    : "Đăng nhập thất bại";
+
+setApiError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

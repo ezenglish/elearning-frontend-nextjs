@@ -11,7 +11,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <nav className="section-container flex h-18 items-center justify-between">
-        <a href="/" className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3">
           <Image
             src="/1.jpg"
             alt="Logo Easy English"
@@ -30,17 +30,17 @@ export default function Navbar() {
               Mở khóa tiềm năng của bạn
             </span>
           </div>
-        </a>
+        </Link>
 
         <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
           {navLinks.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="transition hover:text-blue-600"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
