@@ -1,0 +1,1 @@
+export interface LoginRequest { email: string; password: string; } export interface LoginResponse { access_token: string; user: { user_id: string; email: string; full_name: string; roles: any[]; }; }
