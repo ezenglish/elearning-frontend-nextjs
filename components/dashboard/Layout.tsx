@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import Header from "@/components/dashboard/Header";
-import { storage } from "@/src/lib/storage";
+import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
 
 type DashboardLayoutProps = {
   requiredRole: "student" | "teacher" | "admin";
@@ -20,6 +20,16 @@ function normalizeRole(role: unknown): string {
   return typeof role === "string" ? role.trim().toLowerCase() : "";
 }
 
+function extractRoles(user: unknown): string[] {
+  if (!user || typeof user !== "object") return [];
+  const u = user as { roles?: unknown[]; role?: unknown };
+  const fromRoles = Array.isArray(u.roles)
+    ? u.roles.map((r) => normalizeRole(r)).filter(Boolean)
+    : [];
+  const fallback = normalizeRole(u.role);
+  return fromRoles.length ? fromRoles : fallback ? [fallback] : [];
+}
+
 export default function DashboardLayout({
   requiredRole,
   roleLabel,
@@ -30,23 +40,18 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const auth = useMemo(() => {
-    const token = storage.getToken?.();
-    const user = storage.getUser?.();
-    const role = normalizeRole(user?.roles?.[0]);
-    return { token, role };
-  }, []);
+  const auth = useAuthSnapshot();
+  const roles = useMemo(() => extractRoles(auth.user), [auth.user]);
 
   useEffect(() => {
     if (!auth.token) {
       router.replace("/login");
       return;
     }
-    if (auth.role !== requiredRole) {
+    if (!roles.includes(requiredRole)) {
       router.replace("/");
     }
-  }, [auth.role, auth.token, requiredRole, router]);
+  }, [auth.token, roles, requiredRole, router]);
 
   return (
     <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50">

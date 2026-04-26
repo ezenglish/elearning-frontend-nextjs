@@ -1,3 +1,5 @@
+"use client";
+
 const navLinks = [
   { label: "Trang chủ", href: "/" },
   { label: "Khóa học", href: "/#khoa-hoc" },
@@ -6,8 +8,53 @@ const navLinks = [
 ];
 import Image from "next/image";
 import Link from "next/link";
+import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { storage } from "@/src/lib/storage";
+import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+
+function normalizeRole(role: unknown): string {
+  return typeof role === "string" ? role.trim().toLowerCase() : "";
+}
+
+function extractRoles(user: unknown): string[] {
+  if (!user || typeof user !== "object") return [];
+  const u = user as { roles?: unknown[]; role?: unknown };
+  const fromRoles = Array.isArray(u.roles)
+    ? u.roles.map((r) => normalizeRole(r)).filter(Boolean)
+    : [];
+  const fallback = normalizeRole(u.role);
+  return fromRoles.length ? fromRoles : fallback ? [fallback] : [];
+}
+
+function displayName(user: unknown): string {
+  if (!user || typeof user !== "object") return "";
+  const u = user as { full_name?: unknown; name?: unknown; email?: unknown };
+  const fullName = typeof u.full_name === "string" ? u.full_name : "";
+  const name = typeof u.name === "string" ? u.name : "";
+  const email = typeof u.email === "string" ? u.email : "";
+  return fullName || name || email;
+}
 
 export default function Navbar() {
+  const router = useRouter();
+  const auth = useAuthSnapshot();
+  const isAuthed = Boolean(auth.token);
+  const userLabel = displayName(auth.user);
+  const roles = extractRoles(auth.user);
+
+  const dashboardHref = useMemo(() => {
+    if (roles.includes("admin")) return "/dashboard/admin";
+    if (roles.includes("teacher")) return "/dashboard/teacher";
+    if (roles.includes("student")) return "/dashboard/student";
+    return "/";
+  }, [roles]);
+
+  const onLogout = () => {
+    storage.clearAll?.();
+    router.replace("/login");
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <nav className="section-container flex h-18 items-center justify-between">
@@ -45,18 +92,46 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="hidden rounded-xl px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:block"
-          >
-            Đăng nhập
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
-          >
-            Đăng ký
-          </Link>
+          {!isAuthed ? (
+            <>
+              <Link
+                href="/login"
+                className="hidden rounded-xl px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:block"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/register"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+              >
+                Đăng ký
+              </Link>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="hidden rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 sm:inline-flex"
+                aria-label="Thông báo"
+              >
+                🔔
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push(dashboardHref)}
+                className="hidden rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 sm:inline-flex"
+              >
+                {userLabel || "Tài khoản"} <span className="ml-1">▼</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+              >
+                Đăng xuất
+              </button>
+            </>
+          )}
         </div>
       </nav>
     </header>
