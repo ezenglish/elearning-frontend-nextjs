@@ -16,7 +16,7 @@ export default function Navbar() {
             alt="Logo Easy English"
             width={46}
             height={46}
-            className="rounded-xl object-cover"
+            className="rounded-xl object-cover w-10 h-auto"
             priority
           />
 

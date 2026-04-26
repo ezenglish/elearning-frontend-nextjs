@@ -17,9 +17,15 @@ export default function CTA() {
             <button className="rounded-xl bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-blue-50">
               Bắt đầu học thử
             </button>
-            <button className="rounded-xl border border-blue-200 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              Nhận tư vấn lộ trình
-            </button>
+            <a
+              href="https://www.facebook.com/profile.php?id=61580931628342"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <button className="rounded-xl border border-blue-200 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                Nhận tư vấn lộ trình
+              </button>
+            </a>
           </div>
         </div>
       </div>
