@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
-import AuthLayout from "@/components/auth/AuthLayout";
+import AuthCentered from "@/components/auth/AuthCentered";
 
 type RegisterForm = {
   fullName: string;
@@ -66,11 +66,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthLayout
-      title="Tạo tài khoản mới"
-      subtitle="Bắt đầu học tiếng Anh ngay hôm nay."
-      quote="Từ mất gốc đến giao tiếp tự tin chỉ sau vài tháng học đúng phương pháp."
-    >
+    <AuthCentered title="Tạo tài khoản" subtitle="Bắt đầu học tiếng Anh ngay hôm nay.">
       <AuthCard>
         <form className="space-y-1" onSubmit={onSubmit} noValidate>
           <AuthInput
@@ -177,6 +173,6 @@ export default function RegisterPage() {
           </Link>
         </p>
       </AuthCard>
-    </AuthLayout>
+    </AuthCentered>
   );
 }

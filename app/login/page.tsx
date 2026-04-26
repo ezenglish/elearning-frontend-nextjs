@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
-import AuthLayout from "@/components/auth/AuthLayout";
 import SocialLogin from "@/components/auth/SocialLogin";
+import AuthCentered from "@/components/auth/AuthCentered";
 
 type LoginForm = {
   email: string;
@@ -49,10 +49,9 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthLayout
-      title="Chào mừng trở lại"
-      subtitle="Đăng nhập để tiếp tục hành trình học tiếng Anh của bạn."
-      quote="Lộ trình rõ ràng, giảng viên sát sao và nền tảng rất mượt. Mình tiến bộ nhanh hơn kỳ vọng."
+    <AuthCentered
+      title="Đăng nhập"
+      subtitle="Tiếp tục hành trình học tiếng Anh của bạn."
     >
       <AuthCard>
         <form className="space-y-1" onSubmit={onSubmit} noValidate>
@@ -129,6 +128,6 @@ export default function LoginPage() {
           </Link>
         </p>
       </AuthCard>
-    </AuthLayout>
+    </AuthCentered>
   );
 }

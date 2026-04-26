@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
-import AuthLayout from "@/components/auth/AuthLayout";
+import AuthCentered from "@/components/auth/AuthCentered";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -37,10 +37,9 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthLayout
-      title="Quên mật khẩu?"
+    <AuthCentered
+      title="Quên mật khẩu"
       subtitle="Nhập email để nhận hướng dẫn đặt lại mật khẩu."
-      quote="Đội ngũ hỗ trợ phản hồi rất nhanh. Mọi bước đều rõ ràng và dễ thao tác."
     >
       <AuthCard>
         <form className="space-y-1" onSubmit={onSubmit} noValidate>
@@ -80,6 +79,6 @@ export default function ForgotPasswordPage() {
           </Link>
         </p>
       </AuthCard>
-    </AuthLayout>
+    </AuthCentered>
   );
 }

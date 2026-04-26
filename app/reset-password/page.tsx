@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
-import AuthLayout from "@/components/auth/AuthLayout";
+import AuthCentered from "@/components/auth/AuthCentered";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -43,11 +43,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <AuthLayout
-      title="Đặt lại mật khẩu"
-      subtitle="Tạo mật khẩu mới để tiếp tục học tập an toàn."
-      quote="Nền tảng chuyên nghiệp giúp mình quản lý tài khoản nhanh và bảo mật."
-    >
+    <AuthCentered title="Đặt lại mật khẩu" subtitle="Nhập mật khẩu mới của bạn.">
       <AuthCard>
         <form className="space-y-1" onSubmit={onSubmit} noValidate>
           <AuthInput
@@ -100,6 +96,6 @@ export default function ResetPasswordPage() {
           </Link>
         </p>
       </AuthCard>
-    </AuthLayout>
+    </AuthCentered>
   );
 }

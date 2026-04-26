@@ -1,8 +1,8 @@
 const navLinks = [
-  { label: "Trang chủ", href: "#trang-chu" },
-  { label: "Khóa học", href: "#khoa-hoc" },
-  { label: "Đánh giá", href: "#danh-gia" },
-  { label: "Liên hệ", href: "#lien-he" },
+  { label: "Trang chủ", href: "/" },
+  { label: "Khóa học", href: "/#khoa-hoc" },
+  { label: "Đánh giá", href: "/#danh-gia" },
+  { label: "Liên hệ", href: "/#lien-he" },
 ];
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +11,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <nav className="section-container flex h-18 items-center justify-between">
-        <a href="#trang-chu" className="flex items-center gap-3">
+        <a href="/" className="flex items-center gap-3">
           <Image
             src="/1.jpg"
             alt="Logo Easy English"
