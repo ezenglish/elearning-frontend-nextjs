@@ -17,6 +17,7 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
   - `/login`
   - `/register`
   - `/forgot-password`
+  - `/reset-password`
 - Student
   - `/dashboard`
     - `/dashboard/my-courses`
@@ -48,9 +49,10 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
 
 | URL | Purpose | Status |
 |---|---|---|
-| `/login` | Đăng nhập tài khoản học viên/nhân sự | Planned |
-| `/register` | Đăng ký tài khoản mới | Planned |
-| `/forgot-password` | Khôi phục mật khẩu qua email/SMS | Planned |
+| `/login` | Đăng nhập tài khoản học viên/nhân sự | Existing |
+| `/register` | Đăng ký tài khoản mới | Existing |
+| `/forgot-password` | Khôi phục mật khẩu qua email/SMS | Existing |
+| `/reset-password` | Thiết lập mật khẩu mới sau khi nhận liên kết xác thực | Existing |
 
 ## Student Routes
 
@@ -93,6 +95,7 @@ app/
   login/page.tsx
   register/page.tsx
   forgot-password/page.tsx
+  reset-password/page.tsx
   dashboard/
     page.tsx
     my-courses/page.tsx
