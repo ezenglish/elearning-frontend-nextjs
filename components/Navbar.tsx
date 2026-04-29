@@ -8,10 +8,10 @@ const navLinks = [
 ];
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { storage } from "@/src/lib/storage";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import UserDropdown from "@/components/navbar/UserDropdown";
 
 function normalizeRole(role: unknown): string {
   return typeof role === "string" ? role.trim().toLowerCase() : "";
@@ -38,10 +38,22 @@ function displayName(user: unknown): string {
 
 export default function Navbar() {
   const router = useRouter();
-  const auth = useAuthSnapshot();
-  const isAuthed = Boolean(auth.token);
-  const userLabel = displayName(auth.user);
-  const roles = extractRoles(auth.user);
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<unknown>(null);
+
+  useEffect(() => {
+    const sync = () => {
+      setToken(storage.getToken());
+      setUser(storage.getUser());
+    };
+    sync();
+    window.addEventListener("authchange", sync);
+    return () => window.removeEventListener("authchange", sync);
+  }, []);
+
+  const isAuthed = Boolean(token);
+  const userLabel = displayName(user);
+  const roles = extractRoles(user);
 
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
@@ -116,13 +128,23 @@ export default function Navbar() {
               >
                 🔔
               </button>
-              <button
-                type="button"
-                onClick={() => router.push(dashboardHref)}
-                className="hidden rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 sm:inline-flex"
-              >
-                {userLabel || "Tài khoản"} <span className="ml-1">▼</span>
-              </button>
+
+              <div className="hidden sm:block">
+                <UserDropdown
+                  userName={userLabel || "Tài khoản"}
+                  dashboardHref={dashboardHref}
+                  onLogout={onLogout}
+                />
+              </div>
+
+              <div className="sm:hidden">
+                <UserDropdown
+                  userName={userLabel || "Tài khoản"}
+                  dashboardHref={dashboardHref}
+                  onLogout={onLogout}
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={onLogout}
