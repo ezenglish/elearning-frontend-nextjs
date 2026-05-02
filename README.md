@@ -181,7 +181,7 @@ grid grid-cols-1 md:grid-cols-3
 
 ## 👨‍💻 Tác giả
 
-* Project by: You 🚀
+* Project by: David Nguyxn
 
 ---
 
