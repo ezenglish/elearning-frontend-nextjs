@@ -19,10 +19,17 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
   - `/forgot-password`
   - `/reset-password`
 - Student
-  - `/dashboard`
-    - `/dashboard/my-courses`
-    - `/dashboard/progress`
-    - `/dashboard/profile`
+  - `/dashboard/student`
+  - `/dashboard/my-courses`
+  - `/dashboard/progress`
+  - `/profile`
+  - `/schedule`
+  - `/homework/[id]`
+- Teacher
+  - `/dashboard/teacher`
+  - `/teacher/homework/create`
+- Admin
+  - `/dashboard/admin`
 - Learning
   - `/learn/[courseSlug]`
   - `/learn/[courseSlug]/[lessonSlug]`
@@ -58,10 +65,25 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
 
 | URL | Purpose | Status |
 |---|---|---|
-| `/dashboard` | Tổng quan học tập: tiến độ, lịch học, thông báo | Planned |
+| `/dashboard/student` | Dashboard học viên: tổng quan học tập | Existing |
 | `/dashboard/my-courses` | Danh sách khóa học đã đăng ký | Planned |
 | `/dashboard/progress` | Báo cáo điểm số, tiến độ, mục tiêu | Planned |
-| `/dashboard/profile` | Thông tin cá nhân, cài đặt tài khoản | Planned |
+| `/profile` | Thông tin cá nhân, đổi mật khẩu (tất cả role) | Existing |
+| `/schedule` | Lịch học: bảng buổi học, homework, tài liệu | Existing |
+| `/homework/[id]` | Làm bài tập TOEIC (quiz UI) | Existing |
+
+## Teacher Routes
+
+| URL | Purpose | Status |
+|---|---|---|
+| `/dashboard/teacher` | Dashboard giáo viên | Existing |
+| `/teacher/homework/create` | Tạo và xuất bản bài tập TOEIC | Existing |
+
+## Role Dashboard Routes
+
+| URL | Purpose | Status |
+|---|---|---|
+| `/dashboard/admin` | Dashboard quản trị | Existing |
 
 ## Learning Routes
 
@@ -96,11 +118,19 @@ app/
   register/page.tsx
   forgot-password/page.tsx
   reset-password/page.tsx
+  profile/page.tsx
+  schedule/page.tsx
+  homework/
+    [id]/page.tsx
   dashboard/
-    page.tsx
+    student/page.tsx
+    teacher/page.tsx
+    admin/page.tsx
     my-courses/page.tsx
     progress/page.tsx
-    profile/page.tsx
+  teacher/
+    homework/
+      create/page.tsx
   learn/
     [courseSlug]/
       page.tsx
@@ -118,6 +148,7 @@ app/
 |---|---|---|
 | `/learn/[courseSlug]` | `/learn/toeic-0-550` | Trang tổng quan một khóa học cụ thể |
 | `/learn/[courseSlug]/[lessonSlug]` | `/learn/toeic-0-550/part-5-grammar-nen-tang` | Trang bài học chi tiết trong khóa |
+| `/homework/[id]` | `/homework/hw-12-1` | Trang làm bài tập theo ID |
 
 ## Notes
 

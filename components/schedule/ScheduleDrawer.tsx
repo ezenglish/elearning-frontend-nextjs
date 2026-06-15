@@ -1,0 +1,167 @@
+"use client";
+
+import type { ScheduleLesson } from "@/constants/schedule";
+import HomeworkStatus from "./HomeworkStatus";
+import LessonBadge from "./LessonBadge";
+
+type ScheduleDrawerProps = {
+  lesson: ScheduleLesson | null;
+  onClose: () => void;
+};
+
+export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps) {
+  const isOpen = lesson !== null;
+
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-sm transition-opacity duration-300 ${
+          isOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        onClick={onClose}
+        aria-hidden={!isOpen}
+      />
+
+      <aside
+        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out ${
+          isOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+        aria-hidden={!isOpen}
+        role="dialog"
+        aria-label="Chi tiết buổi học"
+      >
+        {lesson && (
+          <>
+            <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+              <div>
+                <p className="text-sm font-medium text-blue-600">{lesson.session}</p>
+                <h2 className="mt-1 text-xl font-semibold text-slate-900">
+                  {lesson.content}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {lesson.date} • {lesson.time}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Đóng"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+              <div className="space-y-6">
+                <section>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Giáo viên
+                  </h3>
+                  <p className="mt-2 text-slate-900">{lesson.teacher}</p>
+                </section>
+
+                <section>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Mục tiêu
+                  </h3>
+                  <ul className="mt-2 space-y-2">
+                    {lesson.objectives.map((obj) => (
+                      <li key={obj} className="flex items-start gap-2 text-sm text-slate-700">
+                        <span className="mt-1 text-blue-600">•</span>
+                        {obj}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Tài liệu
+                  </h3>
+                  <ul className="mt-2 space-y-2">
+                    {lesson.materials.map((mat) => (
+                      <li
+                        key={mat}
+                        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+                      >
+                        <span>📄</span>
+                        {mat}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Homework
+                  </h3>
+                  {lesson.homework.length > 0 ? (
+                    <ul className="mt-2 space-y-2">
+                      {lesson.homework.map((hw) => (
+                        <li key={hw.id}>
+                          <a
+                            href={`/homework/${hw.id}`}
+                            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50"
+                          >
+                            <span>{hw.title}</span>
+                            <span className="text-blue-600">→</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">Không có bài tập</p>
+                  )}
+                </section>
+
+                <section>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Vocabulary
+                  </h3>
+                  <p className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                    <span>📘</span>
+                    {lesson.vocabulary}
+                  </p>
+                </section>
+
+                {lesson.recording && (
+                  <section>
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                      Recording
+                    </h3>
+                    <a
+                      href={lesson.recording}
+                      className="mt-2 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                    >
+                      <span>🎧</span>
+                      Nghe lại buổi học
+                    </a>
+                  </section>
+                )}
+
+                {lesson.notes && (
+                  <section>
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                      Ghi chú
+                    </h3>
+                    <p className="mt-2 rounded-xl border border-slate-200 bg-amber-50/50 px-3 py-2.5 text-sm text-slate-700">
+                      {lesson.notes}
+                    </p>
+                  </section>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <LessonBadge status={lesson.lessonStatus} />
+                  <HomeworkStatus status={lesson.homeworkStatus} />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
+    </>
+  );
+}
