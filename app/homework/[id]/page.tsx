@@ -76,7 +76,7 @@ export default function HomeworkPage({ params }: PageProps) {
         <div className="mx-auto max-w-2xl text-center">
           <h1 className="text-2xl font-bold text-slate-900">Không tìm thấy bài tập</h1>
           <Link
-            href="/schedule"
+            href="/dashboard/student/schedule"
             className="mt-4 inline-block text-blue-600 hover:underline"
           >
             ← Về Lịch học
@@ -90,7 +90,7 @@ export default function HomeworkPage({ params }: PageProps) {
     <div className="section-container section-spacing pt-24">
       <div className="mx-auto max-w-6xl">
         <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-          <Link href="/schedule" className="transition-colors hover:text-blue-600">
+          <Link href="/dashboard/student/schedule" className="transition-colors hover:text-blue-600">
             Lịch học
           </Link>
           <span>/</span>
@@ -99,7 +99,7 @@ export default function HomeworkPage({ params }: PageProps) {
 
         <button
           type="button"
-          onClick={() => router.push("/schedule")}
+          onClick={() => router.push("/dashboard/student/schedule")}
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-blue-600"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -176,7 +176,7 @@ export default function HomeworkPage({ params }: PageProps) {
         wrong={stats.wrong}
         timeSpent={stats.timeSpent}
         onReview={() => setShowFinish(false)}
-        onBackToSchedule={() => router.push("/schedule")}
+        onBackToSchedule={() => router.push("/dashboard/student/schedule")}
       />
     </div>
   );

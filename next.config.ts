@@ -9,6 +9,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/schedule",
+        destination: "/dashboard/student/schedule",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

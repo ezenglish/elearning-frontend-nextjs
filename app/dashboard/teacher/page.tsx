@@ -1,15 +1,7 @@
+import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
-import type { SidebarItem } from "@/components/dashboard/Sidebar";
 import StatCard from "@/components/dashboard/StatCard";
-
-const sidebarItems: SidebarItem[] = [
-  { label: "Tổng quan", href: "/dashboard/teacher" },
-  { label: "Lớp học", href: "/dashboard/teacher#lop-hoc" },
-  { label: "Học viên", href: "/dashboard/teacher#hoc-vien" },
-  { label: "Bài tập", href: "/dashboard/teacher#bai-tap" },
-  { label: "Nội dung khóa học", href: "/dashboard/teacher#noi-dung" },
-  { label: "Lịch dạy", href: "/dashboard/teacher#lich-day" },
-];
+import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 
 export default function TeacherDashboardPage() {
   return (
@@ -18,7 +10,7 @@ export default function TeacherDashboardPage() {
       roleLabel="Giảng viên"
       title="Trung tâm giảng dạy"
       subtitle="Quản lý lớp học, học viên và lịch dạy trong một nơi."
-      sidebarItems={sidebarItems}
+      sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Lớp hôm nay" value="3" hint="2 lớp TOEIC, 1 lớp Speaking." />
@@ -59,9 +51,12 @@ export default function TeacherDashboardPage() {
           <h2 className="text-lg font-bold text-slate-900">Lịch dạy sắp tới</h2>
           <p className="mt-1 text-sm text-slate-600">Tổng quan trong 7 ngày.</p>
           <div className="mt-4 h-40 rounded-2xl border border-slate-200 bg-slate-50" />
-          <button className="mt-4 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700">
+          <Link
+            href="/dashboard/teacher/schedule"
+            className="mt-4 block w-full rounded-xl border border-slate-300 px-4 py-2 text-center text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+          >
             Xem lịch chi tiết
-          </button>
+          </Link>
         </section>
       </div>
 

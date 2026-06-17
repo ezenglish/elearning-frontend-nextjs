@@ -1,14 +1,7 @@
+import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
-import type { SidebarItem } from "@/components/dashboard/Sidebar";
 import StatCard from "@/components/dashboard/StatCard";
-
-const sidebarItems: SidebarItem[] = [
-  { label: "Tổng quan", href: "/dashboard/student" },
-  { label: "Khóa học của tôi", href: "/dashboard/student#khoa-hoc" },
-  { label: "Tiến độ", href: "/dashboard/student#tien-do" },
-  { label: "Chứng chỉ", href: "/dashboard/student#chung-chi" },
-  { label: "Hồ sơ", href: "/dashboard/student#ho-so" },
-];
+import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 
 export default function StudentDashboardPage() {
   return (
@@ -17,7 +10,7 @@ export default function StudentDashboardPage() {
       roleLabel="Học viên"
       title="Trung tâm học tập"
       subtitle="Theo dõi tiến độ và tiếp tục lộ trình của bạn."
-      sidebarItems={sidebarItems}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Chuỗi ngày học" value="12 ngày" hint="Duy trì đều để bứt phá." />
@@ -53,18 +46,20 @@ export default function StudentDashboardPage() {
           <p className="mt-1 text-sm text-slate-600">Nhắc bạn không bỏ lỡ buổi quan trọng.</p>
           <ul className="mt-4 space-y-3 text-sm text-slate-700">
             <li className="flex items-start justify-between gap-3">
-              <span>Workshop luyện nói</span>
-              <span className="text-xs text-slate-500">T2 • 19:30</span>
+              <span>Part 6 - Text Completion</span>
+              <span className="text-xs text-slate-500">22/06 • 19:00</span>
             </li>
             <li className="flex items-start justify-between gap-3">
-              <span>Thi thử TOEIC</span>
-              <span className="text-xs text-slate-500">T5 • 20:00</span>
-            </li>
-            <li className="flex items-start justify-between gap-3">
-              <span>Chữa đề Part 7</span>
-              <span className="text-xs text-slate-500">CN • 09:00</span>
+              <span>Part 5 - Relative Clause</span>
+              <span className="text-xs text-slate-500">25/06 • 19:00</span>
             </li>
           </ul>
+          <Link
+            href="/dashboard/student/schedule"
+            className="mt-4 block w-full rounded-xl bg-blue-600 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+          >
+            Xem lịch học
+          </Link>
         </section>
       </div>
 

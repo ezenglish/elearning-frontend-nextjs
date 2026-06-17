@@ -40,10 +40,16 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const auth = useAuthSnapshot();
   const roles = useMemo(() => extractRoles(auth.user), [auth.user]);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
     if (!auth.token) {
       router.replace("/login");
       return;
@@ -51,7 +57,7 @@ export default function DashboardLayout({
     if (!roles.includes(requiredRole)) {
       router.replace("/");
     }
-  }, [auth.token, roles, requiredRole, router]);
+  }, [mounted, auth.token, roles, requiredRole, router]);
 
   return (
     <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50">
