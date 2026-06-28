@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { courseService } from "@/src/services/course.service";
 import type { Course } from "@/src/types/course.type";
@@ -82,10 +83,11 @@ export default function TeacherCourseList() {
       </p>
     );
   }
-
+  
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       {courses?.map((course) => (
+        console.log(course),
         <div
           key={course.id}
           className="rounded-2xl border border-slate-200 bg-white p-5"
@@ -97,12 +99,14 @@ export default function TeacherCourseList() {
           <p className="mt-1 text-xs text-slate-400">
             {formatUpdatedAt(course.updated_at ?? course.created_at)}
           </p>
-          <button
-            type="button"
-            className="mt-3 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+          
+          <Link
+            
+            href={`/dashboard/teacher/courses/${course.id}`}
+            className="mt-3 inline-block rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
           >
             Quản lý
-          </button>
+          </Link>
         </div>
       ))}
     </div>
