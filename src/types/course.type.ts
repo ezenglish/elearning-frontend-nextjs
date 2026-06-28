@@ -27,4 +27,6 @@ export interface Course {
   language: string;
   price: number;
   original_price: number;
+  created_at?: string;
+  updated_at?: string;
 }
