@@ -14,6 +14,8 @@ type DashboardLayoutProps = {
   subtitle?: string;
   sidebarItems: SidebarItem[];
   children: ReactNode;
+  /** focus: full-width content without sidebar — for management/detail pages */
+  layout?: "default" | "focus";
 };
 
 function normalizeRole(role: unknown): string {
@@ -37,12 +39,14 @@ export default function DashboardLayout({
   subtitle,
   sidebarItems,
   children,
+  layout = "default",
 }: DashboardLayoutProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const auth = useAuthSnapshot();
   const roles = useMemo(() => extractRoles(auth.user), [auth.user]);
+  const isFocusLayout = layout === "focus";
 
   useEffect(() => {
     setMounted(true);
@@ -59,41 +63,42 @@ export default function DashboardLayout({
     }
   }, [mounted, auth.token, roles, requiredRole, router]);
 
-  console.log("DashboardLayout", {
-  token: auth.token,
-  user: auth.user,
-  roles,
-  requiredRole,
-});
-
   return (
     <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50">
-      <div className="section-container py-6 pt-24">
-        <div className="mb-4 flex items-center justify-between lg:hidden">
-          <button
-            type="button"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-            onClick={() => setMobileOpen(true)}
-          >
-            Mở menu
-          </button>
-        </div>
+      <div
+        className={`section-container py-6 pt-24 ${
+          isFocusLayout ? "max-w-[1600px]" : ""
+        }`}
+      >
+        {!isFocusLayout ? (
+          <div className="mb-4 flex items-center justify-between lg:hidden">
+            <button
+              type="button"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+              onClick={() => setMobileOpen(true)}
+            >
+              Mở menu
+            </button>
+          </div>
+        ) : null}
 
-        <div className="soft-card overflow-hidden">
-          <div className="grid lg:grid-cols-[288px_1fr]">
-            <div className="hidden lg:block">
-              <Sidebar roleLabel={roleLabel} items={sidebarItems} />
-            </div>
+        <div className={`soft-card ${isFocusLayout ? "" : "overflow-hidden"}`}>
+          <div className={isFocusLayout ? "" : "grid lg:grid-cols-[288px_1fr]"}>
+            {!isFocusLayout ? (
+              <div className="hidden lg:block">
+                <Sidebar roleLabel={roleLabel} items={sidebarItems} />
+              </div>
+            ) : null}
 
-            <div className="p-5 sm:p-6">
+            <div className="dashboard-content p-5 sm:p-6">
               <Header title={title} subtitle={subtitle} />
-              <div className="mt-6">{children}</div>
+              <div className="dashboard-content mt-6">{children}</div>
             </div>
           </div>
         </div>
       </div>
 
-      {mobileOpen ? (
+      {!isFocusLayout && mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
             className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm"
@@ -111,4 +116,3 @@ export default function DashboardLayout({
     </div>
   );
 }
-

@@ -19,6 +19,7 @@ export default function TeacherCourseSessionsPage({ params }: PageProps) {
       title="Quản lý buổi học"
       subtitle="Theo dõi lịch học, bài tập và tài liệu của khóa học."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
+      layout="focus"
     >
       <CourseSessionsView courseId={courseId} />
     </DashboardLayout>

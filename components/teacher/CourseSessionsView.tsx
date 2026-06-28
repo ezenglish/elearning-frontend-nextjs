@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { courseService } from "@/src/services/course.service";
 import { sessionService } from "@/src/services/session.service";
 import type { Course } from "@/src/types/course.type";
@@ -48,16 +48,31 @@ function formatDate(value: string): string {
   return date.toLocaleDateString("vi-VN");
 }
 
+function formatTime(value: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isNaN(date.getTime())) {
+    return date.toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  const match = value.match(/(\d{1,2}:\d{2})/);
+  return match?.[1] ?? value;
+}
+
 function formatTimeRange(start: string, end: string): string {
-  if (start && end) return `${start} - ${end}`;
-  return start || end || "—";
+  const formattedStart = formatTime(start);
+  const formattedEnd = formatTime(end);
+  if (formattedStart && formattedEnd) return `${formattedStart} - ${formattedEnd}`;
+  return formattedStart || formattedEnd || "—";
 }
 
 function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {
   const base =
     "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap";
   if (variant === "primary") {
-    return `${base} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`;
+    return `${base} border-blue-600 bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50`;
   }
   if (variant === "danger") {
     return `${base} border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100`;
@@ -69,11 +84,32 @@ type SessionActionsProps = {
   session: CourseSession;
   courseId: string;
   onDeleted: () => void;
+  compact?: boolean;
 };
 
-function SessionActions({ session, courseId, onDeleted }: SessionActionsProps) {
+function SessionActions({
+  session,
+  courseId,
+  onDeleted,
+  compact = false,
+}: SessionActionsProps) {
   const [copied, setCopied] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpen]);
 
   const handleCopyLink = async () => {
     if (!session.meeting_url) return;
@@ -84,12 +120,14 @@ function SessionActions({ session, courseId, onDeleted }: SessionActionsProps) {
     } catch {
       window.prompt("Sao chép link họp:", session.meeting_url);
     }
+    setMenuOpen(false);
   };
 
   const handleJoinClass = () => {
     if (session.meeting_url) {
       window.open(session.meeting_url, "_blank", "noopener,noreferrer");
     }
+    setMenuOpen(false);
   };
 
   const handleDelete = async () => {
@@ -99,6 +137,7 @@ function SessionActions({ session, courseId, onDeleted }: SessionActionsProps) {
     if (!confirmed) return;
 
     setIsDeleting(true);
+    setMenuOpen(false);
     try {
       await sessionService.delete(courseId, session.id);
       onDeleted();
@@ -108,6 +147,71 @@ function SessionActions({ session, courseId, onDeleted }: SessionActionsProps) {
       setIsDeleting(false);
     }
   };
+
+  const menuItems = [
+    { label: "Xem chi tiết", onClick: () => setMenuOpen(false) },
+    { label: "Chỉnh sửa", onClick: () => setMenuOpen(false) },
+    { label: "Quản lý bài tập", onClick: () => setMenuOpen(false) },
+    { label: "Điểm danh", onClick: () => setMenuOpen(false) },
+    {
+      label: copied ? "Đã sao chép link" : "Sao chép link họp",
+      onClick: handleCopyLink,
+      disabled: !session.meeting_url,
+    },
+    { label: "Quản lý tài liệu", onClick: () => setMenuOpen(false) },
+    {
+      label: isDeleting ? "Đang xóa..." : "Xóa buổi học",
+      onClick: handleDelete,
+      danger: true,
+      disabled: isDeleting,
+    },
+  ];
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className={actionButtonClass("primary")}
+          onClick={handleJoinClass}
+          disabled={!session.meeting_url}
+          title={session.meeting_url ? undefined : "Chưa có link họp"}
+        >
+          Vào lớp
+        </button>
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            className={actionButtonClass()}
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+          >
+            Thao tác
+          </button>
+          {menuOpen ? (
+            <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+              {menuItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled={item.disabled}
+                  onClick={item.onClick}
+                  className={`block w-full px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    item.danger
+                      ? "text-red-700 hover:bg-red-50"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -168,10 +272,8 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
 
     try {
       const sessionData = await sessionService.listByCourse(courseId);
-
-setSessions(sessionData);
-      
       setSessions(sessionData);
+      
     } catch {
       setError("Không thể tải thông tin khóa học hoặc danh sách buổi học.");
     } finally {
@@ -218,7 +320,7 @@ setSessions(sessionData);
     return (
       <div className="space-y-4">
         <Link
-          href="/dashboard/teacher"
+          href="/dashboard/teacher#noi-dung"
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
         >
           ← Quay lại
@@ -276,7 +378,7 @@ setSessions(sessionData);
       {course ? (
         <div className="soft-card rounded-2xl border border-slate-200 p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-xl font-bold text-slate-900">{course.title}</h2>
               <p className="mt-1 text-sm text-slate-600">
                 {course.short_description || course.description}
@@ -317,10 +419,10 @@ setSessions(sessionData);
         </div>
       ) : (
         <>
-          <div className="soft-card hidden overflow-hidden rounded-2xl border border-slate-200 lg:block">
-            <div className="max-h-[calc(100vh-20rem)] overflow-auto">
-              <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-slate-50 shadow-sm">
+          <div className="soft-card hidden rounded-2xl border border-slate-200 lg:block">
+            <div className="dashboard-table-wrap">
+              <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+                <thead className="bg-slate-50">
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <th className="px-4 py-3.5">STT</th>
                     <th className="px-4 py-3.5">Buổi học</th>
@@ -330,7 +432,7 @@ setSessions(sessionData);
                     <th className="px-4 py-3.5">Bài tập</th>
                     <th className="px-4 py-3.5">Tài liệu</th>
                     <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5 min-w-[520px]">Thao tác</th>
+                    <th className="px-4 py-3.5">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -342,18 +444,22 @@ setSessions(sessionData);
                       <td className="px-4 py-4 font-medium text-slate-500">
                         {session.session_number}
                       </td>
-                      <td className="px-4 py-4 font-medium text-slate-900">{session.title}</td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="max-w-[220px] px-4 py-4 font-medium text-slate-900">
+                        <span className="line-clamp-2">{session.title}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                         {formatDate(session.scheduled_date)}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                         {formatTimeRange(session.start_time, session.end_time)}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">{session.content || "—"}</td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="max-w-[240px] px-4 py-4 text-slate-700">
+                        <span className="line-clamp-2">{session.content || "—"}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                         {session.homework_count > 0 ? `${session.homework_count} bài` : "—"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                         {session.materials_count > 0 ? `${session.materials_count} tài liệu` : "—"}
                       </td>
                       <td className="px-4 py-4">
@@ -368,6 +474,7 @@ setSessions(sessionData);
                           session={session}
                           courseId={courseId}
                           onDeleted={loadData}
+                          compact
                         />
                       </td>
                     </tr>
@@ -384,7 +491,7 @@ setSessions(sessionData);
                 className="soft-card rounded-2xl border border-slate-200 p-5"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
                       Buổi {session.session_number}
                     </p>
