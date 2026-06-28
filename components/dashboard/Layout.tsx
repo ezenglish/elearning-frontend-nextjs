@@ -59,6 +59,13 @@ export default function DashboardLayout({
     }
   }, [mounted, auth.token, roles, requiredRole, router]);
 
+  console.log("DashboardLayout", {
+  token: auth.token,
+  user: auth.user,
+  roles,
+  requiredRole,
+});
+
   return (
     <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50">
       <div className="section-container py-6 pt-24">

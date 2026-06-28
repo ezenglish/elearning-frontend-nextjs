@@ -23,7 +23,7 @@ export default function TeacherDashboardPage() {
         <section className="soft-card p-6 lg:col-span-2" id="lop-hoc">
           <h2 className="text-lg font-bold text-slate-900">Lớp học hôm nay</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Danh sách lớp và trạng thái chuẩn bị.
+            Danh sách lớp và trạng thái chuẩn 
           </p>
           <div className="mt-5 space-y-3">
             {[
@@ -98,10 +98,20 @@ export default function TeacherDashboardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="soft-card p-6" id="noi-dung">
-          <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Quản lý module, bài học và tài liệu.
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Quản lý module, bài học và tài liệu.
+              </p>
+            </div>
+            <Link
+              href="/dashboard/teacher/courses/create"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+            >
+              Tạo khóa học mới
+            </Link>
+          </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {["TOEIC 0-550", "TOEIC 1-1", "Speaking Club", "IELTS 7.0+"].map(
               (c) => (
