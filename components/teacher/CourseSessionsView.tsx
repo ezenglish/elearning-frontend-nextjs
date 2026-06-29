@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { courseService } from "@/src/services/course.service";
 import { sessionService } from "@/src/services/session.service";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
+import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import type { Course } from "@/src/types/course.type";
 import type { CourseSession, SessionStatus } from "@/src/types/session.type";
 
@@ -67,6 +68,12 @@ function formatTimeRange(start: string, end: string): string {
   const formattedEnd = formatTime(end);
   if (formattedStart && formattedEnd) return `${formattedStart} - ${formattedEnd}`;
   return formattedStart || formattedEnd || "—";
+}
+
+function getSessionLabel(session: CourseSession): string {
+  const title = session.title.trim();
+  if (/^session\s+\d+/i.test(title)) return title;
+  return `Session ${session.session_number} - ${title}`;
 }
 
 function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {
@@ -159,7 +166,6 @@ function SessionActions({
       onClick: handleCopyLink,
       disabled: !session.meeting_url,
     },
-    { label: "Quản lý tài liệu", onClick: () => setMenuOpen(false) },
     {
       label: isDeleting ? "Đang xóa..." : "Xóa buổi học",
       onClick: handleDelete,
@@ -245,9 +251,6 @@ function SessionActions({
       >
         {copied ? "Đã sao chép" : "Sao chép link họp"}
       </button>
-      <button type="button" className={actionButtonClass()}>
-        Quản lý tài liệu
-      </button>
       <button
         type="button"
         className={actionButtonClass("danger")}
@@ -267,6 +270,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [materialsSession, setMaterialsSession] = useState<CourseSession | null>(null);
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) {
@@ -414,9 +418,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
                 </span>
               </div>
             </div>
-            <button type="button" className={actionButtonClass()}>
-              Quản lý tài liệu
-            </button>
           </div>
         </div>
       ) : null}
@@ -430,117 +431,58 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
           </p>
         </div>
       ) : (
-        <>
-          <div className="soft-card hidden rounded-2xl border border-slate-200 lg:block">
-            <div className="dashboard-table-wrap">
-              <table className="w-full min-w-220 border-collapse text-left text-sm">
-                <thead className="bg-slate-50">
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <th className="px-4 py-3.5">STT</th>
-                    <th className="px-4 py-3.5">Buổi học</th>
-                    <th className="px-4 py-3.5">Ngày</th>
-                    <th className="px-4 py-3.5">Giờ</th>
-                    <th className="px-4 py-3.5">Nội dung</th>
-                    <th className="px-4 py-3.5">Bài tập</th>
-                    <th className="px-4 py-3.5">Tài liệu</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredSessions.map((session) => (
-                    <tr
-                      key={session.id}
-                      className="border-b border-slate-100 align-top last:border-0 hover:bg-blue-50/30"
-                    >
-                      <td className="px-4 py-4 font-medium text-slate-500">
-                        {session.session_number}
-                      </td>
-                      <td className="max-w-55 px-4 py-4 font-medium text-slate-900">
-                        <span className="line-clamp-2">{session.title}</span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {formatDate(session.scheduled_date)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {formatTimeRange(session.start_time, session.end_time)}
-                      </td>
-                      <td className="max-w-60 px-4 py-4 text-slate-700">
-                        <span className="line-clamp-2">{session.content || "—"}</span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {session.homework_count > 0 ? `${session.homework_count} bài` : "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                        {session.materials_count > 0 ? `${session.materials_count} tài liệu` : "—"}
-                      </td>
-                      <td className="px-4 py-4">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[session.status]}`}
-                        >
-                          {STATUS_LABELS[session.status]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <SessionActions
-                          session={session}
-                          courseId={courseId}
-                          onDeleted={loadData}
-                          compact
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="space-y-4 lg:hidden">
-            {filteredSessions.map((session) => (
-              <div
-                key={session.id}
-                className="soft-card rounded-2xl border border-slate-200 p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                      Buổi {session.session_number}
+        <div className="space-y-4">
+          {filteredSessions.map((session) => (
+            <div
+              key={session.id}
+              className="soft-card rounded-2xl border border-slate-200 p-5 sm:p-6"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-bold text-slate-900 sm:text-lg">
+                    {getSessionLabel(session)}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Thứ tự: {session.session_number}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    📄 {session.materials_count} tài liệu
+                  </p>
+                  {session.content ? (
+                    <p className="mt-2 text-sm text-slate-500 line-clamp-2">
+                      {session.content}
                     </p>
-                    <h3 className="mt-1 text-base font-bold text-slate-900">{session.title}</h3>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
+                    <span>{formatDate(session.scheduled_date)}</span>
+                    <span>{formatTimeRange(session.start_time, session.end_time)}</span>
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[session.status]}`}
+                    >
+                      {STATUS_LABELS[session.status]}
+                    </span>
                   </div>
-                  <span
-                    className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[session.status]}`}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMaterialsSession(session)}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
                   >
-                    {STATUS_LABELS[session.status]}
-                  </span>
-                </div>
-
-                <div className="mt-3 space-y-1 text-sm text-slate-600">
-                  <p>
-                    <span className="text-slate-400">Ngày:</span>{" "}
-                    {formatDate(session.scheduled_date)}
-                  </p>
-                  <p>
-                    <span className="text-slate-400">Giờ:</span>{" "}
-                    {formatTimeRange(session.start_time, session.end_time)}
-                  </p>
-                  <p>
-                    <span className="text-slate-400">Nội dung:</span> {session.content || "—"}
-                  </p>
-                </div>
-
-                <div className="mt-4">
+                    Quản lý tài liệu
+                  </button>
                   <SessionActions
                     session={session}
                     courseId={courseId}
-                    onDeleted={loadData}
+                    onDeleted={() => loadData({ silent: true })}
+                    compact
                   />
                 </div>
               </div>
-            ))}
-          </div>
-        </>
+            </div>
+          ))}
+        </div>
       )}
 
       <SessionCreateForm
@@ -548,6 +490,13 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         open={showCreateForm}
         onClose={() => setShowCreateForm(false)}
         onSuccess={() => loadData({ silent: true })}
+      />
+
+      <SessionMaterialsPanel
+        session={materialsSession}
+        open={materialsSession !== null}
+        onClose={() => setMaterialsSession(null)}
+        onUpdated={() => loadData({ silent: true })}
       />
     </div>
   );
