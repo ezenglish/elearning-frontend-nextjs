@@ -1,5 +1,5 @@
 import api from "@/src/lib/axios";
-import type { CourseSession } from "@/src/types/session.type";
+import type { CourseSession, CreateCourseSessionRequest } from "@/src/types/session.type";
 
 function normalizeStatus(value: unknown): CourseSession["status"] {
   const status = typeof value === "string" ? value.toLowerCase() : "";
@@ -21,7 +21,7 @@ function normalizeSession(raw: Record<string, unknown>, index: number): CourseSe
 
   return {
     id: String(raw.id ?? raw.session_id ?? ""),
-    course_id: String(raw.course_id ?? ""),
+    course_id: String(raw.course_id ?? raw.courseId ?? ""),
     session_number: sessionNumber,
 
     title: String(
@@ -34,6 +34,7 @@ function normalizeSession(raw: Record<string, unknown>, index: number): CourseSe
     scheduled_date: String(
       raw.scheduled_date ??
       raw.session_date ??
+      raw.sessionDate ??
       raw.date ??
       raw.scheduled_at ??
       ""
@@ -53,6 +54,7 @@ function normalizeSession(raw: Record<string, unknown>, index: number): CourseSe
 
     meeting_url: String(
       raw.meeting_url ??
+      raw.meetingUrl ??
       raw.meeting_link ??
       raw.meetingLink ??
       ""
@@ -96,6 +98,15 @@ export const sessionService = {
   listByCourse: async (courseId: string): Promise<CourseSession[]> => {
     const res = await api.get(`/courses/${courseId}/sessions`);
     return normalizeSessionList(res.data);
+  },
+
+  create: async (payload: CreateCourseSessionRequest): Promise<CourseSession> => {
+    const res = await api.post("/course-sessions", payload);
+    const data = res.data;
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      return normalizeSession(data as Record<string, unknown>, 0);
+    }
+    return data as CourseSession;
   },
 
   delete: async (courseId: string, sessionId: string): Promise<void> => {

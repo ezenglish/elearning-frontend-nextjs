@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { courseService } from "@/src/services/course.service";
 import { sessionService } from "@/src/services/session.service";
+import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import type { Course } from "@/src/types/course.type";
 import type { CourseSession, SessionStatus } from "@/src/types/session.type";
 
@@ -265,19 +266,29 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
     setError("");
 
     try {
-      const sessionData = await sessionService.listByCourse(courseId);
+      const [courseData, sessionData] = await Promise.all([
+        courseService.getById(courseId),
+        sessionService.listByCourse(courseId),
+      ]);
+      setCourse(courseData);
       setSessions(sessionData);
-      
     } catch {
-      setError("Không thể tải thông tin khóa học hoặc danh sách buổi học.");
+      if (!options?.silent) {
+        setError("Không thể tải thông tin khóa học hoặc danh sách buổi học.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) {
+        setIsLoading(false);
+      }
     }
   }, [courseId]);
 
@@ -344,6 +355,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
           </Link>
           <button
             type="button"
+            onClick={() => setShowCreateForm(true)}
             className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
           >
             Thêm buổi học
@@ -421,7 +433,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         <>
           <div className="soft-card hidden rounded-2xl border border-slate-200 lg:block">
             <div className="dashboard-table-wrap">
-              <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+              <table className="w-full min-w-220 border-collapse text-left text-sm">
                 <thead className="bg-slate-50">
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <th className="px-4 py-3.5">STT</th>
@@ -444,7 +456,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
                       <td className="px-4 py-4 font-medium text-slate-500">
                         {session.session_number}
                       </td>
-                      <td className="max-w-[220px] px-4 py-4 font-medium text-slate-900">
+                      <td className="max-w-55 px-4 py-4 font-medium text-slate-900">
                         <span className="line-clamp-2">{session.title}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-slate-700">
@@ -453,7 +465,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
                       <td className="whitespace-nowrap px-4 py-4 text-slate-700">
                         {formatTimeRange(session.start_time, session.end_time)}
                       </td>
-                      <td className="max-w-[240px] px-4 py-4 text-slate-700">
+                      <td className="max-w-60 px-4 py-4 text-slate-700">
                         <span className="line-clamp-2">{session.content || "—"}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-slate-700">
@@ -530,6 +542,13 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
           </div>
         </>
       )}
+
+      <SessionCreateForm
+        courseId={courseId}
+        open={showCreateForm}
+        onClose={() => setShowCreateForm(false)}
+        onSuccess={() => loadData({ silent: true })}
+      />
     </div>
   );
 }

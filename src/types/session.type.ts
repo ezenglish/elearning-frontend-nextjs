@@ -1,5 +1,15 @@
 export type SessionStatus = "scheduled" | "completed" | "cancelled" | "in_progress";
 
+export interface CreateCourseSessionRequest {
+  courseId: string;
+  title: string;
+  description: string;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  meetingUrl: string;
+}
+
 export interface CourseSession {
   id: string;
   course_id: string;
