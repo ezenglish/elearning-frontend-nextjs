@@ -10,6 +10,11 @@ export interface CreateCourseSessionRequest {
   meetingUrl: string;
 }
 
+export interface ReorderSessionItem {
+  sessionId: string;
+  orderIndex: number;
+}
+
 export interface CourseSession {
   id: string;
   course_id: string;

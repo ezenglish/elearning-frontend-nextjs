@@ -1,5 +1,9 @@
 import api from "@/src/lib/axios";
-import type { CourseSession, CreateCourseSessionRequest } from "@/src/types/session.type";
+import type {
+  CourseSession,
+  CreateCourseSessionRequest,
+  ReorderSessionItem,
+} from "@/src/types/session.type";
 
 function normalizeStatus(value: unknown): CourseSession["status"] {
   const status = typeof value === "string" ? value.toLowerCase() : "";
@@ -111,5 +115,9 @@ export const sessionService = {
 
   delete: async (courseId: string, sessionId: string): Promise<void> => {
     await api.delete(`/courses/${courseId}/sessions/${sessionId}`);
+  },
+
+  reorder: async (courseId: string, sessions: ReorderSessionItem[]): Promise<void> => {
+    await api.patch(`/course-sessions/${courseId}/sessions/reorder`, { sessions });
   },
 };

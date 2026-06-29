@@ -1,30 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { courseService } from "@/src/services/course.service";
-import { sessionService } from "@/src/services/session.service";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import SortableSessionList from "@/components/teacher/SortableSessionList";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
+import { applySessionOrder } from "@/components/teacher/session-display";
+import { courseService } from "@/src/services/course.service";
+import { sessionService } from "@/src/services/session.service";
 import type { Course } from "@/src/types/course.type";
-import type { CourseSession, SessionStatus } from "@/src/types/session.type";
+import type { CourseSession } from "@/src/types/session.type";
 
 type CourseSessionsViewProps = {
   courseId: string;
-};
-
-const STATUS_LABELS: Record<SessionStatus, string> = {
-  scheduled: "Sắp diễn ra",
-  in_progress: "Đang diễn ra",
-  completed: "Đã hoàn thành",
-  cancelled: "Đã hủy",
-};
-
-const STATUS_STYLES: Record<SessionStatus, string> = {
-  scheduled: "bg-blue-50 text-blue-700 border-blue-200",
-  in_progress: "bg-amber-50 text-amber-700 border-amber-200",
-  completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelled: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
 function formatLevel(level: Course["level"]): string {
@@ -43,232 +31,14 @@ function formatPrice(value: number): string {
   }).format(value);
 }
 
-function formatDate(value: string): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("vi-VN");
-}
-
-function formatTime(value: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return date.toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-  const match = value.match(/(\d{1,2}:\d{2})/);
-  return match?.[1] ?? value;
-}
-
-function formatTimeRange(start: string, end: string): string {
-  const formattedStart = formatTime(start);
-  const formattedEnd = formatTime(end);
-  if (formattedStart && formattedEnd) return `${formattedStart} - ${formattedEnd}`;
-  return formattedStart || formattedEnd || "—";
-}
-
-function getSessionLabel(session: CourseSession): string {
-  const title = session.title.trim();
-  if (/^session\s+\d+/i.test(title)) return title;
-  return `Session ${session.session_number} - ${title}`;
-}
-
-function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {
-  const base =
-    "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap";
-  if (variant === "primary") {
-    return `${base} border-blue-600 bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50`;
-  }
-  if (variant === "danger") {
-    return `${base} border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100`;
-  }
-  return `${base} border-slate-300 bg-white text-slate-700 hover:border-blue-500 hover:text-blue-700`;
-}
-
-type SessionActionsProps = {
-  session: CourseSession;
-  courseId: string;
-  onDeleted: () => void;
-  compact?: boolean;
-};
-
-function SessionActions({
-  session,
-  courseId,
-  onDeleted,
-  compact = false,
-}: SessionActionsProps) {
-  const [copied, setCopied] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [menuOpen]);
-
-  const handleCopyLink = async () => {
-    if (!session.meeting_url) return;
-    try {
-      await navigator.clipboard.writeText(session.meeting_url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt("Sao chép link họp:", session.meeting_url);
-    }
-    setMenuOpen(false);
-  };
-
-  const handleJoinClass = () => {
-    if (session.meeting_url) {
-      window.open(session.meeting_url, "_blank", "noopener,noreferrer");
-    }
-    setMenuOpen(false);
-  };
-
-  const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa "${session.title}"? Hành động này không thể hoàn tác.`
-    );
-    if (!confirmed) return;
-
-    setIsDeleting(true);
-    setMenuOpen(false);
-    try {
-      await sessionService.delete(courseId, session.id);
-      onDeleted();
-    } catch {
-      window.alert("Không thể xóa buổi học. Vui lòng thử lại.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const menuItems = [
-    { label: "Xem chi tiết", onClick: () => setMenuOpen(false) },
-    { label: "Chỉnh sửa", onClick: () => setMenuOpen(false) },
-    { label: "Quản lý bài tập", onClick: () => setMenuOpen(false) },
-    { label: "Điểm danh", onClick: () => setMenuOpen(false) },
-    {
-      label: copied ? "Đã sao chép link" : "Sao chép link họp",
-      onClick: handleCopyLink,
-      disabled: !session.meeting_url,
-    },
-    {
-      label: isDeleting ? "Đang xóa..." : "Xóa buổi học",
-      onClick: handleDelete,
-      danger: true,
-      disabled: isDeleting,
-    },
-  ];
-
-  if (compact) {
-    return (
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={actionButtonClass("primary")}
-          onClick={handleJoinClass}
-          disabled={!session.meeting_url}
-          title={session.meeting_url ? undefined : "Chưa có link họp"}
-        >
-          Vào lớp
-        </button>
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            className={actionButtonClass()}
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-          >
-            Thao tác
-          </button>
-          {menuOpen ? (
-            <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-              {menuItems.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  disabled={item.disabled}
-                  onClick={item.onClick}
-                  className={`block w-full px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                    item.danger
-                      ? "text-red-700 hover:bg-red-50"
-                      : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      <button type="button" className={actionButtonClass()}>
-        Xem chi tiết
-      </button>
-      <button type="button" className={actionButtonClass()}>
-        Chỉnh sửa
-      </button>
-      <button type="button" className={actionButtonClass()}>
-        Quản lý bài tập
-      </button>
-      <button type="button" className={actionButtonClass()}>
-        Điểm danh
-      </button>
-      <button
-        type="button"
-        className={actionButtonClass("primary")}
-        onClick={handleJoinClass}
-        disabled={!session.meeting_url}
-        title={session.meeting_url ? undefined : "Chưa có link họp"}
-      >
-        Vào lớp
-      </button>
-      <button
-        type="button"
-        className={actionButtonClass()}
-        onClick={handleCopyLink}
-        disabled={!session.meeting_url}
-      >
-        {copied ? "Đã sao chép" : "Sao chép link họp"}
-      </button>
-      <button
-        type="button"
-        className={actionButtonClass("danger")}
-        onClick={handleDelete}
-        disabled={isDeleting}
-      >
-        {isDeleting ? "Đang xóa..." : "Xóa buổi học"}
-      </button>
-    </div>
-  );
-}
-
 export default function CourseSessionsView({ courseId }: CourseSessionsViewProps) {
   const [course, setCourse] = useState<Course | null>(null);
   const [sessions, setSessions] = useState<CourseSession[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reorderError, setReorderError] = useState("");
+  const [isReordering, setIsReordering] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [materialsSession, setMaterialsSession] = useState<CourseSession | null>(null);
 
@@ -284,7 +54,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         sessionService.listByCourse(courseId),
       ]);
       setCourse(courseData);
-      setSessions(sessionData);
+      setSessions(applySessionOrder(sessionData));
     } catch {
       if (!options?.silent) {
         setError("Không thể tải thông tin khóa học hoặc danh sách buổi học.");
@@ -311,7 +81,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         session.scheduled_date,
         session.start_time,
         session.end_time,
-        STATUS_LABELS[session.status],
         String(session.session_number),
       ]
         .join(" ")
@@ -320,6 +89,30 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
       return haystack.includes(keyword);
     });
   }, [sessions, search]);
+
+  const handleReorder = async (reordered: CourseSession[]) => {
+    const previous = sessions;
+    const nextSessions = applySessionOrder(reordered);
+    const payload = nextSessions.map((session, index) => ({
+      sessionId: session.id,
+      orderIndex: index,
+    }));
+
+    setSessions(nextSessions);
+    setReorderError("");
+    setIsReordering(true);
+
+    try {
+      await sessionService.reorder(courseId, payload);
+    } catch {
+      setSessions(previous);
+      setReorderError("Không thể sắp xếp lại buổi học. Vui lòng thử lại.");
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
+  const isSearchActive = search.trim().length > 0;
 
   if (isLoading) {
     return (
@@ -422,67 +215,36 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         </div>
       ) : null}
 
+      {isSearchActive ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Đang lọc kết quả — tắt tìm kiếm để kéo thả sắp xếp thứ tự buổi học.
+        </p>
+      ) : null}
+
+      {reorderError ? (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {reorderError}
+        </p>
+      ) : null}
+
       {filteredSessions.length === 0 ? (
         <div className="soft-card rounded-2xl border border-slate-200 p-12 text-center">
           <p className="text-sm text-slate-600">
-            {search
+            {isSearchActive
               ? "Không tìm thấy buổi học phù hợp."
               : "Chưa có buổi học nào. Hãy thêm buổi học đầu tiên."}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {filteredSessions.map((session) => (
-            <div
-              key={session.id}
-              className="soft-card rounded-2xl border border-slate-200 p-5 sm:p-6"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-                    {getSessionLabel(session)}
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Thứ tự: {session.session_number}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    📄 {session.materials_count} tài liệu
-                  </p>
-                  {session.content ? (
-                    <p className="mt-2 text-sm text-slate-500 line-clamp-2">
-                      {session.content}
-                    </p>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
-                    <span>{formatDate(session.scheduled_date)}</span>
-                    <span>{formatTimeRange(session.start_time, session.end_time)}</span>
-                    <span
-                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[session.status]}`}
-                    >
-                      {STATUS_LABELS[session.status]}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setMaterialsSession(session)}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-                  >
-                    Quản lý tài liệu
-                  </button>
-                  <SessionActions
-                    session={session}
-                    courseId={courseId}
-                    onDeleted={() => loadData({ silent: true })}
-                    compact
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <SortableSessionList
+          courseId={courseId}
+          sessions={filteredSessions}
+          sortable={!isSearchActive}
+          isSaving={isReordering}
+          onManageMaterials={setMaterialsSession}
+          onDeleted={() => loadData({ silent: true })}
+          onReorder={handleReorder}
+        />
       )}
 
       <SessionCreateForm
