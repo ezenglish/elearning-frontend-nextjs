@@ -20,6 +20,7 @@ type SessionActionsProps = {
   session: CourseSession;
   courseId: string;
   onDeleted: () => void;
+  onManageAssignments?: () => void;
   compact?: boolean;
 };
 
@@ -27,6 +28,7 @@ export default function SessionActions({
   session,
   courseId,
   onDeleted,
+  onManageAssignments,
   compact = false,
 }: SessionActionsProps) {
   const [copied, setCopied] = useState(false);
@@ -84,10 +86,15 @@ export default function SessionActions({
     }
   };
 
+  const handleManageAssignments = () => {
+    setMenuOpen(false);
+    onManageAssignments?.();
+  };
+
   const menuItems = [
     { label: "Xem chi tiết", onClick: () => setMenuOpen(false) },
     { label: "Chỉnh sửa", onClick: () => setMenuOpen(false) },
-    { label: "Quản lý bài tập", onClick: () => setMenuOpen(false) },
+    { label: "Quản lý bài tập", onClick: handleManageAssignments },
     { label: "Điểm danh", onClick: () => setMenuOpen(false) },
     {
       label: copied ? "Đã sao chép link" : "Sao chép link họp",
@@ -156,7 +163,7 @@ export default function SessionActions({
       <button type="button" className={actionButtonClass()}>
         Chỉnh sửa
       </button>
-      <button type="button" className={actionButtonClass()}>
+      <button type="button" className={actionButtonClass()} onClick={handleManageAssignments}>
         Quản lý bài tập
       </button>
       <button type="button" className={actionButtonClass()}>

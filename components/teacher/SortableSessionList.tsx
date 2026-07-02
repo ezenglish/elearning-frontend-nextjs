@@ -34,6 +34,7 @@ type SortableSessionListProps = {
   sortable?: boolean;
   isSaving?: boolean;
   onManageMaterials: (session: CourseSession) => void;
+  onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
   onReorder: (sessions: CourseSession[]) => void;
 };
@@ -47,6 +48,7 @@ type SessionCardProps = {
     listeners: ReturnType<typeof useSortable>["listeners"];
   };
   onManageMaterials: (session: CourseSession) => void;
+  onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
 };
 
@@ -56,6 +58,7 @@ function SessionCard({
   sortable = false,
   dragHandleProps,
   onManageMaterials,
+  onManageAssignments,
   onDeleted,
 }: SessionCardProps) {
   return (
@@ -108,6 +111,7 @@ function SessionCard({
           session={session}
           courseId={courseId}
           onDeleted={onDeleted}
+          onManageAssignments={() => onManageAssignments(session)}
           compact
         />
       </div>
@@ -120,12 +124,14 @@ function SortableSessionItem({
   courseId,
   sortable,
   onManageMaterials,
+  onManageAssignments,
   onDeleted,
 }: {
   session: CourseSession;
   courseId: string;
   sortable: boolean;
   onManageMaterials: (session: CourseSession) => void;
+  onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -154,6 +160,7 @@ function SortableSessionItem({
         sortable={sortable}
         dragHandleProps={{ attributes, listeners }}
         onManageMaterials={onManageMaterials}
+        onManageAssignments={onManageAssignments}
         onDeleted={onDeleted}
       />
     </div>
@@ -164,11 +171,13 @@ function StaticSessionItem({
   session,
   courseId,
   onManageMaterials,
+  onManageAssignments,
   onDeleted,
 }: {
   session: CourseSession;
   courseId: string;
   onManageMaterials: (session: CourseSession) => void;
+  onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
 }) {
   return (
@@ -177,6 +186,7 @@ function StaticSessionItem({
         session={session}
         courseId={courseId}
         onManageMaterials={onManageMaterials}
+        onManageAssignments={onManageAssignments}
         onDeleted={onDeleted}
       />
     </div>
@@ -189,6 +199,7 @@ export default function SortableSessionList({
   sortable = true,
   isSaving = false,
   onManageMaterials,
+  onManageAssignments,
   onDeleted,
   onReorder,
 }: SortableSessionListProps) {
@@ -221,6 +232,7 @@ export default function SortableSessionList({
             session={session}
             courseId={courseId}
             onManageMaterials={onManageMaterials}
+            onManageAssignments={onManageAssignments}
             onDeleted={onDeleted}
           />
         ))}
@@ -245,6 +257,7 @@ export default function SortableSessionList({
                 courseId={courseId}
                 sortable={sortable}
                 onManageMaterials={onManageMaterials}
+                onManageAssignments={onManageAssignments}
                 onDeleted={onDeleted}
               />
             ))}
