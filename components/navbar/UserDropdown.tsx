@@ -7,12 +7,15 @@ type UserDropdownProps = {
   userName: string;
   dashboardHref: string;
   onLogout: () => void;
+  /** When provided (student role), renders a "Khóa học của tôi" menu item */
+  myCoursesHref?: string;
 };
 
 export default function UserDropdown({
   userName,
   dashboardHref,
   onLogout,
+  myCoursesHref,
 }: UserDropdownProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const leaveTimerRef = useRef<number | null>(null);
@@ -89,6 +92,17 @@ export default function UserDropdown({
         >
           Dashboard
         </Link>
+
+        {myCoursesHref && (
+          <Link
+            href={myCoursesHref}
+            onClick={() => setOpen(false)}
+            className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Khóa học của tôi
+          </Link>
+        )}
+
         <Link
           href="/change-password"
           onClick={() => setOpen(false)}
@@ -117,4 +131,3 @@ export default function UserDropdown({
     </div>
   );
 }
-

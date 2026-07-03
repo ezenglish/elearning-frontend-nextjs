@@ -62,6 +62,10 @@ export default function Navbar() {
     return "/";
   }, [roles]);
 
+  const myCoursesHref = roles.includes("student")
+    ? "/dashboard/student/my-courses"
+    : undefined;
+
   const onLogout = () => {
     storage.clearAll?.();
     router.replace("/login");
@@ -134,6 +138,7 @@ export default function Navbar() {
                   userName={userLabel || "Tài khoản"}
                   dashboardHref={dashboardHref}
                   onLogout={onLogout}
+                  myCoursesHref={myCoursesHref}
                 />
               </div>
 
@@ -142,6 +147,7 @@ export default function Navbar() {
                   userName={userLabel || "Tài khoản"}
                   dashboardHref={dashboardHref}
                   onLogout={onLogout}
+                  myCoursesHref={myCoursesHref}
                 />
               </div>
 

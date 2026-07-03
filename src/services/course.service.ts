@@ -1,20 +1,39 @@
 import api from "@/src/lib/axios";
-import type { Course, CreateCourseRequest } from "@/src/types/course.type";
+import type { Course, CreateCourseRequest, CourseLevel} from "@/src/types/course.type";
 
 function normalizeCourse(raw: Record<string, unknown>): Course {
+  const course =
+    (raw.course as Record<string, unknown> | undefined) ?? raw;
+
+  const category =
+    (course.category as Record<string, unknown> | undefined) ?? {};
+
   return {
-    ...raw,
+    id: String(course.course_id ?? course.id ?? ""),
+    title: String(course.title ?? ""),
+    slug: String(course.slug ?? ""),
+    category_id: String(category.category_id ?? course.category_id ?? ""),
 
-    // Luôn đảm bảo frontend chỉ dùng course.id
-    id: String(raw.id ?? raw.course_id ?? ""),
+    short_description: String(course.short_description ?? ""),
+    description: String(course.description ?? ""),
 
-    // Nếu muốn thì normalize thêm các trường khác
-    title: String(raw.title ?? ""),
-    description: String(raw.description ?? ""),
-    short_description: String(raw.short_description ?? ""),
-    language: String(raw.language ?? ""),
-    price: Number(raw.price ?? 0),
-  } as Course;
+    thumbnail_url: String(course.thumbnail_url ?? ""),
+    trailer_url: String(course.trailer_url ?? ""),
+
+    level: (course.level as CourseLevel) ?? "beginner",
+    language: String(course.language ?? ""),
+
+    price: Number(course.price ?? 0),
+    original_price: Number(course.original_price ?? 0),
+
+    created_at: course.created_at
+      ? String(course.created_at)
+      : undefined,
+
+    updated_at: course.updated_at
+      ? String(course.updated_at)
+      : undefined,
+  };
 }
 
 function normalizeCourseList(data: unknown): Course[] {
@@ -39,12 +58,18 @@ export const courseService = {
   },
 
   getById: async (id: string): Promise<Course> => {
-  const res = await api.get(`/courses/${id}`);
-  return normalizeCourse(res.data as Record<string, unknown>);
-},
+    const res = await api.get(`/courses/${id}`);
+    return normalizeCourse(res.data as Record<string, unknown>);
+  },
 
   create: async (payload: CreateCourseRequest): Promise<Course> => {
-  const res = await api.post("/courses", payload);
-  return normalizeCourse(res.data as Record<string, unknown>);
-},
+    const res = await api.post("/courses", payload);
+    return normalizeCourse(res.data as Record<string, unknown>);
+  },
+
+  /** Danh sách khóa học học sinh đang đăng ký (Bearer token tự động đính kèm qua interceptor) */
+  getEnrolled: async (): Promise<Course[]> => {
+    const res = await api.get("/students/me/courses");
+    return normalizeCourseList(res.data);
+  },
 };

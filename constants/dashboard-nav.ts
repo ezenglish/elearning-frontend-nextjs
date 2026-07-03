@@ -12,7 +12,7 @@ export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
 export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Tổng quan", href: "/dashboard/student" },
   { label: "Lịch học", href: "/dashboard/student/schedule" },
-  { label: "Khóa học của tôi", href: "/dashboard/student#khoa-hoc" },
+  { label: "Khóa học của tôi", href: "/dashboard/student/my-courses" },
   { label: "Tiến độ", href: "/dashboard/student#tien-do" },
   { label: "Chứng chỉ", href: "/dashboard/student#chung-chi" },
   { label: "Hồ sơ", href: "/dashboard/student#ho-so" },
