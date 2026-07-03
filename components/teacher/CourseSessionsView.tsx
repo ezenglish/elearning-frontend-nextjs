@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SortableSessionList from "@/components/teacher/SortableSessionList";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
-import SessionAssignmentsPanel from "@/components/teacher/SessionAssignmentsPanel";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import { applySessionOrder } from "@/components/teacher/session-display";
 import { courseService } from "@/src/services/course.service";
@@ -42,7 +42,13 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
   const [isReordering, setIsReordering] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [materialsSession, setMaterialsSession] = useState<CourseSession | null>(null);
-  const [assignmentsSession, setAssignmentsSession] = useState<CourseSession | null>(null);
+  const router = useRouter();
+
+  const handleManageAssignments = (session: CourseSession) => {
+    router.push(
+      `/dashboard/teacher/courses/${courseId}/sessions/${session.id}/assignments`
+    );
+  };
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) {
@@ -244,7 +250,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
           sortable={!isSearchActive}
           isSaving={isReordering}
           onManageMaterials={setMaterialsSession}
-          onManageAssignments={setAssignmentsSession}
+          onManageAssignments={handleManageAssignments}
           onDeleted={() => loadData({ silent: true })}
           onReorder={handleReorder}
         />
@@ -262,12 +268,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         open={materialsSession !== null}
         onClose={() => setMaterialsSession(null)}
         onUpdated={() => loadData({ silent: true })}
-      />
-
-      <SessionAssignmentsPanel
-        session={assignmentsSession}
-        open={assignmentsSession !== null}
-        onClose={() => setAssignmentsSession(null)}
       />
     </div>
   );

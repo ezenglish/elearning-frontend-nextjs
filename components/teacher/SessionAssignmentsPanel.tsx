@@ -9,6 +9,7 @@ import type { CourseSession } from "@/src/types/session.type";
 
 type SessionAssignmentsPanelProps = {
   session: CourseSession | null;
+  courseId?: string;
   open: boolean;
   onClose: () => void;
 };
@@ -42,6 +43,7 @@ function formatDeadline(value?: string): string {
 
 export default function SessionAssignmentsPanel({
   session,
+  courseId,
   open,
   onClose,
 }: SessionAssignmentsPanelProps) {
@@ -98,13 +100,24 @@ export default function SessionAssignmentsPanel({
               <h2 className="text-lg font-bold text-slate-900">Quản lý bài tập</h2>
               <p className="mt-1 text-sm text-slate-600">{getSessionLabel(session)}</p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-            >
-              Close
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {courseId ? (
+                <Link
+                  href={`/dashboard/teacher/courses/${courseId}/sessions/${session.id}/assignments`}
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  onClick={onClose}
+                >
+                  Quản lý đề thi
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
 

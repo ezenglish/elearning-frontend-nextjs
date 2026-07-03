@@ -1,14 +1,128 @@
 export type AssignmentStatus = "draft" | "published" | "closed" | "archived";
 
+export type AssignmentType =
+  | "toeic_listening"
+  | "toeic_reading"
+  | "toeic_full"
+  | "quiz"
+  | string;
+
 export interface SessionAssignment {
   id: string;
   session_id: string;
   title: string;
   description: string;
+  assignment_type?: AssignmentType;
   deadline?: string;
   status: AssignmentStatus;
+  is_published?: boolean;
   time_limit?: number;
   question_count?: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface CreateAssignmentRequest {
+  title: string;
+  description: string;
+  assignmentType: AssignmentType;
+}
+
+export interface UpdateAssignmentRequest {
+  title?: string;
+  description?: string;
+  assignmentType?: AssignmentType;
+  isPublished?: boolean;
+}
+
+export interface AssignmentPart {
+  id: string;
+  assignment_id: string;
+  title: string;
+  description?: string;
+  order_index: number;
+}
+
+export interface CreatePartRequest {
+  title: string;
+  description?: string;
+  orderIndex: number;
+}
+
+export interface UpdatePartRequest {
+  title?: string;
+  description?: string;
+  orderIndex?: number;
+}
+
+export interface QuestionGroup {
+  id: string;
+  part_id: string;
+  title: string;
+  instructions: string;
+  audio_url?: string;
+  order_index: number;
+}
+
+export interface CreateQuestionGroupRequest {
+  title: string;
+  instructions: string;
+  audioUrl?: string;
+  orderIndex: number;
+}
+
+export interface UpdateQuestionGroupRequest {
+  title?: string;
+  instructions?: string;
+  audioUrl?: string;
+  orderIndex?: number;
+}
+
+export interface AssignmentQuestion {
+    id: string;
+    question_group_id: string;
+    question_text: string;
+    explanation: string;
+    question_type: string;
+    score: number;
+    order_index: number;
+}
+
+export interface CreateQuestionRequest {
+  questionText: string;
+  explanation: string;
+  questionType: string;
+  score: number;
+  orderIndex: number;
+}
+
+export interface UpdateQuestionRequest {
+  questionText?: string;
+  explanation?: string;
+  questionType?: string;
+  score?: number;
+  orderIndex?: number;
+}
+
+export interface QuestionOption {
+  id: string;
+  question_id: string;
+  option_label: string;
+  option_text: string;
+  is_correct: boolean;
+  order_index: number;
+}
+
+export interface CreateOptionRequest {
+  optionLabel: string;
+  optionText: string;
+  isCorrect: boolean;
+  orderIndex: number;
+}
+
+export interface UpdateOptionRequest {
+  optionLabel?: string;
+  optionText?: string;
+  isCorrect?: boolean;
+  orderIndex?: number;
 }
