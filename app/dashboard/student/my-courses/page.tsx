@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { courseService } from "@/src/services/course.service";
@@ -81,12 +82,12 @@ function CourseCard({ course }: { course: Course }) {
             </span>
           )}
 
-          <button
-            type="button"
+          <Link
+            href={`/dashboard/student/my-courses/${course.id}`}
             className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700 active:scale-95"
           >
             Tiếp tục học
-          </button>
+          </Link>
         </div>
       </div>
     </article>
