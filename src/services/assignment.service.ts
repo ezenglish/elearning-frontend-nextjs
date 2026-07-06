@@ -9,6 +9,7 @@ import type {
   CreatePartRequest,
   CreateQuestionGroupRequest,
   CreateQuestionRequest,
+  FullAssignment,
   QuestionGroup,
   QuestionOption,
   SessionAssignment,
@@ -175,6 +176,15 @@ export const assignmentService = {
     const res = await api.get(`/sessions/${sessionId}/assignments`);
     return normalizeList(res.data, normalizeAssignment);
   },
+
+  /** GET /assignments/:id/full — returns the full nested structure with parts/groups/questions/options */
+  getFull: async (assignmentId: string): Promise<FullAssignment> => {
+    const res = await api.get(`/assignments/${assignmentId}/full`);
+    const raw = res.data;
+    // API returns { data: {...} } or directly the object
+    return ((raw as { data?: unknown })?.data ?? raw) as FullAssignment;
+  },
+
 
   create: async (
     sessionId: string,

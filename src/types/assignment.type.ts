@@ -126,3 +126,64 @@ export interface UpdateOptionRequest {
   isCorrect?: boolean;
   orderIndex?: number;
 }
+
+/* ── Full assignment (GET /assignments/:id/full) ── */
+export interface FullQuestionOption {
+  option_id: string;
+  question_id: string;
+  option_label: string;
+  option_text: string;
+  is_correct: boolean;
+  order_index: number;
+}
+
+export interface FullQuestion {
+  question_id: string;
+  group_id: string;
+  question_text: string;
+  explanation: string | null;
+  score: string | number;
+  order_index: number;
+  question_type: string;
+  question_options: FullQuestionOption[];
+}
+
+export interface FullQuestionGroup {
+  group_id: string;
+  part_id: string;
+  title: string;
+  instructions: string | null;
+  audio_url: string | null;
+  audio_duration_seconds: number | null;
+  transcript: string | null;
+  transcript_hidden: boolean;
+  image_url: string | null;
+  order_index: number;
+  material_id: string | null;
+  image_material_id: string | null;
+  assignment_questions: FullQuestion[];
+}
+
+export interface FullPart {
+  part_id: string;
+  assignment_id: string;
+  part_no: number;
+  title: string;
+  description: string | null;
+  order_index: number;
+  question_groups: FullQuestionGroup[];
+}
+
+export interface FullAssignment {
+  assignment_id: string;
+  session_id: string;
+  title: string;
+  description: string | null;
+  assignment_type: string;
+  total_score: string | number;
+  is_published: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  assignment_parts: FullPart[];
+}
