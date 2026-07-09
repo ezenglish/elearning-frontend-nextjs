@@ -123,7 +123,7 @@ export default function UserDropdown({
             setOpen(false);
             onLogout();
           }}
-          className="mt-1 w-full rounded-xl bg-blue-600 px-3 py-2 text-left text-sm font-semibold text-white transition hover:bg-blue-700"
+          className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
         >
           Đăng xuất
         </button>

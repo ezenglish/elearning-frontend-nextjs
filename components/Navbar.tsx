@@ -9,7 +9,7 @@ const navLinks = [
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { storage } from "@/src/lib/storage";
 import UserDropdown from "@/components/navbar/UserDropdown";
 
@@ -38,6 +38,7 @@ function displayName(user: unknown): string {
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<unknown>(null);
 
@@ -54,6 +55,9 @@ export default function Navbar() {
   const isAuthed = Boolean(token);
   const userLabel = displayName(user);
   const roles = extractRoles(user);
+
+  // Ẩn navlinks landing page khi đang ở trang dashboard
+  const isOnDashboard = pathname?.startsWith("/dashboard");
 
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
@@ -95,17 +99,35 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="transition hover:text-blue-600"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
+        {/* Chỉ hiển thị navlinks landing khi KHÔNG ở dashboard */}
+        {!isOnDashboard && (
+          <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="transition hover:text-blue-600"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Khi ở dashboard và đã đăng nhập: hiển thị breadcrumb nhỏ */}
+        {isOnDashboard && isAuthed && (
+          <div className="hidden items-center gap-2 text-xs text-slate-400 lg:flex">
+            <span>Dashboard</span>
+            <span>›</span>
+            <span className="text-slate-600 font-medium">
+              {roles.includes("teacher")
+                ? "Giảng viên"
+                : roles.includes("student")
+                  ? "Học viên"
+                  : "Admin"}
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center gap-3">
           {!isAuthed ? (
@@ -125,14 +147,35 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="hidden rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 sm:inline-flex"
-                aria-label="Thông báo"
-              >
-                🔔
-              </button>
+              {/* Notification bell — chỉ hiển thị khi ở dashboard */}
+              {isOnDashboard && (
+                <button
+                  type="button"
+                  className="relative hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-500 transition hover:border-blue-300 hover:text-blue-600 sm:inline-flex"
+                  aria-label="Thông báo"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {/* Badge */}
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                    3
+                  </span>
+                </button>
+              )}
 
+              {/* UserDropdown — single source of truth cho user actions */}
               <div className="hidden sm:block">
                 <UserDropdown
                   userName={userLabel || "Tài khoản"}
@@ -150,14 +193,6 @@ export default function Navbar() {
                   myCoursesHref={myCoursesHref}
                 />
               </div>
-
-              <button
-                type="button"
-                onClick={onLogout}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
-              >
-                Đăng xuất
-              </button>
             </>
           )}
         </div>
