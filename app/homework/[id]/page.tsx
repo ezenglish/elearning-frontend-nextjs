@@ -1,63 +1,102 @@
 "use client";
 
-import Link from "next/link";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { assignmentService } from "@/src/services/assignment.service";
-import type { AttemptData, SavedAnswer, SubmitResult } from "@/src/types/assignment.type";
-import type { FullAssignment, FullQuestion, FullQuestionOption } from "@/src/types/assignment.type";
-import FinishDialog from "@/components/homework/FinishDialog";
-import HomeworkQuestion from "@/components/homework/HomeworkQuestion";
-import ProgressHeader from "@/components/homework/ProgressHeader";
-import QuestionNavigator, {
-  type QuestionState,
-} from "@/components/homework/QuestionNavigator";
-import type { HomeworkQuestionData } from "@/constants/homework";
+import type {
+  AttemptData,
+  AssignmentHistory,
+  FullAssignment,
+  FullPart,
+  FullQuestionGroup,
+  FullQuestion,
+} from "@/src/types/assignment.type";
+import ExamHeader from "@/components/homework/ExamHeader";
+import ExamSidebar from "@/components/homework/ExamSidebar";
+import ExamQuestionContent, {
+  type ExamQuestion,
+  type ExamOption,
+} from "@/components/homework/ExamQuestionContent";
+import ExamResultPanel from "@/components/homework/ExamResultPanel";
 
-type PageProps = {
-  params: Promise<{ id: string }>;
-};
+/* ──────────────────────────────────────────────────────────────
+   Types
+────────────────────────────────────────────────────────────── */
+type PageProps = { params: Promise<{ id: string }> };
+type ViewState = "loading" | "error" | "exam" | "result";
 
-/* ────────────────────────────────────────────────────────────────
-   Helpers: map API FullAssignment → HomeworkQuestionData[]
-──────────────────────────────────────────────────────────────── */
-function mapToHomeworkQuestion(
-  q: FullQuestion,
-  options: FullQuestionOption[]
-): HomeworkQuestionData {
-  return {
-    id: q.question_id as unknown as number,
-    text: q.question_text,
-    options: options.map((o, idx) => ({
-      key: o.option_id,
-      label: String.fromCharCode(65 + idx), // A, B, C, D…
-      text: o.option_text,
-    })),
-    correctAnswer: options.find((o) => o.is_correct)?.option_id ?? "",
-    explanation: q.explanation ?? "",
-  };
-}
+type SaveBadge = "idle" | "saving" | "saved" | "error";
 
-function flattenQuestions(assignment: FullAssignment): HomeworkQuestionData[] {
-  const out: HomeworkQuestionData[] = [];
-  for (const part of assignment.assignment_parts ?? []) {
-    for (const group of part.question_groups ?? []) {
+/* ──────────────────────────────────────────────────────────────
+   Helper: flatten FullAssignment → ExamQuestion[]
+────────────────────────────────────────────────────────────── */
+function flattenQuestions(assignment: FullAssignment): ExamQuestion[] {
+  const out: ExamQuestion[] = [];
+  let questionNo = 1;
+
+  const parts = [...(assignment.assignment_parts ?? [])].sort(
+    (a, b) => a.order_index - b.order_index
+  );
+
+  for (const part of parts) {
+    const groups = [...(part.question_groups ?? [])].sort(
+      (a, b) => a.order_index - b.order_index
+    );
+
+    for (const group of groups) {
       const qs = [...(group.assignment_questions ?? [])].sort(
         (a, b) => a.order_index - b.order_index
       );
+
       for (const q of qs) {
-        out.push(mapToHomeworkQuestion(q, q.question_options ?? []));
+        const opts = [...(q.question_options ?? [])].sort(
+          (a, b) => a.order_index - b.order_index
+        );
+        const options: ExamOption[] = opts.map((o, idx) => ({
+          id: o.option_id,
+          label: String.fromCharCode(65 + idx), // A, B, C, D
+          text: o.option_text,
+        }));
+
+        const correctOpt = opts.find((o) => o.is_correct);
+
+        out.push({
+          id: q.question_id,
+          questionNo: questionNo++,
+          text: q.question_text,
+          options,
+          partNo: part.part_no,
+          partTitle: part.title,
+          groupInstructions: group.instructions ?? undefined,
+          groupAudioUrl: group.audio_url ?? undefined,
+          groupImageUrl: group.image_url ?? undefined,
+          explanation: q.explanation,
+          // Store correctOptionId as extra data via closure reference
+          // (accessed separately via correctOptionId map)
+          _correctOptionId: correctOpt?.option_id,
+        } as ExamQuestion & { _correctOptionId?: string });
       }
     }
   }
+
   return out;
 }
 
-/* ────────────────────────────────────────────────────────────────
-   Saved-answer indicator badge
-──────────────────────────────────────────────────────────────── */
-type SaveBadge = "idle" | "saving" | "saved" | "error";
+/** Build sidebar bubble entries */
+function buildSidebarItems(
+  questions: (ExamQuestion & { _correctOptionId?: string })[]
+) {
+  return questions.map((q, _idx) => ({
+    id: q.id,
+    partNo: q.partNo,
+    label: String(q.questionNo),
+  }));
+}
 
+/* ──────────────────────────────────────────────────────────────
+   SaveBadge UI
+────────────────────────────────────────────────────────────── */
 function SaveBadgeUI({ status }: { status: SaveBadge }) {
   if (status === "idle") return null;
   const map: Record<Exclude<SaveBadge, "idle">, { label: string; cls: string }> = {
@@ -66,165 +105,283 @@ function SaveBadgeUI({ status }: { status: SaveBadge }) {
     error: { label: "⚠ Lưu thất bại", cls: "text-red-500" },
   };
   const { label, cls } = map[status as Exclude<SaveBadge, "idle">];
-  return <span className={`text-xs transition-all ${cls}`}>{label}</span>;
+  return (
+    <span className={`text-xs transition-all ${cls}`}>{label}</span>
+  );
 }
 
-/* ────────────────────────────────────────────────────────────────
+/* ──────────────────────────────────────────────────────────────
+   Confirm Submit Dialog
+────────────────────────────────────────────────────────────── */
+function ConfirmDialog({
+  answeredCount,
+  totalCount,
+  isSubmitting,
+  submitError,
+  onConfirm,
+  onCancel,
+}: {
+  answeredCount: number;
+  totalCount: number;
+  isSubmitting: boolean;
+  submitError: string | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const unanswered = totalCount - answeredCount;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+        onClick={onCancel}
+      />
+      <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
+        {isSubmitting ? (
+          <div className="flex flex-col items-center gap-4 py-4 text-center">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+            <p className="font-semibold text-slate-700">Đang nộp bài…</p>
+            <p className="text-sm text-slate-400">Vui lòng không tắt trình duyệt</p>
+          </div>
+        ) : (
+          <>
+            <div className="text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl">
+                📋
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Xác nhận nộp bài</h2>
+              {unanswered > 0 ? (
+                <p className="mt-2 text-sm text-amber-600 font-medium">
+                  ⚠ Còn {unanswered} câu chưa trả lời
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-emerald-600 font-medium">
+                  ✓ Đã trả lời tất cả {totalCount} câu
+                </p>
+              )}
+              <p className="mt-1 text-sm text-slate-500">
+                Sau khi nộp sẽ không thể chỉnh sửa.
+              </p>
+            </div>
+
+            {submitError && (
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600">
+                {submitError}
+              </div>
+            )}
+
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Xem lại
+              </button>
+              <button
+                type="button"
+                onClick={onConfirm}
+                className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              >
+                {submitError ? "Thử lại" : "Nộp bài"}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
    Page
-──────────────────────────────────────────────────────────────── */
+────────────────────────────────────────────────────────────── */
 export default function HomeworkPage({ params }: PageProps) {
   const { id: assignmentId } = use(params);
   const router = useRouter();
 
-  /* ── Loading / Error state ── */
-  const [loadingState, setLoadingState] = useState<"loading" | "error" | "ready">("loading");
+  /* ── View / error ── */
+  const [view, setView] = useState<ViewState>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  /* ── Assignment & attempt data ── */
+  /* ── Data ── */
   const [assignment, setAssignment] = useState<FullAssignment | null>(null);
+  const [questions, setQuestions] = useState<
+    (ExamQuestion & { _correctOptionId?: string })[]
+  >([]);
   const [attempt, setAttempt] = useState<AttemptData | null>(null);
-  const [questions, setQuestions] = useState<HomeworkQuestionData[]>([]);
+  const [history, setHistory] = useState<AssignmentHistory>({
+    official: null,
+    practices: [],
+  });
 
-  /* ── Quiz state ── */
+  /* ── Exam state ── */
   const [currentIndex, setCurrentIndex] = useState(0);
-  /**
-   * answers: questionId (option_id) → selectedOptionId (option_id)
-   * Đây là map từ questionId (câu hỏi) → optionId đã chọn.
-   */
+  /** questionId → selectedOptionId */
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  /** Tracks whether each question already has a saved answer on the server */
+  /** questionIds already persisted on server */
   const savedOnServerRef = useRef<Set<string>>(new Set());
 
   /* ── Auto-save badge ── */
   const [saveBadge, setSaveBadge] = useState<SaveBadge>("idle");
   const saveBadgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* ── Finish dialog ── */
-  const [showFinish, setShowFinish] = useState(false);
+  /* ── Submit dialog ── */
+  const [showConfirm, setShowConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitResult, setSubmitResult] = useState<SubmitResult | null>(null);
 
-  /* ── Timer: dựa trên server timestamp ── */
-  /**
-   * Thời điểm bắt đầu làm bài (ms), lấy từ attempt.started_at khi available,
-   * fallback về Date.now() khi chưa load xong.
-   */
+  /* ── Submit result (for result view) ── */
+  const [submitResult, setSubmitResult] = useState<{
+    score: number;
+    correct: number;
+    total: number;
+    timeSpent: string;
+    attemptType: "official" | "practice";
+  } | null>(null);
+
+  /* ── Timer ── */
   const [examStartMs, setExamStartMs] = useState<number>(() => Date.now());
-  /**
-   * Thời gian làm bài đã được freeze sau khi nộp ("5p 30s").
-   * Khi null = chưa nộp → tính live.
-   */
-  const [frozenTimeSpent, setFrozenTimeSpent] = useState<string | null>(null);
 
-  /* ── Check if already submitted ── */
-  const isAlreadySubmitted = attempt?.status === "submitted";
+  /* ── Retry ── */
+  const [isRetrying, setIsRetrying] = useState(false);
 
-  /* ────────────────────────────────
-     INIT: load assignment + attempt
-  ──────────────────────────────── */
-  useEffect(() => {
-    let cancelled = false;
-
-    async function init() {
-      setLoadingState("loading");
+  /* ──────────────────────────────────────
+     INIT
+  ────────────────────────────────────── */
+  const initPage = useCallback(
+    async (opts: { forceNewAttempt?: boolean } = {}) => {
+      setView("loading");
       setLoadError(null);
+      setCurrentIndex(0);
 
       try {
-        /* 1. Load assignment structure */
-        const full = await assignmentService.getFull(assignmentId);
-        if (cancelled) return;
+        /* 1. Load assignment full structure */
+        const [full, hist] = await Promise.all([
+          assignmentService.getFull(assignmentId),
+          assignmentService.getHistory(assignmentId).catch(() => ({
+            official: null,
+            practices: [],
+          })),
+        ]);
+
         setAssignment(full);
-        const qs = flattenQuestions(full);
-        setQuestions(qs);
         document.title = `${full.title} | Easy English`;
 
-        /* 2. Kiểm tra đã có attempt chưa */
-        let existingAttempt = await assignmentService.checkMyAttempt(assignmentId);
-        if (cancelled) return;
+        const qs = flattenQuestions(full);
+        setQuestions(qs);
+        setHistory(hist);
 
-        /* 3. Nếu chưa có → tạo mới */
-        if (!existingAttempt) {
-          existingAttempt = await assignmentService.startAttempt(assignmentId);
-          if (cancelled) return;
-        }
-        setAttempt(existingAttempt);
+        /* 2. Determine attempt */
+        let activeAttempt: AttemptData | null = null;
 
-        /* Đồng bộ timer với server */
-        if (existingAttempt.started_at) {
-          setExamStartMs(new Date(existingAttempt.started_at).getTime());
-        }
+        if (!opts.forceNewAttempt) {
+          // Check for in_progress practice attempt first
+          const inProgressPractice = hist.practices.find(
+            (r) => r.status === "in_progress"
+          );
 
-        /* 4. Nếu đã submitted → lấy kết quả */
-        if (existingAttempt.status === "submitted") {
-          try {
-            const result = await assignmentService.getResult(existingAttempt.attempt_id);
-            if (!cancelled) {
-              setSubmitResult({ score: result.score, correct: result.correct, total: result.correct + result.wrong });
-              setShowFinish(true);
-              /* Tính thời gian làm bài từ server timestamps */
-              if (result.submittedAt && existingAttempt.started_at) {
-                const ms = new Date(result.submittedAt).getTime() - new Date(existingAttempt.started_at).getTime();
-                const totalSecs = Math.max(0, Math.floor(ms / 1000));
-                const mins = Math.floor(totalSecs / 60);
-                const secs = totalSecs % 60;
-                setFrozenTimeSpent(`${mins}p ${secs}s`);
-              } else if (existingAttempt.submitted_at && existingAttempt.started_at) {
-                const ms = new Date(existingAttempt.submitted_at).getTime() - new Date(existingAttempt.started_at).getTime();
-                const totalSecs = Math.max(0, Math.floor(ms / 1000));
-                const mins = Math.floor(totalSecs / 60);
-                const secs = totalSecs % 60;
-                setFrozenTimeSpent(`${mins}p ${secs}s`);
-              }
+          if (inProgressPractice) {
+            // Resume practice
+            activeAttempt = {
+              attempt_id: inProgressPractice.attempt_id,
+              assignment_id: assignmentId,
+              student_id: "",
+              status: "in_progress",
+              attempt_type: "practice",
+              attempt_no: inProgressPractice.attempt_no,
+              started_at: inProgressPractice.started_at,
+              submitted_at: null,
+            };
+          } else if (hist.official) {
+            if (hist.official.status === "in_progress") {
+              // Resume official
+              activeAttempt = {
+                attempt_id: hist.official.attempt_id,
+                assignment_id: assignmentId,
+                student_id: "",
+                status: "in_progress",
+                attempt_type: "official",
+                attempt_no: hist.official.attempt_no,
+                started_at: hist.official.started_at,
+                submitted_at: null,
+              };
+            } else if (hist.official.status === "submitted") {
+              // Already submitted official → go to result
+              setAttempt({
+                attempt_id: hist.official.attempt_id,
+                assignment_id: assignmentId,
+                student_id: "",
+                status: "submitted",
+                attempt_type: "official",
+                attempt_no: hist.official.attempt_no,
+                started_at: hist.official.started_at,
+                submitted_at: hist.official.submitted_at,
+              });
+              setView("result");
+              return;
             }
-          } catch {
-            // ignore — vẫn cho xem bài
           }
         }
 
-        /* 5. Khôi phục đáp án đã lưu (F5 / mất mạng / làm tiếp) */
-        const saved: SavedAnswer[] = await assignmentService.getAnswers(existingAttempt.attempt_id);
-        if (cancelled) return;
+        /* 3. No active attempt → start new */
+        if (!activeAttempt) {
+          activeAttempt = await assignmentService.startAttempt(assignmentId);
+        }
 
+        setAttempt(activeAttempt);
+        if (activeAttempt.started_at) {
+          setExamStartMs(new Date(activeAttempt.started_at).getTime());
+        } else {
+          setExamStartMs(Date.now());
+        }
+
+        /* 4. Restore saved answers */
+        setAnswers({});
+        savedOnServerRef.current = new Set();
+
+        const saved = await assignmentService.getAnswers(activeAttempt.attempt_id);
         const restored: Record<string, string> = {};
         const onServer = new Set<string>();
         for (const a of saved) {
-          restored[a.questionId] = a.selectedOptionId;
-          onServer.add(a.questionId);
+          if (a.questionId && a.selectedOptionId) {
+            restored[a.questionId] = a.selectedOptionId;
+            onServer.add(a.questionId);
+          }
         }
         savedOnServerRef.current = onServer;
         setAnswers(restored);
 
-        setLoadingState("ready");
+        setView("exam");
       } catch (err: unknown) {
-        if (cancelled) return;
         const msg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-          "Không thể tải bài tập. Vui lòng thử lại.";
+          (err as { response?: { data?: { message?: string } } })?.response?.data
+            ?.message ?? "Không thể tải bài tập. Vui lòng thử lại.";
         setLoadError(msg);
-        setLoadingState("error");
+        setView("error");
       }
-    }
+    },
+    [assignmentId]
+  );
 
-    init();
-    return () => { cancelled = true; };
+  useEffect(() => {
+    initPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentId]);
 
-  /* ────────────────────────────────
-     SELECT ANSWER (save/update)
-  ──────────────────────────────── */
+  /* ──────────────────────────────────────
+     SELECT ANSWER
+  ────────────────────────────────────── */
   const handleSelect = useCallback(
-    async (selectedOptionId: string) => {
-      if (!attempt || isAlreadySubmitted) return;
+    async (optionId: string) => {
+      if (!attempt || attempt.status === "submitted") return;
+      const q = questions[currentIndex];
+      if (!q) return;
+      const questionId = q.id;
 
-      const currentQuestion = questions[currentIndex];
-      if (!currentQuestion) return;
-      const questionId = String(currentQuestion.id);
+      // Optimistic update
+      setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
 
-      /* Optimistic update */
-      setAnswers((prev) => ({ ...prev, [questionId]: selectedOptionId }));
-
-      /* Show saving badge */
       if (saveBadgeTimerRef.current) clearTimeout(saveBadgeTimerRef.current);
       setSaveBadge("saving");
 
@@ -232,12 +389,12 @@ export default function HomeworkPage({ params }: PageProps) {
         const alreadySaved = savedOnServerRef.current.has(questionId);
         if (alreadySaved) {
           await assignmentService.updateAnswer(attempt.attempt_id, questionId, {
-            selectedOptionId,
+            selectedOptionId: optionId,
           });
         } else {
           await assignmentService.saveAnswer(attempt.attempt_id, {
             questionId,
-            selectedOptionId,
+            selectedOptionId: optionId,
           });
           savedOnServerRef.current.add(questionId);
         }
@@ -245,143 +402,174 @@ export default function HomeworkPage({ params }: PageProps) {
       } catch {
         setSaveBadge("error");
       } finally {
-        saveBadgeTimerRef.current = setTimeout(() => setSaveBadge("idle"), 2500);
+        saveBadgeTimerRef.current = setTimeout(
+          () => setSaveBadge("idle"),
+          2500
+        );
       }
     },
-    [attempt, isAlreadySubmitted, questions, currentIndex]
+    [attempt, questions, currentIndex]
   );
 
-  /* ────────────────────────────────
+  /* ──────────────────────────────────────
      SUBMIT
-  ──────────────────────────────── */
+  ────────────────────────────────────── */
   const handleConfirmSubmit = useCallback(async () => {
     if (!attempt) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
-    /* Snapshot client-side time trước khi gọi API (fallback) */
     const clientSubmitMs = Date.now();
 
     try {
       const result = await assignmentService.submitAttempt(attempt.attempt_id);
-      setSubmitResult(result);
 
-      /* Ưu tiên tính từ server timestamps; fallback về client measurement */
-      let frozen: string;
+      // Compute time spent
+      let timeSpent: string;
       if (result.startedAt && result.submittedAt) {
-        const ms = new Date(result.submittedAt).getTime() - new Date(result.startedAt).getTime();
-        const totalSecs = Math.max(0, Math.floor(ms / 1000));
-        frozen = `${Math.floor(totalSecs / 60)}p ${totalSecs % 60}s`;
+        const ms =
+          new Date(result.submittedAt).getTime() -
+          new Date(result.startedAt).getTime();
+        const secs = Math.max(0, Math.floor(ms / 1000));
+        timeSpent = `${Math.floor(secs / 60)}p ${secs % 60}s`;
       } else {
-        const elapsedSecs = Math.max(0, Math.floor((clientSubmitMs - examStartMs) / 1000));
-        frozen = `${Math.floor(elapsedSecs / 60)}p ${elapsedSecs % 60}s`;
+        const secs = Math.max(
+          0,
+          Math.floor((clientSubmitMs - examStartMs) / 1000)
+        );
+        timeSpent = `${Math.floor(secs / 60)}p ${secs % 60}s`;
       }
-      setFrozenTimeSpent(frozen);
-      setAttempt((prev) => prev ? { ...prev, status: "submitted" } : prev);
+
+      setSubmitResult({
+        score: result.score,
+        correct: result.correct,
+        total: result.total,
+        timeSpent,
+        attemptType: attempt.attempt_type,
+      });
+
+      setAttempt((prev) =>
+        prev ? { ...prev, status: "submitted" } : prev
+      );
+
+      // Refresh history
+      const newHist = await assignmentService
+        .getHistory(assignmentId)
+        .catch(() => history);
+      setHistory(newHist);
+
+      setShowConfirm(false);
+      setView("result");
     } catch (err: unknown) {
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        "Nộp bài thất bại. Vui lòng thử lại.";
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? "Nộp bài thất bại. Vui lòng thử lại.";
       setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
     }
-  }, [attempt, examStartMs]);
+  }, [attempt, examStartMs, assignmentId, history]);
 
-  /* ────────────────────────────────
+  /* ──────────────────────────────────────
+     RETRY (Practice)
+  ────────────────────────────────────── */
+  const handleRetry = useCallback(async () => {
+    setIsRetrying(true);
+    try {
+      const newAttempt = await assignmentService.retryAttempt(assignmentId);
+      setAttempt(newAttempt);
+      setExamStartMs(
+        newAttempt.started_at
+          ? new Date(newAttempt.started_at).getTime()
+          : Date.now()
+      );
+      setAnswers({});
+      savedOnServerRef.current = new Set();
+      setSubmitResult(null);
+      setCurrentIndex(0);
+
+      // Refresh history
+      const newHist = await assignmentService
+        .getHistory(assignmentId)
+        .catch(() => history);
+      setHistory(newHist);
+
+      setView("exam");
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? "Không thể tạo bài luyện. Vui lòng thử lại.";
+      alert(msg);
+    } finally {
+      setIsRetrying(false);
+    }
+  }, [assignmentId, history]);
+
+  /* ──────────────────────────────────────
+     Review (go back to exam after submit)
+  ────────────────────────────────────── */
+  const handleReview = useCallback(() => {
+    setView("exam");
+  }, []);
+
+  /* ──────────────────────────────────────
      DERIVED
-  ──────────────────────────────── */
+  ────────────────────────────────────── */
   const total = questions.length;
-
-  const getQuestionState = useCallback(
-    (index: number): QuestionState => {
-      if (index === currentIndex) return "current";
-      const q = questions[index];
-      if (!q) return "unanswered";
-      const qId = String(q.id);
-      if (!answers[qId]) return "unanswered";
-      /* When already submitted the correctAnswer is the option with is_correct=true */
-      return answers[qId] === q.correctAnswer ? "answered" : "wrong";
-    },
-    [currentIndex, questions, answers]
+  const answeredIds = new Set(
+    Object.entries(answers)
+      .filter(([, v]) => !!v)
+      .map(([k]) => k)
   );
+  const answeredCount = answeredIds.size;
 
-  const timeSpent = useMemo(() => {
-    /* Nếu đã nộp → dùng giá trị frozen */
-    if (frozenTimeSpent) return frozenTimeSpent;
-    const elapsed = Math.floor((Date.now() - examStartMs) / 1000);
-    const mins = Math.floor(elapsed / 60);
-    const secs = elapsed % 60;
-    return `${mins}p ${secs}s`;
-  }, [frozenTimeSpent, examStartMs]);
+  const isSubmitted = attempt?.status === "submitted";
 
-  const answeredCount = Object.keys(answers).length;
-  const progressPercent = total > 0 ? (answeredCount / total) * 100 : 0;
+  const sidebarItems = buildSidebarItems(questions);
 
-  /* ────────────────────────────────
-     RENDER STATES
-  ──────────────────────────────── */
-
-  /* Loading skeleton */
-  if (loadingState === "loading") {
+  /* ──────────────────────────────────────
+     RENDER — Loading
+  ────────────────────────────────────── */
+  if (view === "loading") {
     return (
-      <div className="section-container section-spacing pt-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-6 h-5 w-48 animate-pulse rounded-full bg-slate-200" />
-          <div className="grid gap-8 lg:grid-cols-[1fr_260px]">
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <div className="h-8 w-3/4 animate-pulse rounded-xl bg-slate-200" />
-                <div className="h-4 w-1/2 animate-pulse rounded-full bg-slate-200" />
-                <div className="h-2 w-full animate-pulse rounded-full bg-slate-200" />
-              </div>
-              <div className="rounded-2xl border border-slate-200 p-8">
-                <div className="space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="hidden lg:block">
-              <div className="rounded-2xl border border-slate-200 p-5">
-                <div className="h-4 w-32 animate-pulse rounded-full bg-slate-200" />
-                <div className="mt-4 grid grid-cols-5 gap-2">
-                  {Array.from({ length: 10 }).map((_, i) => (
-                    <div key={i} className="h-9 w-9 animate-pulse rounded-lg bg-slate-100" />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-14 w-14 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="text-sm font-medium text-slate-500">
+            Đang tải bài thi…
+          </p>
         </div>
       </div>
     );
   }
 
-  /* Error state */
-  if (loadingState === "error") {
+  /* ──────────────────────────────────────
+     RENDER — Error
+  ────────────────────────────────────── */
+  if (view === "error") {
     return (
-      <div className="section-container section-spacing pt-24">
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">
             ⚠️
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">Không thể tải bài tập</h1>
-          <p className="mt-2 text-slate-500">{loadError}</p>
-          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <h1 className="text-xl font-bold text-slate-900">
+            Không thể tải bài tập
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">{loadError}</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              onClick={() => initPage()}
+              className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
             >
               Thử lại
             </button>
             <Link
-              href="/dashboard/student/schedule"
-              className="rounded-xl border border-slate-200 px-6 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              href="/dashboard/student/my-courses"
+              className="rounded-xl border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              Về Lịch học
+              Về Khóa học
             </Link>
           </div>
         </div>
@@ -389,124 +577,256 @@ export default function HomeworkPage({ params }: PageProps) {
     );
   }
 
-  const current = questions[currentIndex];
+  /* ──────────────────────────────────────
+     RENDER — Result
+  ────────────────────────────────────── */
+  if (view === "result") {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <ExamResultPanel
+          assignmentTitle={assignment?.title ?? "Bài thi"}
+          officialRecord={history.official}
+          practiceRecords={history.practices}
+          currentResult={submitResult ?? undefined}
+          onRetry={handleRetry}
+          onReview={handleReview}
+          isRetrying={isRetrying}
+        />
+      </div>
+    );
+  }
+
+  /* ──────────────────────────────────────
+     RENDER — Exam
+  ────────────────────────────────────── */
+  const currentQuestion = questions[currentIndex];
 
   return (
-    <div className="section-container section-spacing pt-24">
-      <div className="mx-auto max-w-6xl">
-        <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-          <Link href="/dashboard/student/schedule" className="transition-colors hover:text-blue-600">
-            Lịch học
-          </Link>
-          <span>/</span>
-          <span className="text-slate-900">{assignment?.title ?? "Bài tập"}</span>
-        </nav>
+    <div className="min-h-screen bg-slate-50">
+      {/* Fixed header */}
+      <ExamHeader
+        title={assignment?.title ?? "Bài thi"}
+        attemptType={attempt?.attempt_type ?? "official"}
+        attemptNo={attempt?.attempt_no ?? 1}
+        startedAtMs={examStartMs}
+        answeredCount={answeredCount}
+        totalCount={total}
+        isSubmitted={isSubmitted ?? false}
+        onSubmit={() => {
+          setSubmitError(null);
+          setShowConfirm(true);
+        }}
+      />
 
-        <button
-          type="button"
-          onClick={() => router.push("/dashboard/student/schedule")}
-          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-blue-600"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Quay lại
-        </button>
+      {/* Main layout: content + sidebar */}
+      <div className="flex pt-[72px]">
+        {/* Content area */}
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
+            {/* Already submitted banner (review mode) */}
+            {isSubmitted && (
+              <div className="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                <svg
+                  className="h-5 w-5 text-emerald-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <p className="flex-1 text-sm font-medium text-emerald-700">
+                  Chế độ xem lại đáp án
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setView("result")}
+                  className="text-xs font-bold text-emerald-700 underline hover:no-underline"
+                >
+                  Xem kết quả
+                </button>
+              </div>
+            )}
 
-        {/* Already submitted banner */}
-        {isAlreadySubmitted && !showFinish && (
-          <div className="mb-6 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3">
-            <span className="text-emerald-600">✓</span>
-            <p className="text-sm text-emerald-700 font-medium">
-              Bạn đã nộp bài này rồi. Đây là chế độ xem lại đáp án.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowFinish(true)}
-              className="ml-auto text-xs font-semibold text-emerald-700 underline hover:no-underline"
-            >
-              Xem kết quả
-            </button>
-          </div>
-        )}
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_260px]">
-          <div className="space-y-6">
-            <ProgressHeader
-              title={assignment?.title ?? ""}
-              lesson={`Bài tập • ${assignment?.assignment_type ?? ""}`}
-              deadline={""}
-              currentQuestion={currentIndex + 1}
-              totalQuestions={total}
-              progressPercent={progressPercent}
-            />
-
-            {current && (
-              <HomeworkQuestion
-                question={current}
-                selectedAnswer={answers[String(current.id)] ?? null}
-                showResult={isAlreadySubmitted}
-                onSelectAnswer={handleSelect}
+            {/* Question content */}
+            {currentQuestion && (
+              <ExamQuestionContent
+                question={currentQuestion}
+                selectedOptionId={answers[currentQuestion.id] ?? null}
+                showResult={isSubmitted ?? false}
+                correctOptionId={
+                  (currentQuestion as ExamQuestion & { _correctOptionId?: string })
+                    ._correctOptionId
+                }
+                onSelect={handleSelect}
               />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Navigation */}
+            <div className="mt-6 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
                 disabled={currentIndex === 0}
-                className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40"
+                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40"
               >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
                 Câu trước
               </button>
 
-              {/* Save badge */}
               <SaveBadgeUI status={saveBadge} />
 
               {currentIndex < total - 1 ? (
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((i) => i + 1)}
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
                 >
                   Câu sau
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
                 </button>
-              ) : !isAlreadySubmitted ? (
+              ) : !isSubmitted ? (
                 <button
                   type="button"
-                  onClick={() => setShowFinish(true)}
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                  onClick={() => {
+                    setSubmitError(null);
+                    setShowConfirm(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-700"
                 >
-                  Hoàn thành bài tập
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  Nộp bài
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setView("result")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
+                >
+                  Xem kết quả
+                </button>
+              )}
             </div>
-          </div>
 
-          <div className="hidden lg:block">
-            <QuestionNavigator
-              total={total}
-              currentIndex={currentIndex}
-              getQuestionState={getQuestionState}
-              onNavigate={setCurrentIndex}
-            />
+            {/* Retry button in exam review mode */}
+            {isSubmitted && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={isRetrying}
+                  className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-5 py-2.5 text-sm font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-60"
+                >
+                  {isRetrying ? (
+                    <>
+                      <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      Đang tạo…
+                    </>
+                  ) : (
+                    <>
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                      Luyện lại
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
+        </main>
+
+        {/* Sidebar — desktop only */}
+        <div className="hidden lg:flex">
+          <ExamSidebar
+            questions={sidebarItems}
+            currentIndex={currentIndex}
+            answeredIds={answeredIds}
+            onNavigate={setCurrentIndex}
+          />
         </div>
       </div>
 
-      <FinishDialog
-        isOpen={showFinish}
-        isSubmitting={isSubmitting}
-        submitError={submitError}
-        isSubmitted={isAlreadySubmitted || submitResult !== null}
-        score={submitResult?.score}
-        correct={submitResult?.correct}
-        total={submitResult?.total}
-        timeSpent={timeSpent}
-        onConfirmSubmit={handleConfirmSubmit}
-        onReview={() => setShowFinish(false)}
-        onBackToSchedule={() => router.push("/dashboard/student/schedule")}
-      />
+      {/* Mobile: bottom nav bubbles toggle */}
+      <div className="fixed bottom-0 inset-x-0 lg:hidden bg-white border-t border-slate-200 px-4 py-2 overflow-x-auto">
+        <div className="flex gap-1.5 min-w-max">
+          {sidebarItems.map((item, idx) => {
+            const state =
+              idx === currentIndex
+                ? "bg-blue-600 text-white"
+                : answeredIds.has(item.id)
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
+                : "bg-white text-slate-600 border border-slate-200";
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold transition ${state}`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Confirm submit dialog */}
+      {showConfirm && (
+        <ConfirmDialog
+          answeredCount={answeredCount}
+          totalCount={total}
+          isSubmitting={isSubmitting}
+          submitError={submitError}
+          onConfirm={handleConfirmSubmit}
+          onCancel={() => {
+            if (!isSubmitting) setShowConfirm(false);
+          }}
+        />
+      )}
     </div>
   );
 }

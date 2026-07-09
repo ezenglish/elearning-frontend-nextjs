@@ -337,6 +337,8 @@ export const assignmentService = {
         assignment_id: String(raw.assignment_id ?? raw.assignmentId ?? ""),
         student_id: String(raw.student_id ?? raw.studentId ?? ""),
         status: String(raw.status ?? "in_progress") as AttemptData["status"],
+        attempt_type: (String(raw.attempt_type ?? raw.attemptType ?? "official")) as AttemptData["attempt_type"],
+        attempt_no: Number(raw.attempt_no ?? raw.attemptNo ?? 1),
         started_at: String(raw.started_at ?? raw.startedAt ?? ""),
         submitted_at: raw.submitted_at
           ? String(raw.submitted_at)
@@ -363,12 +365,73 @@ export const assignmentService = {
       assignment_id: String(raw.assignment_id ?? raw.assignmentId ?? ""),
       student_id: String(raw.student_id ?? raw.studentId ?? ""),
       status: String(raw.status ?? "in_progress") as AttemptData["status"],
+      attempt_type: (String(raw.attempt_type ?? raw.attemptType ?? "official")) as AttemptData["attempt_type"],
+      attempt_no: Number(raw.attempt_no ?? raw.attemptNo ?? 1),
       started_at: String(raw.started_at ?? raw.startedAt ?? new Date().toISOString()),
       submitted_at: raw.submitted_at
         ? String(raw.submitted_at)
         : raw.submittedAt
           ? String(raw.submittedAt)
           : null,
+    };
+  },
+
+  /**
+   * POST /assignments/:assignmentId/retry
+   * Tạo practice attempt mới sau khi đã hoàn thành official.
+   */
+  retryAttempt: async (assignmentId: string): Promise<AttemptData> => {
+    const res = await api.post(`/assignments/${assignmentId}/retry`);
+    const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
+    return {
+      attempt_id: String(raw.attempt_id ?? raw.attemptId ?? raw.id ?? ""),
+      assignment_id: String(raw.assignment_id ?? raw.assignmentId ?? ""),
+      student_id: String(raw.student_id ?? raw.studentId ?? ""),
+      status: String(raw.status ?? "in_progress") as AttemptData["status"],
+      attempt_type: (String(raw.attempt_type ?? raw.attemptType ?? "practice")) as AttemptData["attempt_type"],
+      attempt_no: Number(raw.attempt_no ?? raw.attemptNo ?? 2),
+      started_at: String(raw.started_at ?? raw.startedAt ?? new Date().toISOString()),
+      submitted_at: null,
+    };
+  },
+
+  /**
+   * GET /assignments/:assignmentId/history
+   * Lấy lịch sử tất cả các lần làm bài (official + practices).
+   */
+  getHistory: async (assignmentId: string): Promise<import("@/src/types/assignment.type").AssignmentHistory> => {
+    const res = await api.get(`/assignments/${assignmentId}/history`);
+    const wrapper = res.data as Record<string, unknown>;
+    const raw = ((wrapper.data as Record<string, unknown>) ?? wrapper) as Record<string, unknown>;
+
+    function parseRecord(item: Record<string, unknown>): import("@/src/types/assignment.type").AttemptRecord {
+      return {
+        attempt_id: String(item.attempt_id ?? item.attemptId ?? item.id ?? ""),
+        attempt_type: (String(item.attempt_type ?? item.attemptType ?? "official")) as import("@/src/types/assignment.type").AttemptType,
+        attempt_no: Number(item.attempt_no ?? item.attemptNo ?? 1),
+        status: String(item.status ?? "submitted") as import("@/src/types/assignment.type").AttemptStatus,
+        score: item.score != null ? Number(item.score) : null,
+        total_correct: item.total_correct != null ? Number(item.total_correct) : item.correct != null ? Number(item.correct) : null,
+        total_questions: item.total_questions != null ? Number(item.total_questions) : item.total != null ? Number(item.total) : null,
+        started_at: String(item.started_at ?? item.startedAt ?? ""),
+        submitted_at: item.submitted_at ? String(item.submitted_at) : item.submittedAt ? String(item.submittedAt) : null,
+      };
+    }
+
+    // Handle both { official, practices } and flat array formats
+    if (Array.isArray(raw)) {
+      const all = raw.map((item) => parseRecord(item as Record<string, unknown>));
+      const official = all.find((r) => r.attempt_type === "official") ?? null;
+      const practices = all.filter((r) => r.attempt_type === "practice");
+      return { official, practices };
+    }
+
+    const officialRaw = raw.official as Record<string, unknown> | null | undefined;
+    const practicesRaw = Array.isArray(raw.practices) ? raw.practices as Record<string, unknown>[] : [];
+
+    return {
+      official: officialRaw ? parseRecord(officialRaw) : null,
+      practices: practicesRaw.map(parseRecord),
     };
   },
 

@@ -130,14 +130,38 @@ export interface UpdateOptionRequest {
 /* ── Attempt (student exam-taking) ── */
 
 export type AttemptStatus = "in_progress" | "submitted" | "expired";
+export type AttemptType = "official" | "practice";
 
 export interface AttemptData {
   attempt_id: string;
   assignment_id: string;
   student_id: string;
   status: AttemptStatus;
+  /** "official" = lần làm chính thức, "practice" = luyện lại */
+  attempt_type: AttemptType;
+  /** Thứ tự lần làm: 1 = official, 2,3,... = practice */
+  attempt_no: number;
   started_at: string;
   submitted_at?: string | null;
+}
+
+/** Một bản ghi lịch sử làm bài (hiển thị trong history panel) */
+export interface AttemptRecord {
+  attempt_id: string;
+  attempt_type: AttemptType;
+  attempt_no: number;
+  status: AttemptStatus;
+  score: number | null;
+  total_correct: number | null;
+  total_questions: number | null;
+  started_at: string;
+  submitted_at: string | null;
+}
+
+/** Kết quả trả về từ GET /assignments/:id/history */
+export interface AssignmentHistory {
+  official: AttemptRecord | null;
+  practices: AttemptRecord[];
 }
 
 export interface SavedAnswer {
