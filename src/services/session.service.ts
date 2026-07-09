@@ -3,6 +3,7 @@ import type {
   CourseSession,
   CreateCourseSessionRequest,
   ReorderSessionItem,
+  UpdateCourseSessionRequest,
 } from "@/src/types/session.type";
 
 function normalizeStatus(value: unknown): CourseSession["status"] {
@@ -111,6 +112,15 @@ export const sessionService = {
       return normalizeSession(data as Record<string, unknown>, 0);
     }
     return data as CourseSession;
+  },
+
+  update: async (
+    sessionId: string,
+    payload: UpdateCourseSessionRequest
+  ): Promise<CourseSession> => {
+    const res = await api.patch(`/course-sessions/${sessionId}`, payload);
+    const data = (res.data as { data?: unknown })?.data ?? res.data;
+    return normalizeSession(data as Record<string, unknown>, 0);
   },
 
   delete: async (courseId: string, sessionId: string): Promise<void> => {

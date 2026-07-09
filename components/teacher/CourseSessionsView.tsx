@@ -50,6 +50,13 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
     );
   };
 
+  /** Optimistic update: replace the edited session in local state without refetch */
+  const handleSessionEdited = (updated: CourseSession) => {
+    setSessions((prev) =>
+      prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s))
+    );
+  };
+
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) {
       setIsLoading(true);
@@ -252,6 +259,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
           onManageMaterials={setMaterialsSession}
           onManageAssignments={handleManageAssignments}
           onDeleted={() => loadData({ silent: true })}
+          onEdited={handleSessionEdited}
           onReorder={handleReorder}
         />
       )}

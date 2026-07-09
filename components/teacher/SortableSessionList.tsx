@@ -36,6 +36,7 @@ type SortableSessionListProps = {
   onManageMaterials: (session: CourseSession) => void;
   onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
+  onEdited: (updated: CourseSession) => void;
   onReorder: (sessions: CourseSession[]) => void;
 };
 
@@ -50,6 +51,7 @@ type SessionCardProps = {
   onManageMaterials: (session: CourseSession) => void;
   onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
+  onEdited: (updated: CourseSession) => void;
 };
 
 function SessionCard({
@@ -60,6 +62,7 @@ function SessionCard({
   onManageMaterials,
   onManageAssignments,
   onDeleted,
+  onEdited,
 }: SessionCardProps) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -111,6 +114,7 @@ function SessionCard({
           session={session}
           courseId={courseId}
           onDeleted={onDeleted}
+          onEdited={onEdited}
           onManageAssignments={() => onManageAssignments(session)}
           compact
         />
@@ -126,6 +130,7 @@ function SortableSessionItem({
   onManageMaterials,
   onManageAssignments,
   onDeleted,
+  onEdited,
 }: {
   session: CourseSession;
   courseId: string;
@@ -133,6 +138,7 @@ function SortableSessionItem({
   onManageMaterials: (session: CourseSession) => void;
   onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
+  onEdited: (updated: CourseSession) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: session.id,
@@ -162,6 +168,7 @@ function SortableSessionItem({
         onManageMaterials={onManageMaterials}
         onManageAssignments={onManageAssignments}
         onDeleted={onDeleted}
+        onEdited={onEdited}
       />
     </div>
   );
@@ -173,12 +180,14 @@ function StaticSessionItem({
   onManageMaterials,
   onManageAssignments,
   onDeleted,
+  onEdited,
 }: {
   session: CourseSession;
   courseId: string;
   onManageMaterials: (session: CourseSession) => void;
   onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
+  onEdited: (updated: CourseSession) => void;
 }) {
   return (
     <div className="soft-card rounded-2xl border border-slate-200 p-5 sm:p-6">
@@ -188,6 +197,7 @@ function StaticSessionItem({
         onManageMaterials={onManageMaterials}
         onManageAssignments={onManageAssignments}
         onDeleted={onDeleted}
+        onEdited={onEdited}
       />
     </div>
   );
@@ -201,6 +211,7 @@ export default function SortableSessionList({
   onManageMaterials,
   onManageAssignments,
   onDeleted,
+  onEdited,
   onReorder,
 }: SortableSessionListProps) {
   const sensors = useSensors(
@@ -234,6 +245,7 @@ export default function SortableSessionList({
             onManageMaterials={onManageMaterials}
             onManageAssignments={onManageAssignments}
             onDeleted={onDeleted}
+            onEdited={onEdited}
           />
         ))}
       </div>
@@ -259,6 +271,7 @@ export default function SortableSessionList({
                 onManageMaterials={onManageMaterials}
                 onManageAssignments={onManageAssignments}
                 onDeleted={onDeleted}
+                onEdited={onEdited}
               />
             ))}
           </div>
