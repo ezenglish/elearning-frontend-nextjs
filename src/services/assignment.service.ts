@@ -216,6 +216,10 @@ export const assignmentService = {
     return assignmentService.update(assignmentId, { isPublished: true });
   },
 
+  delete: async (assignmentId: string): Promise<void> => {
+    await api.delete(`/assignments/${assignmentId}`);
+  },
+
   listParts: async (assignmentId: string): Promise<AssignmentPart[]> => {
     const res = await api.get(`/assignments/${assignmentId}/parts`);
     return sortByOrderIndex(normalizeList(res.data, normalizePart));
