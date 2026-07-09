@@ -19,10 +19,20 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
   - `/forgot-password`
   - `/reset-password`
 - Student
-  - `/dashboard`
-    - `/dashboard/my-courses`
-    - `/dashboard/progress`
-    - `/dashboard/profile`
+  - `/dashboard/student`
+  - `/dashboard/student/schedule`
+  - `/dashboard/student/schedule/[classId]`
+  - `/dashboard/my-courses`
+  - `/dashboard/progress`
+  - `/profile`
+  - `/homework/[id]`
+- Teacher
+  - `/dashboard/teacher`
+  - `/dashboard/teacher/schedule`
+  - `/dashboard/teacher/schedule/[classId]`
+  - `/teacher/homework/create`
+- Admin
+  - `/dashboard/admin`
 - Learning
   - `/learn/[courseSlug]`
   - `/learn/[courseSlug]/[lessonSlug]`
@@ -58,10 +68,28 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
 
 | URL | Purpose | Status |
 |---|---|---|
-| `/dashboard` | Tổng quan học tập: tiến độ, lịch học, thông báo | Planned |
+| `/dashboard/student` | Dashboard học viên: tổng quan học tập | Existing |
 | `/dashboard/my-courses` | Danh sách khóa học đã đăng ký | Planned |
 | `/dashboard/progress` | Báo cáo điểm số, tiến độ, mục tiêu | Planned |
-| `/dashboard/profile` | Thông tin cá nhân, cài đặt tài khoản | Planned |
+| `/profile` | Thông tin cá nhân, đổi mật khẩu (tất cả role) | Existing |
+| `/dashboard/student/schedule` | Tổng quan lịch học: lịch tháng tất cả lớp đã đăng ký | Existing |
+| `/dashboard/student/schedule/[classId]` | Lịch chi tiết từng lớp: buổi học, homework, tài liệu | Existing |
+| `/homework/[id]` | Làm bài tập TOEIC (quiz UI) | Existing |
+
+## Teacher Routes
+
+| URL | Purpose | Status |
+|---|---|---|
+| `/dashboard/teacher` | Dashboard giáo viên | Existing |
+| `/dashboard/teacher/schedule` | Tổng quan lịch giảng dạy: lịch tháng tất cả lớp | Existing |
+| `/dashboard/teacher/schedule/[classId]` | Lịch chi tiết từng lớp: buổi học, homework, điểm danh | Existing |
+| `/teacher/homework/create` | Tạo và xuất bản bài tập TOEIC | Existing |
+
+## Role Dashboard Routes
+
+| URL | Purpose | Status |
+|---|---|---|
+| `/dashboard/admin` | Dashboard quản trị | Existing |
 
 ## Learning Routes
 
@@ -96,11 +124,26 @@ app/
   register/page.tsx
   forgot-password/page.tsx
   reset-password/page.tsx
+  profile/page.tsx
+  homework/
+    [id]/page.tsx
   dashboard/
-    page.tsx
+    student/
+      page.tsx
+      schedule/
+        page.tsx
+        [classId]/page.tsx
+    teacher/
+      page.tsx
+      schedule/
+        page.tsx
+        [classId]/page.tsx
+    admin/page.tsx
     my-courses/page.tsx
     progress/page.tsx
-    profile/page.tsx
+  teacher/
+    homework/
+      create/page.tsx
   learn/
     [courseSlug]/
       page.tsx
@@ -118,6 +161,9 @@ app/
 |---|---|---|
 | `/learn/[courseSlug]` | `/learn/toeic-0-550` | Trang tổng quan một khóa học cụ thể |
 | `/learn/[courseSlug]/[lessonSlug]` | `/learn/toeic-0-550/part-5-grammar-nen-tang` | Trang bài học chi tiết trong khóa |
+| `/homework/[id]` | `/homework/hw-12-1` | Trang làm bài tập theo ID |
+| `/dashboard/teacher/schedule/[classId]` | `/dashboard/teacher/schedule/class-toeic-foundation-a` | Lịch chi tiết một lớp giảng dạy |
+| `/dashboard/student/schedule/[classId]` | `/dashboard/student/schedule/class-toeic-foundation-a` | Lịch chi tiết một lớp học viên đã đăng ký |
 
 ## Notes
 

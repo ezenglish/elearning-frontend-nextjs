@@ -12,12 +12,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+
 
 html {
   scroll-behavior: smooth;
@@ -41,6 +36,14 @@ body {
 
   .soft-card {
     @apply rounded-2xl border border-slate-200 bg-white shadow-[0_10px_30px_-12px_rgba(15,23,42,0.25)];
+  }
+
+  .dashboard-content {
+    @apply min-w-0 w-full;
+  }
+
+  .dashboard-table-wrap {
+    @apply w-full overflow-x-auto;
   }
 
   .hover-lift {
