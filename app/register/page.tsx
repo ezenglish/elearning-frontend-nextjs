@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
+import SocialLogin from "@/components/auth/SocialLogin";
 
 type RegisterForm = {
   fullName: string;
@@ -162,6 +163,8 @@ export default function RegisterPage() {
             {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
           </button>
         </form>
+
+        <SocialLogin />
 
         <p className="mt-6 text-center text-sm text-slate-600">
           Đã có tài khoản?{" "}
