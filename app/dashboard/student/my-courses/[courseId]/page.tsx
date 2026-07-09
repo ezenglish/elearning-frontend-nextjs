@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { courseService } from "@/src/services/course.service";
@@ -13,13 +13,6 @@ import type { Course } from "@/src/types/course.type";
 import type { CourseSession } from "@/src/types/session.type";
 import type { SessionMaterial } from "@/src/types/material.type";
 import type { SessionAssignment } from "@/src/types/assignment.type";
-import type {
-  FullAssignment,
-  FullQuestion,
-  FullQuestionOption,
-  FullPart,
-  FullQuestionGroup,
-} from "@/src/types/assignment.type";
 
 /* ═══════════════════════════════════════════
    Constants
@@ -94,266 +87,6 @@ function PageSkeleton() {
       {[1, 2, 3, 4].map((i) => (
         <div key={i} className="h-16 w-full rounded-2xl bg-slate-100" />
       ))}
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════
-   Quiz Modal  (full-screen overlay)
-═══════════════════════════════════════════ */
-type Answers = Record<string, string>; // questionId → optionId
-
-function countTotalQuestions(fa: FullAssignment): number {
-  return fa.assignment_parts.reduce(
-    (s, p) =>
-      s + p.question_groups.reduce((gs, g) => gs + g.assignment_questions.length, 0),
-    0
-  );
-}
-
-interface QuizModalProps {
-  assignment: FullAssignment;
-  onClose: () => void;
-}
-
-function QuizModal({ assignment, onClose }: QuizModalProps) {
-  const [answers, setAnswers] = useState<Answers>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [score, setScore] = useState({ correct: 0, total: 0 });
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Flatten all questions for scoring
-  function getAllQuestions(): { q: FullQuestion; options: FullQuestionOption[] }[] {
-    const list: { q: FullQuestion; options: FullQuestionOption[] }[] = [];
-    for (const part of assignment.assignment_parts) {
-      for (const group of part.question_groups) {
-        for (const q of group.assignment_questions) {
-          list.push({ q, options: q.question_options });
-        }
-      }
-    }
-    return list;
-  }
-
-  function handleSubmit() {
-    const all = getAllQuestions();
-    let correct = 0;
-    for (const { q, options } of all) {
-      const chosen = answers[q.question_id];
-      if (chosen) {
-        const opt = options.find((o) => o.option_id === chosen);
-        if (opt?.is_correct) correct++;
-      }
-    }
-    setScore({ correct, total: all.length });
-    setSubmitted(true);
-    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  let questionIndex = 0;
-
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-slate-50">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-6">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Bài tập</p>
-          <h2 className="mt-0.5 truncate text-sm font-bold text-slate-900 sm:text-base">
-            {assignment.title}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="ml-4 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 shrink-0"
-        >
-          ✕ Đóng
-        </button>
-      </div>
-
-      {/* Score banner (after submit) */}
-      {submitted && (
-        <div className={`px-4 py-4 text-center text-sm font-semibold sm:px-6 ${
-          score.correct / score.total >= 0.8
-            ? "bg-emerald-50 text-emerald-700"
-            : score.correct / score.total >= 0.5
-            ? "bg-amber-50 text-amber-700"
-            : "bg-rose-50 text-rose-700"
-        }`}>
-          {submitted && `Kết quả: ${score.correct}/${score.total} câu đúng · ${Math.round((score.correct / score.total) * 100)}%`}
-        </div>
-      )}
-
-      {/* Scrollable body */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-        <div className="mx-auto max-w-2xl space-y-8">
-          {assignment.assignment_parts.map((part) => (
-            <section key={part.part_id}>
-              {/* Part header */}
-              <div className="mb-4 flex items-center gap-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
-                  {part.part_no}
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{part.title}</p>
-                  {part.description && (
-                    <p className="text-xs text-slate-500">{part.description}</p>
-                  )}
-                </div>
-              </div>
-
-              {part.question_groups.map((group) => (
-                <div key={group.group_id} className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  {/* Group meta */}
-                  {(group.title || group.instructions) && (
-                    <div className="mb-4 rounded-xl bg-slate-50 px-4 py-3">
-                      {group.title && (
-                        <p className="text-sm font-semibold text-slate-800">{group.title}</p>
-                      )}
-                      {group.instructions && (
-                        <p className="mt-1 text-xs text-slate-600">{group.instructions}</p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Audio */}
-                  {group.audio_url && (
-                    <div className="mb-4">
-                      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                      <audio controls className="w-full rounded-xl" src={group.audio_url} />
-                    </div>
-                  )}
-
-                  {/* Image */}
-                  {group.image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={group.image_url} alt="question image" className="mb-4 max-h-60 rounded-xl object-contain" />
-                  )}
-
-                  {/* Questions */}
-                  <div className="space-y-5">
-                    {group.assignment_questions.map((q) => {
-                      questionIndex++;
-                      const chosenId = answers[q.question_id];
-                      const correctOpt = q.question_options.find((o) => o.is_correct);
-
-                      return (
-                        <div key={q.question_id}>
-                          <p className="mb-3 text-sm font-semibold text-slate-900">
-                            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
-                              {questionIndex}
-                            </span>
-                            {q.question_text}
-                          </p>
-
-                          {q.question_options.length > 0 ? (
-                            <div className="space-y-2">
-                              {q.question_options
-                                .slice()
-                                .sort((a, b) => a.order_index - b.order_index)
-                                .map((opt) => {
-                                  let optClass =
-                                    "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm transition ";
-                                  if (!submitted) {
-                                    optClass +=
-                                      chosenId === opt.option_id
-                                        ? "border-blue-500 bg-blue-50 text-blue-800"
-                                        : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50";
-                                  } else {
-                                    if (opt.is_correct) {
-                                      optClass += "border-emerald-400 bg-emerald-50 text-emerald-800 font-semibold";
-                                    } else if (chosenId === opt.option_id && !opt.is_correct) {
-                                      optClass += "border-rose-400 bg-rose-50 text-rose-700 line-through";
-                                    } else {
-                                      optClass += "border-slate-200 bg-white text-slate-500";
-                                    }
-                                  }
-
-                                  return (
-                                    <label key={opt.option_id} className={optClass}>
-                                      <input
-                                        type="radio"
-                                        name={q.question_id}
-                                        value={opt.option_id}
-                                        disabled={submitted}
-                                        checked={chosenId === opt.option_id}
-                                        onChange={() =>
-                                          setAnswers((prev) => ({
-                                            ...prev,
-                                            [q.question_id]: opt.option_id,
-                                          }))
-                                        }
-                                        className="mt-0.5 shrink-0 accent-blue-600"
-                                      />
-                                      <span>
-                                        <span className="font-semibold">{opt.option_label}.</span>{" "}
-                                        {opt.option_text}
-                                      </span>
-                                    </label>
-                                  );
-                                })}
-                            </div>
-                          ) : (
-                            <p className="text-xs italic text-slate-400">Chưa có đáp án cho câu này.</p>
-                          )}
-
-                          {/* Explanation after submit */}
-                          {submitted && q.explanation && (
-                            <div className="mt-2 rounded-xl bg-amber-50 px-4 py-2 text-xs text-amber-700">
-                              💡 {q.explanation}
-                            </div>
-                          )}
-                          {submitted && correctOpt && !chosenId && (
-                            <div className="mt-2 rounded-xl bg-slate-100 px-4 py-2 text-xs text-slate-600">
-                              Đáp án đúng: <strong>{correctOpt.option_label}. {correctOpt.option_text}</strong>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
-      </div>
-
-      {/* Footer actions */}
-      <div className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          {!submitted ? (
-            <>
-              <span className="text-xs text-slate-500">
-                {Object.keys(answers).length}/{countTotalQuestions(assignment)} câu đã trả lời
-              </span>
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700 active:scale-95"
-              >
-                Nộp bài
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="text-sm font-semibold text-slate-700">
-                {score.correct}/{score.total} câu đúng
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setAnswers({});
-                  setSubmitted(false);
-                }}
-                className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                Làm lại
-              </button>
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
@@ -447,16 +180,70 @@ function MaterialsPanel({ sessionId }: MaterialsPanelProps) {
 }
 
 /* ═══════════════════════════════════════════
+   Assignment display helpers
+═══════════════════════════════════════════ */
+/** UUID v4 pattern detector */
+function isUUID(s: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.trim());
+}
+
+/** Human-readable labels for assignment types */
+const ASSIGNMENT_TYPE_LABELS: Record<string, string> = {
+  toeic_listening: "TOEIC Listening",
+  toeic_reading: "TOEIC Reading",
+  toeic_full: "TOEIC Full Test",
+  quiz: "Quiz tổng hợp",
+};
+
+/**
+ * Trả về title có nghĩa:
+ * - Nếu title không phải UUID và không rỗng → dùng luôn
+ * - Nếu assignment_type có nhãn → dùng nhãn đó
+ * - Fallback: "Bài tập #index"
+ */
+function resolveTitle(
+  a: SessionAssignment,
+  index: number
+): string {
+  if (a.title && !isUUID(a.title)) return a.title;
+  if (a.assignment_type) {
+    return ASSIGNMENT_TYPE_LABELS[a.assignment_type] ?? a.assignment_type;
+  }
+  return `Bài tập #${index + 1}`;
+}
+
+/**
+ * Trả về description hiển thị hoặc null.
+ * Ẩn nếu:
+ * - Là UUID
+ * - Là từ đơn tiếng Anh ngắn (placeholder từ backend)
+ * - Trùng với title
+ */
+function resolveDescription(
+  a: SessionAssignment,
+  displayTitle: string
+): string | null {
+  const desc = a.description?.trim();
+  if (!desc) return null;
+  if (isUUID(desc)) return null;
+  if (desc === displayTitle) return null;
+  // Ẩn nếu là từ đơn tiếng Anh thuần (không dấu tiếng Việt, không khoảng trắng)
+  if (/^[A-Za-z]+$/.test(desc) && desc.length < 30) return null;
+  return desc;
+}
+
+/* ═══════════════════════════════════════════
    Assignments Panel
+   Mỗi bài tập → nút "Làm bài" → navigate /homework/:assignmentId
 ═══════════════════════════════════════════ */
 interface AssignmentsPanelProps {
   sessionId: string;
-  onStartQuiz: (fa: FullAssignment) => void;
 }
-function AssignmentsPanel({ sessionId, onStartQuiz }: AssignmentsPanelProps) {
+function AssignmentsPanel({ sessionId }: AssignmentsPanelProps) {
+  const router = useRouter();
   const [assignments, setAssignments] = useState<SessionAssignment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [startingId, setStartingId] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -471,15 +258,9 @@ function AssignmentsPanel({ sessionId, onStartQuiz }: AssignmentsPanelProps) {
   }, [sessionId]);
 
   async function handleStart(a: SessionAssignment) {
-    setStartingId(a.id);
-    try {
-      const full = await assignmentService.getFull(a.id);
-      onStartQuiz(full);
-    } catch {
-      alert("Không thể tải bài tập. Vui lòng thử lại.");
-    } finally {
-      setStartingId(null);
-    }
+    setLoadingId(a.id);
+    // Navigate to the full-screen homework page which handles start/resume/submit
+    router.push(`/homework/${a.id}`);
   }
 
   if (loading) {
@@ -500,39 +281,78 @@ function AssignmentsPanel({ sessionId, onStartQuiz }: AssignmentsPanelProps) {
 
   return (
     <div className="mt-3 space-y-2">
-      {assignments.map((a) => (
-        <div
-          key={a.id}
-          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
-        >
-          <span className="text-lg leading-none">📝</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-slate-800">{a.title}</p>
-            {a.description && (
-              <p className="truncate text-xs text-slate-400">{a.description}</p>
+      {assignments.map((a, idx) => {
+        const displayTitle = resolveTitle(a, idx);
+        const displayDesc = resolveDescription(a, displayTitle);
+        const typeLabel = a.assignment_type
+          ? (ASSIGNMENT_TYPE_LABELS[a.assignment_type] ?? a.assignment_type)
+          : null;
+        // Chỉ hiện badge type nếu title không đã chứa thông tin type
+        const showTypeBadge = typeLabel && !displayTitle.includes(typeLabel);
+
+        return (
+          <div
+            key={a.id}
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+          >
+            <span className="text-lg leading-none">📝</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-sm font-medium text-slate-800">{displayTitle}</p>
+                {showTypeBadge && (
+                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">
+                    {typeLabel}
+                  </span>
+                )}
+              </div>
+              {displayDesc && (
+                <p className="mt-0.5 truncate text-xs text-slate-400">{displayDesc}</p>
+              )}
+              <div className="mt-1 flex flex-wrap items-center gap-3">
+                {a.question_count != null && a.question_count > 0 && (
+                  <span className="text-xs text-slate-400">{a.question_count} câu hỏi</span>
+                )}
+                {a.time_limit != null && a.time_limit > 0 && (
+                  <span className="text-xs text-slate-400">{a.time_limit} phút</span>
+                )}
+                {a.deadline && (
+                  <span className="text-xs text-slate-400">
+                    Hạn:{" "}
+                    <span className="font-medium text-amber-600">{formatDate(a.deadline)}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Status badge or action button */}
+            {a.status === "closed" || a.status === "archived" ? (
+              <span className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-400">
+                Đã đóng
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleStart(a)}
+                disabled={loadingId === a.id}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/25 transition hover:bg-blue-700 disabled:opacity-60"
+              >
+                {loadingId === a.id ? (
+                  <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                ) : (
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                )}
+                Làm bài
+              </button>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => handleStart(a)}
-            disabled={startingId === a.id}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/25 transition hover:bg-blue-700 disabled:opacity-60"
-          >
-            {startingId === a.id ? (
-              <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-              </svg>
-            ) : (
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            )}
-            Làm bài
-          </button>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -542,12 +362,11 @@ function AssignmentsPanel({ sessionId, onStartQuiz }: AssignmentsPanelProps) {
 ═══════════════════════════════════════════ */
 interface SessionRowProps {
   session: CourseSession;
-  onStartQuiz: (fa: FullAssignment) => void;
 }
 
 type SubPanel = "materials" | "assignments" | null;
 
-function SessionRow({ session, onStartQuiz }: SessionRowProps) {
+function SessionRow({ session }: SessionRowProps) {
   const [open, setOpen] = useState(false);
   const [subPanel, setSubPanel] = useState<SubPanel>(null);
   const meta = STATUS_META[session.status] ?? STATUS_META.scheduled;
@@ -691,7 +510,7 @@ function SessionRow({ session, onStartQuiz }: SessionRowProps) {
               <p className="mb-1 text-xs font-bold uppercase tracking-wide text-amber-600">
                 Danh sách bài tập
               </p>
-              <AssignmentsPanel sessionId={session.id} onStartQuiz={onStartQuiz} />
+              <AssignmentsPanel sessionId={session.id} />
             </div>
           )}
         </div>
@@ -711,7 +530,6 @@ export default function CourseDetailPage() {
   const [sessions, setSessions] = useState<CourseSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeQuiz, setActiveQuiz] = useState<FullAssignment | null>(null);
 
   useEffect(() => {
     if (!courseId) return;
@@ -747,170 +565,162 @@ export default function CourseDetailPage() {
   const completedCount = sessions.filter((s) => s.status === "completed").length;
 
   return (
-    <>
-      {/* Quiz overlay */}
-      {activeQuiz && (
-        <QuizModal assignment={activeQuiz} onClose={() => setActiveQuiz(null)} />
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title={course?.title ?? "Chi tiết khóa học"}
+      subtitle={course?.short_description ?? "Thông tin và lịch học chi tiết"}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
+      {/* Back link */}
+      <div className="mb-5">
+        <Link
+          href="/dashboard/student/my-courses"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-blue-600"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Khóa học của tôi
+        </Link>
+      </div>
+
+      {loading && <PageSkeleton />}
+
+      {!loading && error && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 p-10 text-center">
+          <svg className="mb-3 h-10 w-10 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+          <p className="text-sm font-semibold text-red-700">{error}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-xl bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+          >
+            Thử lại
+          </button>
+        </div>
       )}
 
-      <DashboardLayout
-        requiredRole="student"
-        roleLabel="Học viên"
-        title={course?.title ?? "Chi tiết khóa học"}
-        subtitle={course?.short_description ?? "Thông tin và lịch học chi tiết"}
-        sidebarItems={STUDENT_SIDEBAR_ITEMS}
-      >
-        {/* Back link */}
-        <div className="mb-5">
-          <Link
-            href="/dashboard/student/my-courses"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-blue-600"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Khóa học của tôi
-          </Link>
-        </div>
+      {!loading && !error && course && (
+        <div className="space-y-6 animate-fade-in">
 
-        {loading && <PageSkeleton />}
-
-        {!loading && error && (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 p-10 text-center">
-            <svg className="mb-3 h-10 w-10 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-            </svg>
-            <p className="text-sm font-semibold text-red-700">{error}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-4 rounded-xl bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
-            >
-              Thử lại
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && course && (
-          <div className="space-y-6 animate-fade-in">
-
-            {/* ── Hero ── */}
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="relative h-56 w-full bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700">
-                {course.thumbnail_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={course.thumbnail_url} alt={course.title}
-                    className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-luminosity" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-6">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                      <span className={`inline-block rounded-lg border px-2.5 py-1 text-xs font-semibold ${levelColor} mb-2`}>
-                        {levelLabel}
-                      </span>
-                      <h1 className="text-xl font-extrabold leading-tight text-white sm:text-2xl">
-                        {course.title}
-                      </h1>
-                    </div>
-                    {course.price !== undefined && (
-                      <span className="shrink-0 text-lg font-extrabold text-white drop-shadow">
-                        {course.price === 0 ? "Miễn phí" : `${course.price.toLocaleString("vi-VN")}₫`}
-                      </span>
-                    )}
+          {/* ── Hero ── */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="relative h-56 w-full bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700">
+              {course.thumbnail_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={course.thumbnail_url} alt={course.title}
+                  className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-luminosity" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <span className={`inline-block rounded-lg border px-2.5 py-1 text-xs font-semibold ${levelColor} mb-2`}>
+                      {levelLabel}
+                    </span>
+                    <h1 className="text-xl font-extrabold leading-tight text-white sm:text-2xl">
+                      {course.title}
+                    </h1>
                   </div>
+                  {course.price !== undefined && (
+                    <span className="shrink-0 text-lg font-extrabold text-white drop-shadow">
+                      {course.price === 0 ? "Miễn phí" : `${course.price.toLocaleString("vi-VN")}₫`}
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-100 px-6 py-4 text-sm text-slate-600">
-                {course.language && (
-                  <span className="flex items-center gap-2">
-                    <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 01-3.827-5.802" />
-                    </svg>
-                    {course.language}
-                  </span>
-                )}
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-100 px-6 py-4 text-sm text-slate-600">
+              {course.language && (
                 <span className="flex items-center gap-2">
                   <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.5 21l5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 016-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 01-3.827-5.802" />
                   </svg>
-                  {sessions.length} buổi học
+                  {course.language}
                 </span>
-                {sessions.length > 0 && (
-                  <span className="flex items-center gap-2">
-                    <svg className="h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    {completedCount}/{sessions.length} hoàn thành
-                  </span>
-                )}
-              </div>
-            </section>
-
-            {/* ── Description ── */}
-            {course.description && (
-              <section className="soft-card p-6">
-                <h2 className="mb-3 text-base font-bold text-slate-900">Mô tả khóa học</h2>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
-                  {course.description}
-                </p>
-              </section>
-            )}
-
-            {/* ── Sessions ── */}
-            <section className="soft-card p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900">Danh sách buổi học</h2>
-                {sessions.length > 0 && (
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                    {sessions.length} buổi
-                  </span>
-                )}
-              </div>
-
-              {sessions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
-                  <svg className="mx-auto mb-3 h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
-                  </svg>
-                  <p className="text-sm text-slate-500">Chưa có buổi học nào được lên lịch.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {sessions.map((session) => (
-                    <SessionRow
-                      key={session.id}
-                      session={session}
-                      onStartQuiz={setActiveQuiz}
-                    />
-                  ))}
-                </div>
               )}
-            </section>
+              <span className="flex items-center gap-2">
+                <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
+                </svg>
+                {sessions.length} buổi học
+              </span>
+              {sessions.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <svg className="h-4 w-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {completedCount}/{sessions.length} hoàn thành
+                </span>
+              )}
+            </div>
+          </section>
 
-            {/* ── Progress bar ── */}
-            {sessions.length > 0 && (
-              <section className="soft-card p-6">
-                <div className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-700">
-                  <span>Tiến độ hoàn thành</span>
-                  <span className="text-blue-600">
-                    {Math.round((completedCount / sessions.length) * 100)}%
-                  </span>
-                </div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-700"
-                    style={{ width: `${(completedCount / sessions.length) * 100}%` }}
+          {/* ── Description ── */}
+          {course.description && (
+            <section className="soft-card p-6">
+              <h2 className="mb-3 text-base font-bold text-slate-900">Mô tả khóa học</h2>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                {course.description}
+              </p>
+            </section>
+          )}
+
+          {/* ── Sessions ── */}
+          <section className="soft-card p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-900">Danh sách buổi học</h2>
+              {sessions.length > 0 && (
+                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  {sessions.length} buổi
+                </span>
+              )}
+            </div>
+
+            {sessions.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
+                <svg className="mx-auto mb-3 h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
+                </svg>
+                <p className="text-sm text-slate-500">Chưa có buổi học nào được lên lịch.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sessions.map((session) => (
+                  <SessionRow
+                    key={session.id}
+                    session={session}
                   />
-                </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  {completedCount} / {sessions.length} buổi học đã hoàn thành
-                </p>
-              </section>
+                ))}
+              </div>
             )}
-          </div>
-        )}
-      </DashboardLayout>
-    </>
+          </section>
+
+          {/* ── Progress bar ── */}
+          {sessions.length > 0 && (
+            <section className="soft-card p-6">
+              <div className="mb-2 flex items-center justify-between text-sm font-semibold text-slate-700">
+                <span>Tiến độ hoàn thành</span>
+                <span className="text-blue-600">
+                  {Math.round((completedCount / sessions.length) * 100)}%
+                </span>
+              </div>
+              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-700"
+                  style={{ width: `${(completedCount / sessions.length) * 100}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                {completedCount} / {sessions.length} buổi học đã hoàn thành
+              </p>
+            </section>
+          )}
+        </div>
+      )}
+    </DashboardLayout>
   );
 }

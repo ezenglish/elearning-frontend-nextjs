@@ -39,6 +39,7 @@ export default function HomeworkQuestion({
           <AnswerOption
             key={option.key}
             optionKey={option.key}
+            label={option.label}
             text={option.text}
             isSelected={selectedAnswer === option.key}
             isCorrect={showResult && option.key === question.correctAnswer}

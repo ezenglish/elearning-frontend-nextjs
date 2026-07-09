@@ -1,5 +1,6 @@
 type AnswerOptionProps = {
   optionKey: string;
+  label: string;
   text: string;
   isSelected: boolean;
   isCorrect: boolean;
@@ -11,6 +12,7 @@ type AnswerOptionProps = {
 
 export default function AnswerOption({
   optionKey,
+  label,
   text,
   isSelected,
   isCorrect,
@@ -57,7 +59,7 @@ export default function AnswerOption({
                 : "bg-slate-100 text-slate-600"
         }`}
       >
-        {optionKey}
+        {label}
       </span>
       <span className="text-sm font-medium">{text}</span>
     </button>

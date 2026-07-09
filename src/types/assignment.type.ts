@@ -127,6 +127,57 @@ export interface UpdateOptionRequest {
   orderIndex?: number;
 }
 
+/* ── Attempt (student exam-taking) ── */
+
+export type AttemptStatus = "in_progress" | "submitted" | "expired";
+
+export interface AttemptData {
+  attempt_id: string;
+  assignment_id: string;
+  student_id: string;
+  status: AttemptStatus;
+  started_at: string;
+  submitted_at?: string | null;
+}
+
+export interface SavedAnswer {
+  questionId: string;
+  selectedOptionId: string;
+}
+
+export interface SaveAnswerRequest {
+  questionId: string;
+  selectedOptionId: string;
+}
+
+export interface UpdateAnswerRequest {
+  selectedOptionId: string;
+}
+
+export interface AttemptProgress {
+  answered: number;
+  total: number;
+  remaining: number;
+  percentage: number;
+}
+
+export interface SubmitResult {
+  score: number;
+  correct: number;
+  total: number;
+  /** Server timestamp khi bắt đầu (để tính thời gian làm bài chính xác) */
+  startedAt?: string;
+  /** Server timestamp khi nộp */
+  submittedAt?: string;
+}
+
+export interface AttemptResult {
+  score: number;
+  correct: number;
+  wrong: number;
+  submittedAt: string;
+}
+
 /* ── Full assignment (GET /assignments/:id/full) ── */
 export interface FullQuestionOption {
   option_id: string;

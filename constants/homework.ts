@@ -1,5 +1,6 @@
 export type HomeworkOption = {
-  key: string;
+  key: string;   // option_id (UUID) – used for answer comparison/saving
+  label: string; // display label: A, B, C, D …
   text: string;
 };
 
@@ -37,10 +38,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 1,
       text: "Choose the correct answer.\n\nThe meeting _____ tomorrow.",
       options: [
-        { key: "A", text: "is" },
-        { key: "B", text: "are" },
-        { key: "C", text: "was" },
-        { key: "D", text: "be" },
+        { key: "A", label: "A", text: "is" },
+        { key: "B", label: "B", text: "are" },
+        { key: "C", label: "C", text: "was" },
+        { key: "D", label: "D", text: "be" },
       ],
       correctAnswer: "A",
       explanation:
@@ -50,10 +51,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 2,
       text: "Choose the correct answer.\n\nThe employee _____ submitted the report will receive a bonus.",
       options: [
-        { key: "A", text: "who" },
-        { key: "B", text: "which" },
-        { key: "C", text: "whose" },
-        { key: "D", text: "whom" },
+        { key: "A", label: "A", text: "who" },
+        { key: "B", label: "B", text: "which" },
+        { key: "C", label: "C", text: "whose" },
+        { key: "D", label: "D", text: "whom" },
       ],
       correctAnswer: "A",
       explanation:
@@ -63,10 +64,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 3,
       text: "Choose the correct answer.\n\nThe documents _____ on the desk belong to the manager.",
       options: [
-        { key: "A", text: "lying" },
-        { key: "B", text: "lie" },
-        { key: "C", text: "lied" },
-        { key: "D", text: "lies" },
+        { key: "A", label: "A", text: "lying" },
+        { key: "B", label: "B", text: "lie" },
+        { key: "C", label: "C", text: "lied" },
+        { key: "D", label: "D", text: "lies" },
       ],
       correctAnswer: "A",
       explanation:
@@ -76,10 +77,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 4,
       text: "Choose the correct answer.\n\nThis is the office _____ I used to work.",
       options: [
-        { key: "A", text: "where" },
-        { key: "B", text: "which" },
-        { key: "C", text: "who" },
-        { key: "D", text: "what" },
+        { key: "A", label: "A", text: "where" },
+        { key: "B", label: "B", text: "which" },
+        { key: "C", label: "C", text: "who" },
+        { key: "D", label: "D", text: "what" },
       ],
       correctAnswer: "A",
       explanation: '"where" refers to a place (office).',
@@ -88,10 +89,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 5,
       text: "Choose the correct answer.\n\nThe project, _____ was delayed last month, is now on schedule.",
       options: [
-        { key: "A", text: "which" },
-        { key: "B", text: "who" },
-        { key: "C", text: "whose" },
-        { key: "D", text: "whom" },
+        { key: "A", label: "A", text: "which" },
+        { key: "B", label: "B", text: "who" },
+        { key: "C", label: "C", text: "whose" },
+        { key: "D", label: "D", text: "whom" },
       ],
       correctAnswer: "A",
       explanation:
@@ -101,10 +102,10 @@ export const HOMEWORK_QUESTIONS: Record<string, HomeworkQuestionData[]> = {
       id: 6,
       text: "Choose the correct answer.\n\nThe candidate _____ experience impressed the panel was hired immediately.",
       options: [
-        { key: "A", text: "whose" },
-        { key: "B", text: "who" },
-        { key: "C", text: "which" },
-        { key: "D", text: "whom" },
+        { key: "A", label: "A", text: "whose" },
+        { key: "B", label: "B", text: "who" },
+        { key: "C", label: "C", text: "which" },
+        { key: "D", label: "D", text: "whom" },
       ],
       correctAnswer: "A",
       explanation:
@@ -117,11 +118,12 @@ export const DEFAULT_BUILDER_QUESTION: HomeworkQuestionData = {
   id: 1,
   text: "The meeting _____ tomorrow.",
   options: [
-    { key: "A", text: "is" },
-    { key: "B", text: "are" },
-    { key: "C", text: "was" },
-    { key: "D", text: "be" },
+    { key: "A", label: "A", text: "is" },
+    { key: "B", label: "B", text: "are" },
+    { key: "C", label: "C", text: "was" },
+    { key: "D", label: "D", text: "be" },
   ],
   correctAnswer: "A",
   explanation: '"is" is correct because the subject is singular.',
 };
+

@@ -4,6 +4,9 @@ import type {
   AssignmentQuestion,
   AssignmentStatus,
   AssignmentType,
+  AttemptData,
+  AttemptProgress,
+  AttemptResult,
   CreateAssignmentRequest,
   CreateOptionRequest,
   CreatePartRequest,
@@ -12,13 +15,18 @@ import type {
   FullAssignment,
   QuestionGroup,
   QuestionOption,
+  SavedAnswer,
+  SaveAnswerRequest,
   SessionAssignment,
+  SubmitResult,
+  UpdateAnswerRequest,
   UpdateAssignmentRequest,
   UpdateOptionRequest,
   UpdatePartRequest,
   UpdateQuestionGroupRequest,
   UpdateQuestionRequest,
 } from "@/src/types/assignment.type";
+
 
 function normalizeStatus(value: unknown): AssignmentStatus {
   const status = typeof value === "string" ? value.toLowerCase() : "";
@@ -312,4 +320,198 @@ export const assignmentService = {
   deleteOption: async (optionId: string): Promise<void> => {
     await api.delete(`/options/${optionId}`);
   },
+
+  /* ── Attempt (student exam-taking) ── */
+
+  /**
+   * GET /assignments/:assignmentId/my-attempt
+   * Kiểm tra học viên đã có attempt chưa.
+   * Trả về AttemptData nếu đã có, null nếu chưa (404).
+   */
+  checkMyAttempt: async (assignmentId: string): Promise<AttemptData | null> => {
+    try {
+      const res = await api.get(`/assignments/${assignmentId}/my-attempt`);
+      const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
+      return {
+        attempt_id: String(raw.attempt_id ?? raw.attemptId ?? raw.id ?? ""),
+        assignment_id: String(raw.assignment_id ?? raw.assignmentId ?? ""),
+        student_id: String(raw.student_id ?? raw.studentId ?? ""),
+        status: String(raw.status ?? "in_progress") as AttemptData["status"],
+        started_at: String(raw.started_at ?? raw.startedAt ?? ""),
+        submitted_at: raw.submitted_at
+          ? String(raw.submitted_at)
+          : raw.submittedAt
+            ? String(raw.submittedAt)
+            : null,
+      };
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 404) return null;
+      throw err;
+    }
+  },
+
+  /**
+   * POST /assignments/:assignmentId/start
+   * Bắt đầu bài thi, tạo attempt mới.
+   */
+  startAttempt: async (assignmentId: string): Promise<AttemptData> => {
+    const res = await api.post(`/assignments/${assignmentId}/start`);
+    const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
+    return {
+      attempt_id: String(raw.attempt_id ?? raw.attemptId ?? raw.id ?? ""),
+      assignment_id: String(raw.assignment_id ?? raw.assignmentId ?? ""),
+      student_id: String(raw.student_id ?? raw.studentId ?? ""),
+      status: String(raw.status ?? "in_progress") as AttemptData["status"],
+      started_at: String(raw.started_at ?? raw.startedAt ?? new Date().toISOString()),
+      submitted_at: raw.submitted_at
+        ? String(raw.submitted_at)
+        : raw.submittedAt
+          ? String(raw.submittedAt)
+          : null,
+    };
+  },
+
+  /**
+   * GET /attempts/:attemptId/answers
+   * Lấy danh sách đáp án đã lưu (dùng khi F5 hoặc làm tiếp).
+   */
+  getAnswers: async (attemptId: string): Promise<SavedAnswer[]> => {
+    const res = await api.get(`/attempts/${attemptId}/answers`);
+    const raw = res.data;
+    const items = Array.isArray(raw)
+      ? raw
+      : Array.isArray((raw as { data?: unknown })?.data)
+        ? (raw as { data: unknown[] }).data
+        : [];
+    return items.map((item: Record<string, unknown>) => ({
+      questionId: String(
+        item.questionId ??
+        item.question_id ??
+        item.question ??
+        ""
+      ),
+      selectedOptionId: String(
+        item.selectedOptionId ??
+        item.selected_option_id ??
+        item.optionId ??
+        item.option_id ??
+        ""
+      ),
+    }));
+  },
+
+  /**
+   * POST /attempts/:attemptId/answers
+   * Lưu đáp án lần đầu cho một câu hỏi.
+   */
+  saveAnswer: async (attemptId: string, payload: SaveAnswerRequest): Promise<void> => {
+    await api.post(`/attempts/${attemptId}/answers`, payload);
+  },
+
+  /**
+   * PATCH /attempts/:attemptId/answers/:questionId
+   * Đổi đáp án đã lưu trước đó.
+   */
+  updateAnswer: async (
+    attemptId: string,
+    questionId: string,
+    payload: UpdateAnswerRequest
+  ): Promise<void> => {
+    await api.patch(`/attempts/${attemptId}/answers/${questionId}`, payload);
+  },
+
+  /**
+   * GET /attempts/:attemptId/progress
+   * Lấy số câu đã làm / tổng số câu.
+   */
+  getProgress: async (attemptId: string): Promise<AttemptProgress> => {
+    const res = await api.get(`/attempts/${attemptId}/progress`);
+    const raw = (res.data as { data?: unknown })?.data ?? res.data;
+    return raw as AttemptProgress;
+  },
+
+  /**
+   * POST /attempts/:attemptId/submit
+   * Nộp bài. Backend tính điểm và cập nhật trạng thái.
+   */
+  submitAttempt: async (attemptId: string): Promise<SubmitResult> => {
+    const res = await api.post(`/attempts/${attemptId}/submit`);
+    // API trả về: { message: "Submit successfully", result: { score, total_correct, total_questions, ... } }
+    const wrapper = res.data as Record<string, unknown>;
+    const raw = (
+      (wrapper.data as Record<string, unknown>) ??
+      (wrapper.result as Record<string, unknown>) ??
+      wrapper
+    ) as Record<string, unknown>;
+    return {
+      score: Number(raw.score ?? 0),
+      correct: Number(
+        raw.correct ??
+        raw.total_correct ??
+        raw.correct_count ??
+        raw.correctCount ??
+        raw.correct_answers ??
+        0
+      ),
+      total: Number(
+        raw.total ??
+        raw.total_questions ??
+        raw.totalQuestions ??
+        raw.total_count ??
+        0
+      ),
+      startedAt: raw.started_at ? String(raw.started_at) : raw.startedAt ? String(raw.startedAt) : undefined,
+      submittedAt: raw.submitted_at ? String(raw.submitted_at) : raw.submittedAt ? String(raw.submittedAt) : undefined,
+    };
+  },
+
+  /**
+   * GET /attempts/:attemptId/result
+   * Xem kết quả sau khi đã nộp bài.
+   */
+  getResult: async (attemptId: string): Promise<AttemptResult> => {
+    const res = await api.get(`/attempts/${attemptId}/result`);
+    // Thử unwrap result key (tương tự submitAttempt)
+    const wrapper = res.data as Record<string, unknown>;
+    const raw = (
+      (wrapper.data as Record<string, unknown>) ??
+      (wrapper.result as Record<string, unknown>) ??
+      wrapper
+    ) as Record<string, unknown>;
+    const correct = Number(
+      raw.correct ??
+      raw.total_correct ??
+      raw.correct_count ??
+      raw.correctCount ??
+      raw.correct_answers ??
+      0
+    );
+    const wrong = Number(
+      raw.wrong ??
+      raw.wrong_count ??
+      raw.wrongCount ??
+      raw.incorrect_count ??
+      0
+    );
+    const total = Number(
+      raw.total ??
+      raw.total_questions ??
+      raw.totalQuestions ??
+      raw.total_count ??
+      correct + wrong
+    );
+    return {
+      score: Number(raw.score ?? 0),
+      correct,
+      wrong: wrong || (total - correct),
+      submittedAt: String(
+        raw.submittedAt ??
+        raw.submitted_at ??
+        raw.submittedAt ??
+        ""
+      ),
+    };
+  },
 };
+
