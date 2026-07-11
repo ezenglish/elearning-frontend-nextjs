@@ -84,6 +84,9 @@ Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish 
 | `/dashboard/teacher/schedule` | Tổng quan lịch giảng dạy: lịch tháng tất cả lớp | Existing |
 | `/dashboard/teacher/schedule/[classId]` | Lịch chi tiết từng lớp: buổi học, homework, điểm danh | Existing |
 | `/teacher/homework/create` | Tạo và xuất bản bài tập TOEIC | Existing |
+| `/dashboard/teacher/study-sets` | Dashboard quản lý Study Sets của giáo viên | Planned |
+| `/dashboard/teacher/study-sets/create` | Tạo Study Set mới | Planned |
+| `/dashboard/teacher/study-sets/[setId]` | Quản lý Flashcards trong Study Set | Planned |
 
 ## Role Dashboard Routes
 
@@ -138,6 +141,10 @@ app/
       schedule/
         page.tsx
         [classId]/page.tsx
+      study-sets/
+        page.tsx
+        create/page.tsx
+        [setId]/page.tsx
     admin/page.tsx
     my-courses/page.tsx
     progress/page.tsx
