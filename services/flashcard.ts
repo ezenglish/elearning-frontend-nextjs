@@ -57,6 +57,11 @@ export const flashcardService = {
     return response.data;
   },
 
+  getStudyFlashcards: async (studySetId: string) => {
+    const response = await axios.get<Flashcard[]>(`${API_BASE_URL}/study-sets/${studySetId}/flashcards`, { headers: getHeaders() });
+    return response.data;
+  },
+
   getFlashcardDetails: async (termId: string) => {
     const response = await axios.get<Flashcard>(`${API_BASE_URL}/study-terms/${termId}`, { headers: getHeaders() });
     return response.data;
@@ -69,6 +74,42 @@ export const flashcardService = {
 
   deleteFlashcard: async (termId: string) => {
     const response = await axios.delete(`${API_BASE_URL}/study-terms/${termId}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Student Study Sets ---
+  getPublicStudySets: async (keyword?: string, page?: number, limit?: number) => {
+    const params = new URLSearchParams();
+    if (keyword) params.append('keyword', keyword);
+    if (page) params.append('page', page.toString());
+    if (limit) params.append('limit', limit.toString());
+    const response = await axios.get<StudySet[]>(`${API_BASE_URL}/study-sets?${params.toString()}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  getPublicStudySetDetails: async (studySetId: string) => {
+    const response = await axios.get<StudySet>(`${API_BASE_URL}/study-sets/${studySetId}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Student Flashcard Interactions ---
+  markAsMastered: async (termId: string) => {
+    const response = await axios.post(`${API_BASE_URL}/study-terms/${termId}/master`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  unmarkAsMastered: async (termId: string) => {
+    const response = await axios.post(`${API_BASE_URL}/study-terms/${termId}/unmaster`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  starTerm: async (termId: string) => {
+    const response = await axios.post(`${API_BASE_URL}/study-terms/${termId}/star`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  unstarTerm: async (termId: string) => {
+    const response = await axios.delete(`${API_BASE_URL}/study-terms/${termId}/star`, { headers: getHeaders() });
     return response.data;
   }
 };

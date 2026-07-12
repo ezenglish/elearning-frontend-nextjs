@@ -103,6 +103,7 @@ export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Tổng quan", href: "/dashboard/student", icon: <HomeIcon /> },
   { label: "Lịch học", href: "/dashboard/student/schedule", icon: <CalendarIcon /> },
   { label: "Khóa học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
+  { label: "Flashcards", href: "/dashboard/student/flashcards", icon: <CardsIcon /> },
   { label: "Tiến độ", href: "/dashboard/student/progress", icon: <TrendingUpIcon /> },
   { label: "Chứng chỉ", href: "/dashboard/student/certificates", icon: <AwardIcon /> },
 ];
