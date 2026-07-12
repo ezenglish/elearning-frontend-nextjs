@@ -1,5 +1,18 @@
 import axios from "axios";
-import { StudySet, Flashcard } from "@/types/flashcard";
+import {
+  AnswerResult,
+  Flashcard,
+  LearnStartResponse,
+  MatchGame,
+  StudyHistoryItem,
+  StudySet,
+  StudySetProgress,
+  StudyStatistics,
+  TestAnswer,
+  TestQuestion,
+  TestQuestionType,
+  TestResult,
+} from "@/types/flashcard";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 const getHeaders = () => {
@@ -110,6 +123,77 @@ export const flashcardService = {
 
   unstarTerm: async (termId: string) => {
     const response = await axios.delete(`${API_BASE_URL}/study-terms/${termId}/star`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Learn Mode ---
+  startLearnMode: async (studySetId: string) => {
+    const response = await axios.post<LearnStartResponse>(`${API_BASE_URL}/study-sets/${studySetId}/learn/start`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  submitLearnAnswer: async (studySetId: string, data: { termId: string; answer: string }) => {
+    const response = await axios.post<AnswerResult>(`${API_BASE_URL}/study-sets/${studySetId}/learn/answer`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Write Mode ---
+  getWriteQuestion: async (studySetId: string) => {
+    const response = await axios.get<TestQuestion | Flashcard>(`${API_BASE_URL}/study-sets/${studySetId}/write`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  submitWriteAnswer: async (studySetId: string, data: { termId: string; answer: string }) => {
+    const response = await axios.post<AnswerResult>(`${API_BASE_URL}/study-sets/${studySetId}/write`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Match Mode ---
+  getMatchGame: async (studySetId: string) => {
+    const response = await axios.get<MatchGame>(`${API_BASE_URL}/study-sets/${studySetId}/match`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  submitMatch: async (studySetId: string, data: { matches: Array<{ termId: string; definition: string }> }) => {
+    const response = await axios.post<{ score?: number; time?: number }>(`${API_BASE_URL}/study-sets/${studySetId}/match`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Test Mode ---
+  generateTest: async (studySetId: string, data: { questionCount: number; questionTypes: TestQuestionType[] }) => {
+    const response = await axios.post<TestQuestion[] | { questions: TestQuestion[] }>(`${API_BASE_URL}/study-sets/${studySetId}/test`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  submitTest: async (studySetId: string, data: { answers: TestAnswer[] }) => {
+    const response = await axios.post<TestResult>(`${API_BASE_URL}/study-sets/${studySetId}/test/submit`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Progress ---
+  getStudySetProgress: async (studySetId: string) => {
+    const response = await axios.get<StudySetProgress>(`${API_BASE_URL}/study-sets/${studySetId}/progress`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  getTermProgress: async (studySetId: string) => {
+    const response = await axios.get(`${API_BASE_URL}/study-sets/${studySetId}/term-progress`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  getStudyHistory: async (params?: { date?: string; studySetId?: string; mode?: string }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.date) searchParams.append("date", params.date);
+    if (params?.studySetId) searchParams.append("studySetId", params.studySetId);
+    if (params?.mode) searchParams.append("mode", params.mode);
+
+    const query = searchParams.toString();
+    const response = await axios.get<StudyHistoryItem[]>(`${API_BASE_URL}/study-history${query ? `?${query}` : ""}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  getStudyStatistics: async () => {
+    const response = await axios.get<StudyStatistics>(`${API_BASE_URL}/study-statistics`, { headers: getHeaders() });
     return response.data;
   }
 };

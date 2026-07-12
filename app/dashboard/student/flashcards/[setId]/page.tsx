@@ -13,10 +13,10 @@ type PageProps = {
 
 const modes = [
   { title: "Flashcards", description: "Lật thẻ để ghi nhớ thuật ngữ.", icon: "🎴", href: "study" },
-  { title: "Learn", description: "Học theo lộ trình thích ứng.", icon: "🧠", href: "#" },
-  { title: "Write", description: "Gõ lại đáp án để luyện nhớ.", icon: "✍️", href: "#" },
-  { title: "Match", description: "Ghép thuật ngữ với định nghĩa.", icon: "⚡", href: "#" },
-  { title: "Test", description: "Kiểm tra kiến thức đã học.", icon: "✅", href: "#" },
+  { title: "Learn", description: "Học theo lộ trình thích ứng.", icon: "🧠", href: "learn" },
+  { title: "Write", description: "Gõ lại đáp án để luyện nhớ.", icon: "✍️", href: "write" },
+  { title: "Match", description: "Ghép thuật ngữ với định nghĩa.", icon: "⚡", href: "match" },
+  { title: "Test", description: "Kiểm tra kiến thức đã học.", icon: "✅", href: "test" },
 ];
 
 function getMeta(set?: StudySet) {
@@ -122,12 +122,12 @@ export default function StudySetDetailPage({ params }: PageProps) {
             <h2 className="text-lg font-bold text-slate-900">Chế độ học</h2>
             <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
               {modes.map((mode) => {
-                const href = mode.href === "#" ? "#" : `/dashboard/student/flashcards/${setId}/${mode.href}`;
+                const href = `/dashboard/student/flashcards/${setId}/${mode.href}`;
                 return (
                   <Link
                     href={href}
                     key={mode.title}
-                    className={`rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg ${mode.href === "#" ? "pointer-events-none opacity-60" : ""}`}
+                    className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
                   >
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-2xl">{mode.icon}</div>
                     <h3 className="mt-4 font-bold text-slate-900">{mode.title}</h3>

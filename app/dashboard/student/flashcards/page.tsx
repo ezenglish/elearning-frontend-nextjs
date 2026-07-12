@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { flashcardService } from "@/services/flashcard";
-import { StudySet } from "@/types/flashcard";
+import { StudySet, StudyStatistics } from "@/types/flashcard";
 
 type SortBy = "newest" | "title" | "terms-desc" | "terms-asc";
 
@@ -28,12 +28,21 @@ function getAuthor(set: StudySet) {
     ?? "Elearning";
 }
 
+function statValue(stats: StudyStatistics | undefined, camel: keyof StudyStatistics, snake: keyof StudyStatistics, fallback = 0) {
+  return Number(stats?.[camel] ?? stats?.[snake] ?? fallback);
+}
+
 export default function StudentFlashcardsPage() {
   const [studySets, setStudySets] = useState<StudySet[]>([]);
+  const [statistics, setStatistics] = useState<StudyStatistics>();
   const [keyword, setKeyword] = useState("");
   const [sortBy, setSortBy] = useState<SortBy>("newest");
   const [filter, setFilter] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    flashcardService.getStudyStatistics().then(setStatistics).catch((error) => console.error("Failed to load study statistics", error));
+  }, []);
 
   useEffect(() => {
     const timeout = window.setTimeout(async () => {
@@ -50,6 +59,10 @@ export default function StudentFlashcardsPage() {
 
     return () => window.clearTimeout(timeout);
   }, [keyword]);
+
+  const continueLearning = statistics?.continueLearning ?? statistics?.continue_learning ?? studySets.find((set) => getProgress(set) > 0) ?? studySets[0];
+  const favoriteStudySets = statistics?.favoriteStudySets ?? statistics?.favorite_study_sets ?? studySets.slice(0, 2);
+  const recentlyStudied = statistics?.recentlyStudied ?? statistics?.recently_studied ?? studySets.slice(0, 3);
 
   const filteredSets = useMemo(() => {
     return [...studySets]
@@ -78,6 +91,71 @@ export default function StudentFlashcardsPage() {
             <p className="mt-3 text-sm leading-6 text-blue-50">
               Luyện từ vựng theo từng bộ thẻ, theo dõi tiến trình và quay lại những bộ đã học gần đây.
             </p>
+          </div>
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-500">Continue Learning</p>
+            <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900">{continueLearning?.title ?? "Business Vocabulary"}</h2>
+                <p className="mt-2 text-sm text-slate-500">{continueLearning?.description ?? "Tiếp tục bộ từ vựng đang học."}</p>
+                <div className="mt-5 max-w-md">
+                  <div className="flex justify-between text-xs font-bold text-slate-500">
+                    <span>Progress</span>
+                    <span>{continueLearning ? getProgress(continueLearning) : 75}%</span>
+                  </div>
+                  <div className="mt-2 h-3 rounded-full bg-slate-100">
+                    <div className="h-3 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" style={{ width: `${continueLearning ? getProgress(continueLearning) : 75}%` }} />
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-3xl bg-amber-50 p-5 text-center ring-1 ring-amber-100">
+                <p className="text-3xl font-black text-amber-600">{Number((continueLearning as (StudySet & { needReview?: number; need_review?: number }) | undefined)?.needReview ?? (continueLearning as (StudySet & { needReview?: number; need_review?: number }) | undefined)?.need_review ?? statValue(statistics, "needReview", "need_review", 18))}</p>
+                <p className="mt-1 text-xs font-bold uppercase text-amber-500">Need Review Words</p>
+              </div>
+            </div>
+            {continueLearning?.study_set_id && (
+              <Link href={`/dashboard/student/flashcards/${continueLearning.study_set_id}`} className="mt-5 inline-flex rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">
+                Continue Learning
+              </Link>
+            )}
+          </div>
+
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-violet-500">Weekly Statistics</p>
+            <div className="mt-5 grid grid-cols-3 gap-3">
+              <div className="rounded-2xl bg-blue-50 p-4"><p className="text-xs font-bold text-blue-500">Words Learned</p><p className="mt-2 text-2xl font-black text-blue-700">{statValue(statistics, "wordsLearned", "words_learned")}</p></div>
+              <div className="rounded-2xl bg-emerald-50 p-4"><p className="text-xs font-bold text-emerald-500">Accuracy</p><p className="mt-2 text-2xl font-black text-emerald-700">{statValue(statistics, "accuracy", "accuracy")}%</p></div>
+              <div className="rounded-2xl bg-violet-50 p-4"><p className="text-xs font-bold text-violet-500">Study Time</p><p className="mt-2 text-2xl font-black text-violet-700">{statValue(statistics, "totalStudyTime", "total_study_time")}m</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <h2 className="font-black text-slate-900">Favorite Study Sets</h2>
+            <div className="mt-4 space-y-3">
+              {(favoriteStudySets.length ? favoriteStudySets : [{ study_set_id: "business", title: "Business English", total_terms: 0, description: "", visibility: "public" as const }, { study_set_id: "travel", title: "Travel Vocabulary", total_terms: 0, description: "", visibility: "public" as const }]).map((set) => (
+                <Link key={set.study_set_id} href={`/dashboard/student/flashcards/${set.study_set_id}`} className="flex items-center justify-between rounded-2xl border border-slate-100 p-4 hover:border-blue-200 hover:bg-blue-50">
+                  <span className="font-bold text-slate-800">{set.title}</span>
+                  <span className="text-xs font-semibold text-slate-400">{set.total_terms} words</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <h2 className="font-black text-slate-900">Recently Studied</h2>
+            <div className="mt-4 space-y-3">
+              {(recentlyStudied.length ? recentlyStudied : [{ study_set_id: "academic", title: "Academic English", total_terms: 0, description: "", visibility: "public" as const }, { study_set_id: "marketing", title: "Marketing", total_terms: 0, description: "", visibility: "public" as const }, { study_set_id: "toeic", title: "TOEIC 600", total_terms: 0, description: "", visibility: "public" as const }]).map((set) => (
+                <Link key={set.study_set_id} href={`/dashboard/student/flashcards/${set.study_set_id}`} className="flex items-center justify-between rounded-2xl border border-slate-100 p-4 hover:border-blue-200 hover:bg-blue-50">
+                  <span className="font-bold text-slate-800">{set.title}</span>
+                  <span className="text-xs font-semibold text-slate-400">{getProgress(set)}%</span>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
