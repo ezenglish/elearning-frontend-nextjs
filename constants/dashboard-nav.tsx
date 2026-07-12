@@ -78,6 +78,15 @@ function LayersIcon() {
   );
 }
 
+function CardsIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M7 3v18" />
+    </svg>
+  );
+}
+
 // ── Teacher ─────────────────────────────────────────────
 export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Tổng quan", href: "/dashboard/teacher", icon: <HomeIcon /> },
@@ -86,6 +95,7 @@ export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Học viên", href: "/dashboard/teacher/students", icon: <TrendingUpIcon /> },
   { label: "Bài tập", href: "/dashboard/teacher/assignments", icon: <ClipboardIcon /> },
   { label: "Nội dung khóa học", href: "/dashboard/teacher/courses", icon: <LayersIcon /> },
+  { label: "Study Sets", href: "/dashboard/teacher/study-sets", icon: <CardsIcon /> },
 ];
 
 // ── Student ─────────────────────────────────────────────
@@ -93,6 +103,7 @@ export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Tổng quan", href: "/dashboard/student", icon: <HomeIcon /> },
   { label: "Lịch học", href: "/dashboard/student/schedule", icon: <CalendarIcon /> },
   { label: "Khóa học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
+  { label: "Flashcards", href: "/dashboard/student/flashcards", icon: <CardsIcon /> },
   { label: "Tiến độ", href: "/dashboard/student/progress", icon: <TrendingUpIcon /> },
   { label: "Chứng chỉ", href: "/dashboard/student/certificates", icon: <AwardIcon /> },
 ];
