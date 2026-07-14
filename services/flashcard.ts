@@ -166,7 +166,7 @@ export const flashcardService = {
     return response.data;
   },
 
-  submitMatch: async (studySetId: string, data: { matches: Array<{ termId: string; definition: string }> }) => {
+  submitMatch: async (studySetId: string, data: { correctPairs: number; totalPairs: number; time: number }) => {
     const response = await axios.post<{ score?: number; time?: number }>(`${API_BASE_URL}/study-sets/${studySetId}/match`, data, { headers: getHeaders() });
     return response.data;
   },
