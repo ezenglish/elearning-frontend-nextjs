@@ -36,7 +36,7 @@ export default function StudentFlashcardsPage() {
   const [studySets, setStudySets] = useState<StudySet[]>([]);
   const [statistics, setStatistics] = useState<StudyStatistics>();
   const [keyword, setKeyword] = useState("");
-  const [sortBy, setSortBy] = useState<SortBy>("newest");
+  const [sortBy, setSortBy] = useState<SortBy>("title");
   const [filter, setFilter] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -74,7 +74,7 @@ export default function StudentFlashcardsPage() {
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === "title") return a.title.localeCompare(b.title);
+        if (sortBy === "title") return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
         if (sortBy === "terms-desc") return b.total_terms - a.total_terms;
         if (sortBy === "terms-asc") return a.total_terms - b.total_terms;
         return (b.created_at ?? b.study_set_id).localeCompare(a.created_at ?? a.study_set_id);
