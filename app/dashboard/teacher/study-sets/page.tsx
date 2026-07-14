@@ -51,7 +51,7 @@ export default function StudySetsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterVisibility, setFilterVisibility] = useState("all"); // 'all' | 'public' | 'private'
-  const [sortBy, setSortBy] = useState("newest"); // 'newest' | 'oldest' | 'alphabet'
+  const [sortBy, setSortBy] = useState("alphabet"); // 'newest' | 'oldest' | 'alphabet'
   
   const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
   const [studySetToDuplicate, setStudySetToDuplicate] = useState<{id: string, title: string} | null>(null);
@@ -124,7 +124,7 @@ export default function StudySetsPage() {
     })
     .sort((a, b) => {
       if (sortBy === "alphabet") {
-        return a.title.localeCompare(b.title);
+        return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
       }
       // Mocking sort by date (newest/oldest) using ID for now
       if (sortBy === "newest") {
