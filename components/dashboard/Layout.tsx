@@ -64,7 +64,7 @@ export default function DashboardLayout({
   }, [mounted, auth.token, roles, requiredRole, router]);
 
   return (
-    <div className="min-h-[calc(100vh-5.5rem)] bg-gradient-to-br from-slate-50 via-blue-50/20 to-slate-50">
+    <div className="min-h-[calc(100vh-5.5rem)] bg-[#F8F9FA]">
       <div
         className={`section-container py-6 pt-24 ${
           isFocusLayout ? "max-w-[1600px]" : ""
@@ -75,7 +75,7 @@ export default function DashboardLayout({
           <div className="mb-4 flex items-center justify-between lg:hidden">
             <button
               type="button"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-400 hover:text-blue-700"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#1F2937] shadow-sm transition hover:border-[#00A667]/40 hover:text-[#00A667]"
               onClick={() => setMobileOpen(true)}
             >
               <svg

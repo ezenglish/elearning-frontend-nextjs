@@ -24,15 +24,15 @@ export default function Testimonials() {
     <section id="danh-gia" className="section-spacing scroll-mt-24 bg-white">
       <div className="section-container">
         <div className="mb-10 text-center">
-          <p className="text-sm font-semibold text-blue-600">Cảm nhận học viên</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="text-sm font-semibold text-[#00A667]">Cảm nhận học viên</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Được yêu thích bởi học viên trên toàn thế giới
           </h2>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
           {testimonials.map((item) => (
-            <article key={item.name} className="soft-card p-6">
+            <article key={item.name} className="edtech-card-green p-6">
               <p className="text-sm leading-relaxed text-slate-700">
                 &ldquo;{item.quote}&rdquo;
               </p>

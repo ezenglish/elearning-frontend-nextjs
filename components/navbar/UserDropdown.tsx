@@ -73,7 +73,7 @@ export default function UserDropdown({
       <button
         type="button"
         onClick={onNameClick}
-        className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+        className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#00A667]/50 hover:text-[#00A667]"
       >
         {userName || "Tài khoản"} <span className="ml-1">▼</span>
       </button>

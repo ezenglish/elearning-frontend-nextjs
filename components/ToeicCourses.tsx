@@ -69,11 +69,11 @@ export default function ToeicCourses() {
     <section id="khoa-hoc" className="section-spacing scroll-mt-24 bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Chương trình TOEIC</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="text-sm font-semibold text-[#00A667]">Chương trình TOEIC</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Khóa học TOEIC nổi bật
           </h2>
-          <p className="mt-4 text-slate-600">
+          <p className="mt-4 text-[#6B7280]">
             Lộ trình học tinh gọn, thực chiến, giúp bạn nâng band điểm nhanh
             chóng.
           </p>
@@ -85,42 +85,44 @@ export default function ToeicCourses() {
               key={card.title}
               className={`soft-card hover-lift flex h-full flex-col p-6 ${
                 card.highlight
-                  ? "relative bg-gradient-to-b from-blue-50 to-white ring-2 ring-blue-200 md:scale-[1.02]"
-                  : ""
+                  ? "relative border-l-[5px] border-l-[#00A667] ring-2 ring-[#00A667]/30 md:scale-[1.02]"
+                  : "border-l-[5px] border-l-[#2B6BF3]"
               }`}
             >
               {card.badge ? (
-                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-blue-500/30">
+                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#00A667] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#00A667]/30">
                   {card.badge}
                 </span>
               ) : null}
 
-              <p className="text-sm font-semibold text-blue-600">TOEIC 0 - 550+</p>
-              <h3 className="mt-2 text-xl font-bold text-slate-900">{card.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{card.audience}</p>
+              <p className="text-sm font-semibold text-[#00A667]">TOEIC 0 - 550+</p>
+              <h3 className="mt-2 text-xl font-bold text-[#1F2937]">{card.title}</h3>
+              <p className="mt-2 text-sm text-[#6B7280]">{card.audience}</p>
 
-              <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
+              <div className="mt-4 rounded-xl border border-[#00A667]/20 bg-[#00A667]/5 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#00A667]">
                   Lộ trình nổi bật
                 </p>
-                <ul className="mt-2 space-y-1.5 text-sm text-slate-700">
+                <ul className="mt-2 space-y-1.5 text-sm text-[#1F2937]">
                   {card.stages.map((stage) => (
                     <li key={stage}>• {stage}</li>
                   ))}
                 </ul>
               </div>
 
-              <ul className="mt-5 space-y-2 text-sm text-slate-700">
+              <ul className="mt-5 space-y-2 text-sm text-[#1F2937]">
                 {card.features.map((feature) => (
-                  <li key={feature}>✓ {feature}</li>
+                  <li key={feature} className="flex items-center gap-2">
+                    <span className="text-[#00A667]">✓</span> {feature}
+                  </li>
                 ))}
               </ul>
 
               <button
                 className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   card.highlight
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30 hover:bg-blue-700"
-                    : "border border-slate-300 text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                    ? "bg-[#00A667] text-white shadow-sm shadow-[#00A667]/25 hover:bg-[#008A56]"
+                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#00A667]/40 hover:text-[#00A667]"
                 }`}
               >
                 {card.cta}

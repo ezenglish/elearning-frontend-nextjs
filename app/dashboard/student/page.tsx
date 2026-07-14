@@ -91,21 +91,21 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {[
-              { title: "TOEIC Part 5: Ngữ pháp nền tảng", meta: "Bài 08 • 12 phút", progress: 68 },
-              { title: "Từ vựng chủ đề Công việc", meta: "Bài 05 • 9 phút", progress: 45 },
+              { title: "TOEIC Part 5: Ngữ pháp nền tảng", meta: "Bài 08 • 12 phút", progress: 68, accent: "border-l-[#00A667]" },
+              { title: "Từ vựng chủ đề Công việc", meta: "Bài 05 • 9 phút", progress: 45, accent: "border-l-[#2B6BF3]" },
             ].map((item) => (
-              <div key={item.title} className="rounded-2xl border border-slate-200 bg-white p-5">
-                <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                <p className="mt-1.5 text-xs text-slate-400">{item.meta}</p>
+              <div key={item.title} className={`rounded-2xl border border-[#E5E7EB] bg-white p-5 border-l-[5px] ${item.accent}`}>
+                <p className="text-sm font-semibold text-[#1F2937]">{item.title}</p>
+                <p className="mt-1.5 text-xs text-[#9CA3AF]">{item.meta}</p>
                 {/* Progress bar */}
-                <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100">
+                <div className="mt-3 h-1.5 w-full rounded-full bg-[#F0F0F0]">
                   <div
-                    className="h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all"
+                    className="h-1.5 rounded-full bg-[#00A667] transition-all"
                     style={{ width: `${item.progress}%` }}
                   />
                 </div>
-                <p className="mt-1 text-right text-xs text-slate-400">{item.progress}%</p>
-                <button className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700">
+                <p className="mt-1 text-right text-xs text-[#9CA3AF]">{item.progress}%</p>
+                <button className="mt-4 rounded-xl bg-[#00A667] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56]">
                   Vào học
                 </button>
               </div>
@@ -121,8 +121,8 @@ export default function StudentDashboardPage() {
               { subject: "Part 6 - Text Completion", date: "22/06", time: "19:00" },
               { subject: "Part 5 - Relative Clause", date: "25/06", time: "19:00" },
             ].map((s) => (
-              <li key={s.subject} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                <span className="text-sm font-medium text-slate-700">{s.subject}</span>
+              <li key={s.subject} className="flex items-start justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-3">
+                <span className="text-sm font-medium text-[#1F2937]">{s.subject}</span>
                 <div className="flex-shrink-0 text-right">
                   <p className="text-xs font-semibold text-slate-500">{s.date}</p>
                   <p className="text-xs text-slate-400">{s.time}</p>
@@ -132,7 +132,7 @@ export default function StudentDashboardPage() {
           </ul>
           <Link
             href="/dashboard/student/schedule"
-            className="mt-4 block w-full rounded-xl bg-blue-600 px-4 py-2 text-center text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
+            className="mt-4 block w-full rounded-xl bg-[#00A667] px-4 py-2 text-center text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56]"
           >
             Xem lịch học
           </Link>
@@ -148,19 +148,19 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-5 space-y-3">
             {[
-              { label: "Ngữ pháp", value: 72 },
-              { label: "Từ vựng", value: 58 },
-              { label: "Kỹ năng nghe", value: 44 },
-              { label: "Đọc hiểu", value: 85 },
+              { label: "Ngữ pháp", value: 72, color: "bg-[#00A667]" },
+              { label: "Từ vựng", value: 58, color: "bg-[#2B6BF3]" },
+              { label: "Kỹ năng nghe", value: 44, color: "bg-[#F59E0B]" },
+              { label: "Đọc hiểu", value: 85, color: "bg-[#00A667]" },
             ].map((p) => (
               <div key={p.label}>
-                <div className="flex justify-between text-xs font-medium text-slate-600">
+                <div className="flex justify-between text-xs font-medium text-[#6B7280]">
                   <span>{p.label}</span>
                   <span>{p.value}%</span>
                 </div>
-                <div className="mt-1 h-2 w-full rounded-full bg-slate-100">
+                <div className="mt-1 h-2 w-full rounded-full bg-[#F0F0F0]">
                   <div
-                    className="h-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-400"
+                    className={`h-2 rounded-full ${p.color} transition-all`}
                     style={{ width: `${p.value}%` }}
                   />
                 </div>
@@ -178,7 +178,7 @@ export default function StudentDashboardPage() {
               { icon: "🎙️", text: "Tham gia phòng luyện nói \"Interview\"", time: "Hôm qua" },
               { icon: "🎯", text: "Cập nhật mục tiêu TOEIC 550+", time: "2 ngày trước" },
             ].map((a, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3">
+              <li key={i} className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-3">
                 <span className="text-base">{a.icon}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-slate-700">{a.text}</p>
@@ -213,17 +213,17 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {[
-              { title: "TOEIC 0-550: Nền tảng", tag: "Phổ biến" },
-              { title: "Luyện Part 7: Tăng tốc", tag: "Mới" },
-            ].map(({ title, tag }) => (
-              <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5">
+              { title: "TOEIC 0-550: Nền tảng", tag: "Phổ biến", tagColor: "bg-[#00A667]/10 text-[#00A667]" },
+              { title: "Luyện Part 7: Tăng tốc", tag: "Mới", tagColor: "bg-[#F59E0B]/10 text-[#F59E0B]" },
+            ].map(({ title, tag, tagColor }) => (
+              <div key={title} className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold text-slate-900">{title}</p>
-                  <span className="flex-shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">
+                  <p className="text-sm font-semibold text-[#1F2937]">{title}</p>
+                  <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${tagColor}`}>
                     {tag}
                   </span>
                 </div>
-                <button className="mt-3 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">
+                <button className="mt-3 rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#1F2937] transition hover:border-[#00A667]/40 hover:text-[#00A667]">
                   Xem chi tiết
                 </button>
               </div>

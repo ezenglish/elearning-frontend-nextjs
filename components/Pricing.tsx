@@ -66,11 +66,11 @@ export default function Pricing() {
     <section id="pricing" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Học phí TOEIC</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="text-sm font-semibold text-[#00A667]">Học phí TOEIC</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Khóa học TOEIC & Học phí
           </h2>
-          <p className="mt-4 text-slate-600">
+          <p className="mt-4 text-[#6B7280]">
             Lựa chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
           </p>
         </div>
@@ -81,19 +81,19 @@ export default function Pricing() {
               key={plan.name}
               className={`soft-card hover-lift relative flex h-full flex-col p-6 ${
                 plan.highlight
-                  ? "bg-gradient-to-b from-blue-50 to-white ring-2 ring-blue-300 md:scale-[1.03]"
-                  : "border-slate-200"
+                  ? "border-l-[5px] border-l-[#00A667] ring-2 ring-[#00A667]/25 md:scale-[1.03]"
+                  : "border-l-[5px] border-l-[#2B6BF3]"
               }`}
             >
               {plan.highlight ? (
-                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-lg shadow-blue-500/30">
+                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#00A667] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#00A667]/30">
                   {plan.badge}
                 </span>
               ) : null}
-              <p className="text-sm font-semibold text-blue-600">{plan.audience}</p>
-              <h3 className="mt-2 text-2xl font-bold text-slate-900">{plan.name}</h3>
-              <p className="mt-3 text-sm text-slate-600">{plan.note}</p>
-              <p className="mt-3 text-sm font-medium text-slate-600">
+              <p className="text-sm font-semibold text-[#00A667]">{plan.audience}</p>
+              <h3 className="mt-2 text-2xl font-bold text-[#1F2937]">{plan.name}</h3>
+              <p className="mt-3 text-sm text-[#6B7280]">{plan.note}</p>
+              <p className="mt-3 text-sm font-medium text-[#6B7280]">
                 Thời lượng: {plan.duration}
               </p>
 
@@ -107,16 +107,18 @@ export default function Pricing() {
                 <p className="mt-1 text-3xl font-bold text-slate-900">{plan.price}</p>
               </div>
 
-              <ul className="mt-5 space-y-2 text-sm text-slate-700">
+              <ul className="mt-5 space-y-2 text-sm text-[#1F2937]">
                 {plan.features.map((feature) => (
-                  <li key={feature}>✓ {feature}</li>
+                  <li key={feature} className="flex items-center gap-2">
+                    <span className="text-[#00A667]">✓</span> {feature}
+                  </li>
                 ))}
               </ul>
               <button
                 className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   plan.highlight
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30 hover:bg-blue-700"
-                    : "border border-slate-300 text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                    ? "bg-[#00A667] text-white shadow-sm shadow-[#00A667]/25 hover:bg-[#008A56]"
+                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#00A667]/40 hover:text-[#00A667]"
                 }`}
               >
                 {plan.cta}
