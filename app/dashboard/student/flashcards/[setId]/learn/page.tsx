@@ -230,13 +230,15 @@ export default function LearnModePage({ params }: PageProps) {
 
   const playPronunciation = () => {
     if (audioUrl) {
-      new Audio(audioUrl).play().catch(() => undefined);
+      new Audio(audioUrl).play().catch((error) => console.error("Failed to play pronunciation audio", error));
       return;
     }
 
-    if ("speechSynthesis" in window && prompt) {
-      const utterance = new SpeechSynthesisUtterance(prompt);
+    const textToSpeak = vocabularyTerm || prompt;
+    if (typeof window !== "undefined" && "speechSynthesis" in window && textToSpeak) {
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.lang = "en-US";
+      window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
   };

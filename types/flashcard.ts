@@ -26,6 +26,8 @@ export interface LearnQuestion {
   term_id?: string;
   term?: string;
   prompt?: string;
+  questionText?: string;
+  question_text?: string;
   definition?: string;
   options?: string[];
   choices?: string[];
@@ -58,6 +60,8 @@ export interface TestQuestion {
   type: TestQuestionType;
   term?: string;
   prompt?: string;
+  questionText?: string;
+  question_text?: string;
   definition?: string;
   promptDefinition?: string;
   options?: string[];
@@ -74,6 +78,11 @@ export interface TestAnswer {
 export interface TestResult {
   score?: number;
   accuracy?: number;
+  correctCount?: number;
+  correct_count?: number;
+  totalQuestions?: number;
+  total_questions?: number;
+  results?: unknown[];
   correctAnswers?: unknown[];
   incorrectAnswers?: unknown[];
   correct_answers?: unknown[];
