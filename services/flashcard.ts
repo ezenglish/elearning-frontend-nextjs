@@ -90,6 +90,18 @@ export const flashcardService = {
     return response.data;
   },
 
+  importFromExcel: async (studySetId: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await axios.post(`${API_BASE_URL}/study-sets/${studySetId}/terms/import`, formData, {
+      headers: {
+        ...getHeaders(),
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return response.data;
+  },
+
   // --- Student Study Sets ---
   getPublicStudySets: async (keyword?: string, page?: number, limit?: number) => {
     const params = new URLSearchParams();
