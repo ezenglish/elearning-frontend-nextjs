@@ -4,7 +4,7 @@ export default function CTA() {
   return (
     <section className="section-spacing">
       <div className="section-container">
-        <div className="rounded-3xl bg-gradient-to-r from-[#00A667] to-[#1F2937] px-6 py-12 text-center text-white shadow-xl shadow-[#00A667]/20 sm:px-10">
+        <div className="rounded-3xl bg-gradient-to-r from-[#2B6BF3] to-[#1F2937] px-6 py-12 text-center text-white shadow-xl shadow-[#2B6BF3]/20 sm:px-10">
           <p className="text-sm font-semibold text-blue-100">
             Khởi động hành trình bứt phá ngay hôm nay
           </p>
@@ -26,7 +26,7 @@ export default function CTA() {
               href="https://www.facebook.com/profile.php?id=61580931628342"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl border border-[#00A667]/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              className="rounded-xl border border-[#2B6BF3]/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
             >
               Nhận tư vấn lộ trình
             </a>

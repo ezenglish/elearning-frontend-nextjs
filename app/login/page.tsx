@@ -161,7 +161,7 @@ setApiError(message);
 
             <Link
               href="/forgot-password"
-              className="text-sm font-semibold text-[#00A667] hover:text-[#008A56]"
+              className="text-sm font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
             >
               Quên mật khẩu?
             </Link>
@@ -172,7 +172,7 @@ setApiError(message);
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-1 h-12 w-full rounded-xl bg-[#00A667] px-4 text-sm font-semibold text-white transition hover:bg-[#008A56] disabled:opacity-60"
+            className="mt-1 h-12 w-full rounded-xl bg-[#2B6BF3] px-4 text-sm font-semibold text-white transition hover:bg-[#1F5AE0] disabled:opacity-60"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
@@ -184,7 +184,7 @@ setApiError(message);
           Chưa có tài khoản?{" "}
           <Link
             href="/register"
-            className="font-semibold text-[#00A667] hover:text-[#008A56]"
+            className="font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
           >
             Đăng ký ngay
           </Link>

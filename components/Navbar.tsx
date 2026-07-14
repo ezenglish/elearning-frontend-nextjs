@@ -89,7 +89,7 @@ export default function Navbar() {
           />
 
           <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-[#00A667] sm:text-lg">
+            <span className="block text-base font-extrabold tracking-tight text-[#2B6BF3] sm:text-lg">
               EASY ENGLISH
             </span>
 
@@ -134,13 +134,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="hidden rounded-xl px-4 py-2 text-sm font-medium text-[#1F2937] transition hover:bg-[#F0FBF6] hover:text-[#00A667] sm:block"
+                className="hidden rounded-xl px-4 py-2 text-sm font-medium text-[#1F2937] transition hover:bg-[#F0FBF6] hover:text-[#2B6BF3] sm:block"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="rounded-xl bg-[#00A667] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56]"
+                className="rounded-xl bg-[#2B6BF3] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#2B6BF3]/20 transition hover:bg-[#1F5AE0]"
               >
                 Đăng ký
               </Link>

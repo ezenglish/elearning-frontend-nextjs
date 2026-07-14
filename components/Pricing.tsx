@@ -66,7 +66,7 @@ export default function Pricing() {
     <section id="pricing" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-[#00A667]">Học phí TOEIC</p>
+          <p className="text-sm font-semibold text-[#2B6BF3]">Học phí TOEIC</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Khóa học TOEIC & Học phí
           </h2>
@@ -81,16 +81,16 @@ export default function Pricing() {
               key={plan.name}
               className={`soft-card hover-lift relative flex h-full flex-col p-6 ${
                 plan.highlight
-                  ? "border-l-[5px] border-l-[#00A667] ring-2 ring-[#00A667]/25 md:scale-[1.03]"
+                  ? "border-l-[5px] border-l-[#2B6BF3] ring-2 ring-[#2B6BF3]/25 md:scale-[1.03]"
                   : "border-l-[5px] border-l-[#2B6BF3]"
               }`}
             >
               {plan.highlight ? (
-                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#00A667] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#00A667]/30">
+                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#2B6BF3] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#2B6BF3]/30">
                   {plan.badge}
                 </span>
               ) : null}
-              <p className="text-sm font-semibold text-[#00A667]">{plan.audience}</p>
+              <p className="text-sm font-semibold text-[#2B6BF3]">{plan.audience}</p>
               <h3 className="mt-2 text-2xl font-bold text-[#1F2937]">{plan.name}</h3>
               <p className="mt-3 text-sm text-[#6B7280]">{plan.note}</p>
               <p className="mt-3 text-sm font-medium text-[#6B7280]">
@@ -110,15 +110,15 @@ export default function Pricing() {
               <ul className="mt-5 space-y-2 text-sm text-[#1F2937]">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-center gap-2">
-                    <span className="text-[#00A667]">✓</span> {feature}
+                    <span className="text-[#2B6BF3]">✓</span> {feature}
                   </li>
                 ))}
               </ul>
               <button
                 className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   plan.highlight
-                    ? "bg-[#00A667] text-white shadow-sm shadow-[#00A667]/25 hover:bg-[#008A56]"
-                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#00A667]/40 hover:text-[#00A667]"
+                    ? "bg-[#2B6BF3] text-white shadow-sm shadow-[#2B6BF3]/25 hover:bg-[#1F5AE0]"
+                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]"
                 }`}
               >
                 {plan.cta}

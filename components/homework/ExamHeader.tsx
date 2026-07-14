@@ -72,7 +72,7 @@ export default function ExamHeader({
               {title}
             </h1>
             {attemptType === "official" ? (
-              <span className="rounded-full bg-[#00A667]/10 px-2 py-1 text-xs font-semibold text-[#00A667]">
+              <span className="rounded-full bg-[#2B6BF3]/10 px-2 py-1 text-xs font-semibold text-[#2B6BF3]">
                 Chính thức
               </span>
             ) : (
@@ -85,7 +85,7 @@ export default function ExamHeader({
           <div className="mt-1.5 flex items-center gap-2">
             <div className="h-2 w-full rounded-full bg-slate-100">
               <div
-                className="h-2 rounded-full bg-[#00A667] transition-all duration-500"
+                className="h-2 rounded-full bg-[#2B6BF3] transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -125,7 +125,7 @@ export default function ExamHeader({
           <button
             type="button"
             onClick={onSubmit}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#00A667] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2B6BF3] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#2B6BF3]/20 transition hover:bg-[#1F5AE0] disabled:opacity-60"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />

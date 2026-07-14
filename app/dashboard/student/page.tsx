@@ -91,7 +91,7 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {[
-              { title: "TOEIC Part 5: Ngữ pháp nền tảng", meta: "Bài 08 • 12 phút", progress: 68, accent: "border-l-[#00A667]" },
+              { title: "TOEIC Part 5: Ngữ pháp nền tảng", meta: "Bài 08 • 12 phút", progress: 68, accent: "border-l-[#2B6BF3]" },
               { title: "Từ vựng chủ đề Công việc", meta: "Bài 05 • 9 phút", progress: 45, accent: "border-l-[#2B6BF3]" },
             ].map((item) => (
               <div key={item.title} className={`rounded-2xl border border-[#E5E7EB] bg-white p-5 border-l-[5px] ${item.accent}`}>
@@ -100,12 +100,12 @@ export default function StudentDashboardPage() {
                 {/* Progress bar */}
                 <div className="mt-3 h-1.5 w-full rounded-full bg-[#F0F0F0]">
                   <div
-                    className="h-1.5 rounded-full bg-[#00A667] transition-all"
+                    className="h-1.5 rounded-full bg-[#2B6BF3] transition-all"
                     style={{ width: `${item.progress}%` }}
                   />
                 </div>
                 <p className="mt-1 text-right text-xs text-[#9CA3AF]">{item.progress}%</p>
-                <button className="mt-4 rounded-xl bg-[#00A667] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56]">
+                <button className="mt-4 rounded-xl bg-[#2B6BF3] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#2B6BF3]/20 transition hover:bg-[#1F5AE0]">
                   Vào học
                 </button>
               </div>
@@ -132,7 +132,7 @@ export default function StudentDashboardPage() {
           </ul>
           <Link
             href="/dashboard/student/schedule"
-            className="mt-4 block w-full rounded-xl bg-[#00A667] px-4 py-2 text-center text-sm font-semibold text-white shadow-sm shadow-[#00A667]/20 transition hover:bg-[#008A56]"
+            className="mt-4 block w-full rounded-xl bg-[#2B6BF3] px-4 py-2 text-center text-sm font-semibold text-white shadow-sm shadow-[#2B6BF3]/20 transition hover:bg-[#1F5AE0]"
           >
             Xem lịch học
           </Link>
@@ -148,10 +148,10 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-5 space-y-3">
             {[
-              { label: "Ngữ pháp", value: 72, color: "bg-[#00A667]" },
+              { label: "Ngữ pháp", value: 72, color: "bg-[#2B6BF3]" },
               { label: "Từ vựng", value: 58, color: "bg-[#2B6BF3]" },
               { label: "Kỹ năng nghe", value: 44, color: "bg-[#F59E0B]" },
-              { label: "Đọc hiểu", value: 85, color: "bg-[#00A667]" },
+              { label: "Đọc hiểu", value: 85, color: "bg-[#2B6BF3]" },
             ].map((p) => (
               <div key={p.label}>
                 <div className="flex justify-between text-xs font-medium text-[#6B7280]">
@@ -213,7 +213,7 @@ export default function StudentDashboardPage() {
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {[
-              { title: "TOEIC 0-550: Nền tảng", tag: "Phổ biến", tagColor: "bg-[#00A667]/10 text-[#00A667]" },
+              { title: "TOEIC 0-550: Nền tảng", tag: "Phổ biến", tagColor: "bg-[#2B6BF3]/10 text-[#2B6BF3]" },
               { title: "Luyện Part 7: Tăng tốc", tag: "Mới", tagColor: "bg-[#F59E0B]/10 text-[#F59E0B]" },
             ].map(({ title, tag, tagColor }) => (
               <div key={title} className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
@@ -223,7 +223,7 @@ export default function StudentDashboardPage() {
                     {tag}
                   </span>
                 </div>
-                <button className="mt-3 rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#1F2937] transition hover:border-[#00A667]/40 hover:text-[#00A667]">
+                <button className="mt-3 rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#1F2937] transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]">
                   Xem chi tiết
                 </button>
               </div>

@@ -1,7 +1,7 @@
 const featureAccents = [
   {
-    border: "border-l-[#00A667]",
-    icon: "bg-[#00A667]/10 text-[#00A667]",
+    border: "border-l-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
   },
   {
     border: "border-l-[#2B6BF3]",
@@ -12,8 +12,8 @@ const featureAccents = [
     icon: "bg-[#F59E0B]/10 text-[#F59E0B]",
   },
   {
-    border: "border-l-[#00A667]",
-    icon: "bg-[#00A667]/10 text-[#00A667]",
+    border: "border-l-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
   },
 ];
 
@@ -49,7 +49,7 @@ export default function Features() {
     <section id="features" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-[#00A667]">Vì sao chọn chúng tôi</p>
+          <p className="text-sm font-semibold text-[#2B6BF3]">Vì sao chọn chúng tôi</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Mọi thứ bạn cần để tiến bộ nhanh và bền vững
           </h2>

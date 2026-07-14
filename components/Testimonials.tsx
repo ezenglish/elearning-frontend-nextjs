@@ -24,7 +24,7 @@ export default function Testimonials() {
     <section id="danh-gia" className="section-spacing scroll-mt-24 bg-white">
       <div className="section-container">
         <div className="mb-10 text-center">
-          <p className="text-sm font-semibold text-[#00A667]">Cảm nhận học viên</p>
+          <p className="text-sm font-semibold text-[#2B6BF3]">Cảm nhận học viên</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Được yêu thích bởi học viên trên toàn thế giới
           </h2>

@@ -20,7 +20,7 @@ export default function AuthLayout({
 
       <section className="section-container flex min-h-screen items-center py-10">
         <div className="grid w-full items-stretch gap-6 lg:grid-cols-2">
-          <aside className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-[#00A667] via-[#008A56] to-[#1F2937] p-8 text-white shadow-2xl shadow-[#00A667]/20 lg:flex lg:flex-col lg:justify-between">
+          <aside className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-[#2B6BF3] via-[#1F5AE0] to-[#1F2937] p-8 text-white shadow-2xl shadow-[#2B6BF3]/20 lg:flex lg:flex-col lg:justify-between">
             <div>
               <p className="inline-flex rounded-full border border-blue-200/40 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
                 EasyEnglish Premium
@@ -39,7 +39,7 @@ export default function AuthLayout({
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 &ldquo;{quote}&rdquo;
               </p>
-              <div className="mt-4 inline-flex rounded-full bg-[#00A667]/20 px-3 py-1 text-xs font-semibold text-white">
+              <div className="mt-4 inline-flex rounded-full bg-[#2B6BF3]/20 px-3 py-1 text-xs font-semibold text-white">
                 Đánh giá trung bình 4.9/5
               </div>
             </div>

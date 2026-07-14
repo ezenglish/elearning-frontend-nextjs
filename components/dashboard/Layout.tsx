@@ -75,7 +75,7 @@ export default function DashboardLayout({
           <div className="mb-4 flex items-center justify-between lg:hidden">
             <button
               type="button"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#1F2937] shadow-sm transition hover:border-[#00A667]/40 hover:text-[#00A667]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#1F2937] shadow-sm transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]"
               onClick={() => setMobileOpen(true)}
             >
               <svg

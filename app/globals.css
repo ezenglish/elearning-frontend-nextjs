@@ -2,9 +2,9 @@
 
 :root {
   /* === EdTech Design System — Color Tokens === */
-  --color-primary: #00A667;
-  --color-primary-hover: #008A56;
-  --color-primary-light: #E6F7F1;
+  --color-primary: #2B6BF3;
+  --color-primary-hover: #1F5AE0;
+  --color-primary-light: #EBF1FE;
   --color-blue: #2B6BF3;
   --color-blue-light: #EBF1FE;
   --color-orange: #F59E0B;
@@ -66,7 +66,7 @@ body {
   }
 
   .edtech-card-green {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)] border-l-[5px] border-l-[#00A667];
+    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)] border-l-[5px] border-l-[#2B6BF3];
   }
 
   .edtech-card-blue {
@@ -93,11 +93,11 @@ body {
 
   /* ── Button primitives ── */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#00A667] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#008A56] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#2B6BF3] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1F5AE0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F2937] transition-colors duration-150 hover:border-[#00A667]/50 hover:text-[#00A667];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F2937] transition-colors duration-150 hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3];
   }
 
   .btn-ghost {
@@ -124,11 +124,11 @@ body {
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(0, 166, 103, 0.35);
+    box-shadow: 0 0 0 0 rgba(43, 107, 243, 0.35);
   }
   50% {
     transform: scale(1.04);
-    box-shadow: 0 0 0 8px rgba(0, 166, 103, 0);
+    box-shadow: 0 0 0 8px rgba(43, 107, 243, 0);
   }
 }
 

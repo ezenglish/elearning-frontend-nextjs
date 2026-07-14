@@ -8,8 +8,8 @@ const courses = [
     rating: "4.9",
     image:
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop",
-    accent: "border-l-[#00A667]",
-    badge: "bg-[#00A667]/10 text-[#00A667]",
+    accent: "border-l-[#2B6BF3]",
+    badge: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
   },
   {
     title: "Lộ Trình IELTS 7.0+",
@@ -39,12 +39,12 @@ export default function Courses() {
       <div className="section-container">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#00A667]">Khóa học phổ biến</p>
+            <p className="text-sm font-semibold text-[#2B6BF3]">Khóa học phổ biến</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
               Lộ trình thực tiễn để tạo tiến bộ rõ ràng
             </h2>
           </div>
-          <button className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#1F2937] transition hover:border-[#00A667]/50 hover:text-[#00A667]">
+          <button className="rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm font-semibold text-[#1F2937] transition hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3]">
             Xem tất cả khóa học
           </button>
         </div>
@@ -70,7 +70,7 @@ export default function Courses() {
                 <p className="mt-4 text-sm text-[#6B7280]">
                   {course.lessons} • ⭐ {course.rating} đánh giá
                 </p>
-                <button className="mt-5 rounded-xl bg-[#00A667] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#008A56]">
+                <button className="mt-5 rounded-xl bg-[#2B6BF3] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1F5AE0]">
                   Khám phá khóa học
                 </button>
               </div>

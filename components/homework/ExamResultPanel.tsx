@@ -78,7 +78,7 @@ function HistoryRow({ record, isLatest }: { record: AttemptRecord; isLatest?: bo
     <div
       className={`flex items-center gap-4 rounded-xl border px-4 py-3 transition ${
         isLatest
-          ? "border-[#00A667]/30 bg-[#00A667]/5"
+          ? "border-[#2B6BF3]/30 bg-[#2B6BF3]/5"
           : "border-slate-200 bg-white"
       }`}
     >
@@ -143,7 +143,7 @@ export default function ExamResultPanel({
     <div className="mx-auto max-w-2xl space-y-6 py-8 px-4">
       {/* Header */}
       <div className="text-center">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#00A667] to-[#2B6BF3] text-3xl shadow-lg shadow-[#00A667]/20">
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#2B6BF3] to-[#2B6BF3] text-3xl shadow-lg shadow-[#2B6BF3]/20">
           🎓
         </div>
         <h1 className="text-2xl font-extrabold text-slate-900">
@@ -190,8 +190,8 @@ export default function ExamResultPanel({
 
       {/* Official score (when coming from history, no current result) */}
       {!currentResult && displayRecord && (
-        <div className="rounded-2xl border border-[#00A667]/20 bg-gradient-to-br from-[#00A667]/5 to-white p-6 shadow-sm">
-          <p className="mb-4 text-center text-sm font-semibold text-[#00A667]">
+        <div className="rounded-2xl border border-[#2B6BF3]/20 bg-gradient-to-br from-[#2B6BF3]/5 to-white p-6 shadow-sm">
+          <p className="mb-4 text-center text-sm font-semibold text-[#2B6BF3]">
             🏆 Điểm chính thức
           </p>
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
@@ -256,7 +256,7 @@ export default function ExamResultPanel({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2B6BF3] to-[#00A667] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-[#00A667]/20 transition hover:from-[#1F5AE0] hover:to-[#008A56] disabled:opacity-60 active:scale-95"
+          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2B6BF3] to-[#2B6BF3] px-5 py-3 text-sm font-semibold text-white shadow-md shadow-[#2B6BF3]/20 transition hover:from-[#1F5AE0] hover:to-[#1F5AE0] disabled:opacity-60 active:scale-95"
         >
           {isRetrying ? (
             <>

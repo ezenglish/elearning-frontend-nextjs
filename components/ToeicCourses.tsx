@@ -69,7 +69,7 @@ export default function ToeicCourses() {
     <section id="khoa-hoc" className="section-spacing scroll-mt-24 bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-semibold text-[#00A667]">Chương trình TOEIC</p>
+          <p className="text-sm font-semibold text-[#2B6BF3]">Chương trình TOEIC</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Khóa học TOEIC nổi bật
           </h2>
@@ -85,22 +85,22 @@ export default function ToeicCourses() {
               key={card.title}
               className={`soft-card hover-lift flex h-full flex-col p-6 ${
                 card.highlight
-                  ? "relative border-l-[5px] border-l-[#00A667] ring-2 ring-[#00A667]/30 md:scale-[1.02]"
+                  ? "relative border-l-[5px] border-l-[#2B6BF3] ring-2 ring-[#2B6BF3]/30 md:scale-[1.02]"
                   : "border-l-[5px] border-l-[#2B6BF3]"
               }`}
             >
               {card.badge ? (
-                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#00A667] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#00A667]/30">
+                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#2B6BF3] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#2B6BF3]/30">
                   {card.badge}
                 </span>
               ) : null}
 
-              <p className="text-sm font-semibold text-[#00A667]">TOEIC 0 - 550+</p>
+              <p className="text-sm font-semibold text-[#2B6BF3]">TOEIC 0 - 550+</p>
               <h3 className="mt-2 text-xl font-bold text-[#1F2937]">{card.title}</h3>
               <p className="mt-2 text-sm text-[#6B7280]">{card.audience}</p>
 
-              <div className="mt-4 rounded-xl border border-[#00A667]/20 bg-[#00A667]/5 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#00A667]">
+              <div className="mt-4 rounded-xl border border-[#2B6BF3]/20 bg-[#2B6BF3]/5 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#2B6BF3]">
                   Lộ trình nổi bật
                 </p>
                 <ul className="mt-2 space-y-1.5 text-sm text-[#1F2937]">
@@ -113,7 +113,7 @@ export default function ToeicCourses() {
               <ul className="mt-5 space-y-2 text-sm text-[#1F2937]">
                 {card.features.map((feature) => (
                   <li key={feature} className="flex items-center gap-2">
-                    <span className="text-[#00A667]">✓</span> {feature}
+                    <span className="text-[#2B6BF3]">✓</span> {feature}
                   </li>
                 ))}
               </ul>
@@ -121,8 +121,8 @@ export default function ToeicCourses() {
               <button
                 className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   card.highlight
-                    ? "bg-[#00A667] text-white shadow-sm shadow-[#00A667]/25 hover:bg-[#008A56]"
-                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#00A667]/40 hover:text-[#00A667]"
+                    ? "bg-[#2B6BF3] text-white shadow-sm shadow-[#2B6BF3]/25 hover:bg-[#1F5AE0]"
+                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]"
                 }`}
               >
                 {card.cta}

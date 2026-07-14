@@ -6,7 +6,7 @@ export default function Hero() {
     <section className="section-spacing overflow-hidden bg-gradient-to-b from-[#F0FBF6] via-[#F8F9FA] to-[#F8F9FA]">
       <div className="section-container grid items-center gap-10 lg:grid-cols-2">
         <div>
-          <span className="inline-flex rounded-full border border-[#00A667]/30 bg-[#00A667]/8 px-3 py-1 text-xs font-semibold text-[#00A667]">
+          <span className="inline-flex rounded-full border border-[#2B6BF3]/30 bg-[#2B6BF3]/8 px-3 py-1 text-xs font-semibold text-[#2B6BF3]">
             Được tin tưởng bởi 50.000+ học viên toàn cầu
           </span>
           <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
@@ -21,11 +21,11 @@ export default function Hero() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/register"
-              className="rounded-xl bg-[#00A667] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#00A667]/25 transition hover:bg-[#008A56]"
+              className="rounded-xl bg-[#2B6BF3] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#2B6BF3]/25 transition hover:bg-[#1F5AE0]"
             >
               Bắt đầu ngay hôm nay
             </Link>
-            <button className="rounded-xl border border-[#E5E7EB] bg-white px-6 py-3 text-sm font-semibold text-[#1F2937] transition hover:border-[#00A667]/40 hover:text-[#00A667]">
+            <button className="rounded-xl border border-[#E5E7EB] bg-white px-6 py-3 text-sm font-semibold text-[#1F2937] transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]">
               Xem demo
             </button>
           </div>
@@ -49,7 +49,7 @@ export default function Hero() {
             />
           </div>
 
-          <div className="soft-card absolute -bottom-6 left-4 flex items-center gap-3 border-l-4 border-l-[#00A667] p-4 sm:left-8">
+          <div className="soft-card absolute -bottom-6 left-4 flex items-center gap-3 border-l-4 border-l-[#2B6BF3] p-4 sm:left-8">
             <div className="h-10 w-10 rounded-xl bg-blue-100 text-center text-xl leading-10">
               🎯
             </div>

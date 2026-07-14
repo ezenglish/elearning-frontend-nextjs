@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="section-container grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-[#00A667] px-2 py-1 text-sm font-bold text-white">
+            <span className="rounded-xl bg-[#2B6BF3] px-2 py-1 text-sm font-bold text-white">
               EZE
             </span>
             <p className="text-lg font-semibold text-white">EasyEnglish</p>
