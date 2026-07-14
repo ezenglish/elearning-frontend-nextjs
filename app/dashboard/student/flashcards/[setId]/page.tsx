@@ -64,6 +64,20 @@ export default function StudySetDetailPage({ params }: PageProps) {
 
   const meta = useMemo(() => getMeta(studySet), [studySet]);
 
+  const playPronunciation = (term: Flashcard) => {
+    if (term.audio_url) {
+      new Audio(term.audio_url).play();
+      return;
+    }
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const utterance = new SpeechSynthesisUtterance(term.term);
+      utterance.lang = "en-US";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
   return (
     <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Study Set Detail" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
       {isLoading ? (
@@ -139,12 +153,40 @@ export default function StudySetDetailPage({ params }: PageProps) {
           </section>
 
           <section className="soft-card p-6">
-            <h2 className="text-lg font-bold text-slate-900">Danh sách Terms</h2>
+            <h2 className="text-lg font-bold text-slate-900">Danh sách Vocab</h2>
             <div className="mt-4 divide-y divide-slate-100">
-              {terms.slice(0, 8).map((term) => (
-                <div key={term.term_id} className="grid gap-3 py-4 md:grid-cols-[220px_1fr]">
-                  <p className="font-semibold text-slate-900">{term.term}</p>
-                  <p className="text-sm text-slate-500">{term.definition}</p>
+              {terms.map((term, index) => (
+                <div key={term.term_id} className="grid gap-4 py-4 md:grid-cols-[56px_240px_1fr]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-600">
+                    {index + 1}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-slate-900">{term.term}</p>
+                      <button
+                        type="button"
+                        onClick={() => playPronunciation(term)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm transition hover:bg-blue-50"
+                        aria-label={`Nghe phát âm ${term.term}`}
+                        title="Nghe phát âm"
+                      >
+                        🔊
+                      </button>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-2 text-xs">
+                      {term.pronunciation && (
+                        <span className="rounded-full bg-slate-100 px-2 py-1 font-medium text-slate-600">
+                          /{term.pronunciation.replace(/^\/|\/$/g, "")}/
+                        </span>
+                      )}
+                      {term.part_of_speech && (
+                        <span className="rounded-full bg-indigo-50 px-2 py-1 font-semibold text-indigo-600">
+                          {term.part_of_speech}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm leading-6 text-slate-500">{term.definition}</p>
                 </div>
               ))}
               {!terms.length && <p className="py-6 text-sm text-slate-500">Study Set này chưa có flashcard.</p>}

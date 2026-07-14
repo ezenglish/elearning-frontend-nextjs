@@ -60,6 +60,10 @@ function getExample(question: LearnQuestion | Flashcard | undefined, cards: Flas
   return getQuestionCard(question, cards)?.example;
 }
 
+function getExampleTranslation(question: LearnQuestion | Flashcard | undefined, cards: Flashcard[]) {
+  return getQuestionCard(question, cards)?.example_translation;
+}
+
 function getOptions(question: LearnQuestion | Flashcard | undefined, cards: Flashcard[]) {
   const explicitOptions = "options" in (question ?? {}) ? (question as LearnQuestion).options : undefined;
   const choices = "choices" in (question ?? {}) ? (question as LearnQuestion).choices : undefined;
@@ -143,6 +147,7 @@ export default function LearnModePage({ params }: PageProps) {
   const pronunciation = getPronunciation(question, cards);
   const audioUrl = getAudioUrl(question, cards);
   const example = getExample(question, cards);
+  const exampleTranslation = getExampleTranslation(question, cards);
   const correctAnswer = getCorrectAnswer(question);
 
   const submitAnswer = useCallback(
@@ -225,13 +230,15 @@ export default function LearnModePage({ params }: PageProps) {
 
   const playPronunciation = () => {
     if (audioUrl) {
-      new Audio(audioUrl).play().catch(() => undefined);
+      new Audio(audioUrl).play().catch((error) => console.error("Failed to play pronunciation audio", error));
       return;
     }
 
-    if ("speechSynthesis" in window && prompt) {
-      const utterance = new SpeechSynthesisUtterance(prompt);
+    const textToSpeak = vocabularyTerm || prompt;
+    if (typeof window !== "undefined" && "speechSynthesis" in window && textToSpeak) {
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.lang = "en-US";
+      window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
   };
@@ -333,8 +340,8 @@ export default function LearnModePage({ params }: PageProps) {
             <div className="text-center">
               <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-500">Choose the correct meaning</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                <h2 className="text-4xl font-black text-slate-900 sm:text-5xl">{vocabularyTerm}</h2>
-                {partOfSpeech && <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">{partOfSpeech}</span>}
+                <h2 className="text-3xl font-black text-slate-900 sm:text-4xl">{vocabularyTerm}</h2>
+                {partOfSpeech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{partOfSpeech}</span>}
                 <button
                   type="button"
                   onClick={playPronunciation}
@@ -344,7 +351,7 @@ export default function LearnModePage({ params }: PageProps) {
                   🔊
                 </button>
               </div>
-              {pronunciation && <p className="mt-2 text-lg font-semibold text-slate-500">/{pronunciation.replace(/^\/|\/$/g, "")}/</p>}
+              {pronunciation && <p className="mt-2 text-base font-semibold text-slate-500">/{pronunciation.replace(/^\/|\/$/g, "")}/</p>}
             </div>
 
             <div className="mt-7 grid gap-3">
@@ -380,7 +387,7 @@ export default function LearnModePage({ params }: PageProps) {
                     >
                       {shouldShowCorrect ? "✓" : shouldShowIncorrect ? "×" : optionLabels[index]}
                     </span>
-                    <span className="font-semibold text-slate-800">{option}</span>
+                    <span className="text-sm font-semibold text-slate-800">{option}</span>
                   </button>
                 );
               })}
@@ -400,17 +407,18 @@ export default function LearnModePage({ params }: PageProps) {
 
           {result && (
             <section className={`rounded-3xl p-6 ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-rose-50 ring-1 ring-rose-200"}`}>
-              <p className={`text-2xl font-black ${isCorrect ? "text-emerald-700" : "text-rose-700"}`}>{isCorrect ? "✓ Correct!" : "× Incorrect"}</p>
+              <p className={`text-xl font-black ${isCorrect ? "text-emerald-700" : "text-rose-700"}`}>{isCorrect ? "✓ Correct!" : "× Incorrect"}</p>
               <div className="mt-4 rounded-2xl bg-white/80 p-4">
                 <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Explanation</p>
-                <p className="mt-2 text-xl font-black text-slate-900">
-                  {prompt} {partOfSpeech && <span className="text-base text-slate-500">({partOfSpeech})</span>}
+                <p className="mt-2 text-lg font-black text-slate-900">
+                  {prompt} {partOfSpeech && <span className="text-sm text-slate-500">({partOfSpeech})</span>}
                 </p>
-                <p className="mt-1 text-lg font-bold text-slate-700">{correctAnswer}</p>
+                <p className="mt-1 text-base font-bold text-slate-700">{correctAnswer}</p>
                 {example && (
                   <div className="mt-4 rounded-2xl bg-slate-50 p-4">
                     <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Example</p>
                     <p className="mt-2 text-sm font-medium text-slate-700">{example}</p>
+                    {exampleTranslation && <p className="mt-1 text-xs font-medium text-slate-500">&ldquo;{exampleTranslation}&rdquo;</p>}
                   </div>
                 )}
               </div>

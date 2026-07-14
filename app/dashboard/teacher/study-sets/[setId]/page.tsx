@@ -6,6 +6,7 @@ import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import SortableFlashcardItem from "@/components/teacher/flashcard/SortableFlashcardItem";
 import FlashcardFormModal from "@/components/teacher/flashcard/FlashcardFormModal";
+import ImportExcelModal from "@/components/teacher/flashcard/ImportExcelModal";
 import { Flashcard, StudySet } from "@/types/flashcard";
 import { 
   DndContext, 
@@ -33,6 +34,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
   const [isLoading, setIsLoading] = useState(true);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<Flashcard | null>(null);
 
   const sensors = useSensors(
@@ -177,6 +179,13 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
                 Study Preview
               </button>
               <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import Excel
+              </button>
+              <button
                 onClick={openCreateModal}
                 className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
               >
@@ -194,13 +203,22 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
             </div>
             <h3 className="text-lg font-medium text-slate-900 mb-1">No flashcards yet</h3>
             <p className="text-slate-500 mb-6">Start building this study set by adding some terms.</p>
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Add First Card
-            </button>
+            <div className="flex flex-col sm:flex-row justify-center gap-3">
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import Excel
+              </button>
+              <button
+                onClick={openCreateModal}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add First Card
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
@@ -249,6 +267,13 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveFlashcard}
         initialData={editingCard}
+      />
+
+      <ImportExcelModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        studySetId={setId}
+        onImported={fetchData}
       />
     </DashboardLayout>
   );
