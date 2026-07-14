@@ -3,10 +3,10 @@ import Link from "next/link";
 
 export default function Hero() {
   return (
-    <section className="section-spacing overflow-hidden bg-gradient-to-b from-blue-50 via-slate-50 to-slate-50">
+    <section className="section-spacing overflow-hidden bg-gradient-to-b from-[#F0FBF6] via-[#F8F9FA] to-[#F8F9FA]">
       <div className="section-container grid items-center gap-10 lg:grid-cols-2">
         <div>
-          <span className="inline-flex rounded-full border border-blue-200 bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+          <span className="inline-flex rounded-full border border-[#2B6BF3]/30 bg-[#2B6BF3]/8 px-3 py-1 text-xs font-semibold text-[#2B6BF3]">
             Được tin tưởng bởi 50.000+ học viên toàn cầu
           </span>
           <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
@@ -21,11 +21,11 @@ export default function Hero() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/register"
-              className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/30 transition hover:bg-blue-700"
+              className="rounded-xl bg-[#2B6BF3] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#2B6BF3]/25 transition hover:bg-[#1F5AE0]"
             >
               Bắt đầu ngay hôm nay
             </Link>
-            <button className="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">
+            <button className="rounded-xl border border-[#E5E7EB] bg-white px-6 py-3 text-sm font-semibold text-[#1F2937] transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]">
               Xem demo
             </button>
           </div>
@@ -49,7 +49,7 @@ export default function Hero() {
             />
           </div>
 
-          <div className="soft-card absolute -bottom-6 left-4 flex items-center gap-3 p-4 sm:left-8">
+          <div className="soft-card absolute -bottom-6 left-4 flex items-center gap-3 border-l-4 border-l-[#2B6BF3] p-4 sm:left-8">
             <div className="h-10 w-10 rounded-xl bg-blue-100 text-center text-xl leading-10">
               🎯
             </div>

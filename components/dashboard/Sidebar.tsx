@@ -64,7 +64,7 @@ export default function Sidebar({ roleLabel, items, onNavigate }: SidebarProps) 
         <div className="flex items-center gap-3">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-sm font-bold text-white shadow-md shadow-blue-200">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2B6BF3] to-[#2B6BF3] text-sm font-bold text-white shadow-md shadow-[#2B6BF3]/20">
               {initials}
             </div>
             {/* Online indicator */}
@@ -80,9 +80,9 @@ export default function Sidebar({ roleLabel, items, onNavigate }: SidebarProps) 
         </div>
 
         {/* Role badge */}
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-          <span className="text-xs font-semibold text-blue-700">{roleLabel}</span>
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#2B6BF3]/10 px-3 py-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2B6BF3]" />
+          <span className="text-xs font-semibold text-[#2B6BF3]">{roleLabel}</span>
         </div>
       </div>
 
@@ -104,12 +104,12 @@ export default function Sidebar({ roleLabel, items, onNavigate }: SidebarProps) 
                 href={item.href}
                 onClick={onNavigate}
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${isActive
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  ? "bg-[#2B6BF3] text-white shadow-sm shadow-[#2B6BF3]/25"
+                  : "text-[#6B7280] hover:bg-[#F0FBF6] hover:text-[#1F2937]"
                   }`}
               >
                 <span
-                  className={`flex-shrink-0 transition-transform duration-150 group-hover:scale-110 ${isActive ? "text-white" : "text-slate-400 group-hover:text-slate-600"
+                  className={`flex-shrink-0 transition-transform duration-150 group-hover:scale-110 ${isActive ? "text-white" : "text-[#9CA3AF] group-hover:text-[#1F2937]"
                     }`}
                 >
                   {item.icon ?? null}

@@ -1,3 +1,22 @@
+const featureAccents = [
+  {
+    border: "border-l-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
+  },
+  {
+    border: "border-l-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
+  },
+  {
+    border: "border-l-[#F59E0B]",
+    icon: "bg-[#F59E0B]/10 text-[#F59E0B]",
+  },
+  {
+    border: "border-l-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
+  },
+];
+
 const features = [
   {
     title: "Phòng luyện nói trực tiếp",
@@ -30,30 +49,36 @@ export default function Features() {
     <section id="features" className="section-spacing bg-white">
       <div className="section-container">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Vì sao chọn chúng tôi</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <p className="text-sm font-semibold text-[#2B6BF3]">Vì sao chọn chúng tôi</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
             Mọi thứ bạn cần để tiến bộ nhanh và bền vững
           </h2>
-          <p className="mt-4 text-slate-600">
+          <p className="mt-4 text-[#6B7280]">
             Thiết kế cho người học hiện đại muốn kết quả thực tế, sự tự tin khi giao
             tiếp và trải nghiệm học tập cao cấp.
           </p>
         </div>
 
         <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {features.map((item) => (
-            <article key={item.title} className="soft-card p-6">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-xl">
-                {item.icon}
-              </span>
-              <h3 className="mt-4 text-lg font-semibold text-slate-900">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                {item.description}
-              </p>
-            </article>
-          ))}
+          {features.map((item, i) => {
+            const accent = featureAccents[i % featureAccents.length];
+            return (
+              <article
+                key={item.title}
+                className={`edtech-card border-l-[5px] ${accent.border} p-6`}
+              >
+                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl text-xl ${accent.icon}`}>
+                  {item.icon}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-[#1F2937]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
+                  {item.description}
+                </p>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -30,7 +30,7 @@ export default function AuthInput({
         <input
           id={id}
           type={actualType}
-          className={`h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-blue-300 ${
+          className={`h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#2B6BF3]/40 ${
             error ? "border-red-300 focus:border-red-400" : "border-slate-300"
           } ${isPassword ? "pr-12" : ""} ${className ?? ""}`}
           aria-invalid={Boolean(error)}

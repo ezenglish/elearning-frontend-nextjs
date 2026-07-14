@@ -11,9 +11,9 @@ type StatCardProps = {
 
 const accentMap = {
   blue: {
-    border: "border-t-blue-500",
-    icon: "bg-blue-50 text-blue-600",
-    trend: "text-blue-600",
+    border: "border-t-[#2B6BF3]",
+    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
+    trend: "text-[#2B6BF3]",
   },
   emerald: {
     border: "border-t-emerald-500",
