@@ -68,7 +68,7 @@ export default function FlashcardStudyPage({ params }: PageProps) {
     if ("speechSynthesis" in window && card.term) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(card.term);
-      utterance.lang = "en-US";
+      utterance.lang = "en-GB";
       utterance.rate = 0.9;
       window.speechSynthesis.speak(utterance);
     }

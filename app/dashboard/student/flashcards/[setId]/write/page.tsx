@@ -109,7 +109,7 @@ export default function WriteModePage({ params }: PageProps) {
 
     if (term && typeof window !== "undefined" && "speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(term);
-      utterance.lang = "en-US";
+      utterance.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }

@@ -237,7 +237,7 @@ export default function LearnModePage({ params }: PageProps) {
     const textToSpeak = vocabularyTerm || prompt;
     if (typeof window !== "undefined" && "speechSynthesis" in window && textToSpeak) {
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = "en-US";
+      utterance.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }

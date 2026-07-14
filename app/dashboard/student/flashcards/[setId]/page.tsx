@@ -72,7 +72,8 @@ export default function StudySetDetailPage({ params }: PageProps) {
 
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       const utterance = new SpeechSynthesisUtterance(term.term);
-      utterance.lang = "en-US";
+      // Set to British English (Cambridge-like)
+      utterance.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
