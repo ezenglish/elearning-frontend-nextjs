@@ -25,7 +25,7 @@ function normalizeSession(raw: Record<string, unknown>, index: number): CourseSe
   );
 
   return {
-    id: String(raw.id ?? raw.session_id ?? ""),
+    id: String(raw.id ?? raw.session_id ?? raw.lesson_plan_id ?? ""),
     course_id: String(raw.course_id ?? raw.courseId ?? ""),
     session_number: sessionNumber,
 

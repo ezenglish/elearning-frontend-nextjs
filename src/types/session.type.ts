@@ -4,10 +4,7 @@ export interface CreateCourseSessionRequest {
   courseId: string;
   title: string;
   description: string;
-  sessionDate: string;
-  startTime: string;
-  endTime: string;
-  meetingUrl: string;
+  order_index: number;
 }
 
 export interface UpdateCourseSessionRequest {

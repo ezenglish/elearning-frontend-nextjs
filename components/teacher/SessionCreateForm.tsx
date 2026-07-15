@@ -34,10 +34,7 @@ const emptyForm = (courseId: string): CreateCourseSessionRequest => ({
   courseId,
   title: "",
   description: "",
-  sessionDate: "",
-  startTime: "",
-  endTime: "",
-  meetingUrl: "",
+  order_index: 0,
 });
 
 export default function SessionCreateForm({
@@ -73,12 +70,7 @@ export default function SessionCreateForm({
     const next: Record<string, string> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề buổi học.";
     if (!form.description.trim()) next.description = "Vui lòng nhập mô tả.";
-    if (!form.sessionDate.trim()) next.sessionDate = "Vui lòng chọn ngày học.";
-    if (!form.startTime.trim()) next.startTime = "Vui lòng nhập giờ bắt đầu.";
-    if (!form.endTime.trim()) next.endTime = "Vui lòng nhập giờ kết thúc.";
-    else if (form.startTime && form.endTime && form.endTime <= form.startTime) {
-      next.endTime = "Giờ kết thúc phải sau giờ bắt đầu.";
-    }
+    if (form.order_index < 0) next.order_index = "Thứ tự không hợp lệ.";
     return next;
   }, [form]);
 
@@ -94,9 +86,7 @@ export default function SessionCreateForm({
     setTouched({
       title: true,
       description: true,
-      sessionDate: true,
-      startTime: true,
-      endTime: true,
+      order_index: true,
     });
 
     if (Object.keys(errors).length > 0) return;
@@ -174,67 +164,20 @@ export default function SessionCreateForm({
             </div>
 
             <div>
-              <label htmlFor="session-date" className="block text-sm font-medium text-slate-700">
-                Ngày học
+              <label htmlFor="order-index" className="block text-sm font-medium text-slate-700">
+                Thứ tự
               </label>
               <input
-                id="session-date"
-                type="date"
+                id="order-index"
+                type="number"
+                min={0}
                 className={inputClass}
-                value={form.sessionDate}
-                onChange={(e) => updateField("sessionDate", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, sessionDate: true }))}
+                value={form.order_index}
+                onChange={(e) => updateField("order_index", Number(e.target.value) || 0)}
+                onBlur={() => setTouched((prev) => ({ ...prev, order_index: true }))}
               />
-              {touched.sessionDate && errors.sessionDate ? (
-                <p className="mt-1 text-xs text-red-600">{errors.sessionDate}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label htmlFor="meeting-url" className="block text-sm font-medium text-slate-700">
-                Link họp
-              </label>
-              <input
-                id="meeting-url"
-                type="url"
-                className={inputClass}
-                value={form.meetingUrl}
-                onChange={(e) => updateField("meetingUrl", e.target.value)}
-                placeholder="https://meet.google.com/abc"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="start-time" className="block text-sm font-medium text-slate-700">
-                Giờ bắt đầu
-              </label>
-              <input
-                id="start-time"
-                type="time"
-                className={inputClass}
-                value={form.startTime}
-                onChange={(e) => updateField("startTime", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, startTime: true }))}
-              />
-              {touched.startTime && errors.startTime ? (
-                <p className="mt-1 text-xs text-red-600">{errors.startTime}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label htmlFor="end-time" className="block text-sm font-medium text-slate-700">
-                Giờ kết thúc
-              </label>
-              <input
-                id="end-time"
-                type="time"
-                className={inputClass}
-                value={form.endTime}
-                onChange={(e) => updateField("endTime", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, endTime: true }))}
-              />
-              {touched.endTime && errors.endTime ? (
-                <p className="mt-1 text-xs text-red-600">{errors.endTime}</p>
+              {touched.order_index && errors.order_index ? (
+                <p className="mt-1 text-xs text-red-600">{errors.order_index}</p>
               ) : null}
             </div>
           </div>
