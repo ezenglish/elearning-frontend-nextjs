@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { classService } from "@/services/class";
+import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import axios from "axios";
 
 interface CreateClassModalProps {
   isOpen: boolean;
@@ -10,13 +12,45 @@ interface CreateClassModalProps {
 }
 
 export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModalProps) {
+  const { user } = useAuthSnapshot();
   const [name, setName] = useState("");
   const [courseId, setCourseId] = useState("");
-  const [description, setDescription] = useState("");
+  const [classType, setClassType] = useState("GROUP");
+  const [maxStudents, setMaxStudents] = useState<number>(20);
+  
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  
+  const [courses, setCourses] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchCourses();
+    }
+  }, [isOpen]);
+
+  const fetchCourses = async () => {
+    try {
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
+      const token = localStorage.getItem("access_token");
+      const res = await axios.get(`${API_BASE_URL}/teachers/me/courses`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setCourses(res.data);
+      if (res.data.length > 0) {
+        setCourseId(res.data[0].course_id);
+      }
+    } catch (err) {
+      console.error("Failed to fetch courses", err);
+    }
+  };
 
   if (!isOpen) return null;
+
+  const generateClassCode = () => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,10 +58,12 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
       setError("Vui lòng nhập tên lớp");
       return;
     }
-    // In a real app, you would select courseId from a list of courses
-    // For now, we'll just require it as text input or use a default if you don't have courses yet.
-    if (!courseId.trim()) {
-      setError("Vui lòng nhập ID khóa học (Tạm thời)");
+    if (!courseId) {
+      setError("Vui lòng chọn khóa học");
+      return;
+    }
+    if (!maxStudents || maxStudents <= 0) {
+      setError("Số học viên tối đa phải lớn hơn 0");
       return;
     }
     
@@ -35,14 +71,17 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
     setError("");
     
     try {
+      const generatedCode = generateClassCode();
       await classService.createClass({ 
-        name: name.trim(),
-        courseId: courseId.trim(),
-        description: description.trim()
+        className: name.trim(),
+        courseId: courseId,
+        classCode: generatedCode,
+        classType: classType,
+        maxStudents: maxStudents
       });
       setName("");
-      setCourseId("");
-      setDescription("");
+      setClassType("GROUP");
+      setMaxStudents(20);
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -87,32 +126,53 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
 
             <div>
               <label htmlFor="courseId" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Course ID <span className="text-red-500">*</span>
+                Khóa học <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
+              <select
                 id="courseId"
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
-                placeholder="ID khóa học"
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                disabled={loading}
-              />
+                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white"
+                disabled={loading || courses.length === 0}
+              >
+                {courses.length === 0 && <option value="">Đang tải danh sách khóa học...</option>}
+                {courses.map(c => (
+                  <option key={c.course_id} value={c.course_id}>{c.title}</option>
+                ))}
+              </select>
             </div>
 
-            <div>
-              <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Mô tả (Tùy chọn)
-              </label>
-              <textarea
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Mô tả ngắn gọn về lớp học"
-                rows={3}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 resize-none"
-                disabled={loading}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="classType" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Loại lớp học <span className="text-red-500">*</span>
+                </label>
+                <select
+                  id="classType"
+                  value={classType}
+                  onChange={(e) => setClassType(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white"
+                  disabled={loading}
+                >
+                  <option value="ONE_ON_ONE">1-1 (One on One)</option>
+                  <option value="GROUP">Nhóm (Group)</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="maxStudents" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Số lượng HV tối đa <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  id="maxStudents"
+                  value={maxStudents}
+                  onChange={(e) => setMaxStudents(parseInt(e.target.value) || 0)}
+                  min="1"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  disabled={loading}
+                />
+              </div>
             </div>
             
             {error && <p className="text-sm text-red-500">{error}</p>}

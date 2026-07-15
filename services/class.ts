@@ -15,7 +15,13 @@ const getHeaders = () => {
 export const classService = {
   // --- Classes ---
 
-  createClass: async (data: { name: string; courseId: string; description?: string }) => {
+  createClass: async (data: { 
+    className: string; 
+    courseId: string; 
+    classCode: string;
+    classType: string;
+    maxStudents: number;
+  }) => {
     const response = await axios.post<ClassItem>(`${API_BASE_URL}/classes`, data, { headers: getHeaders() });
     return response.data;
   },

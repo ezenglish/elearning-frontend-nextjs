@@ -99,7 +99,7 @@ export default function DashboardLayout({
         ) : null}
 
         <div
-          className={`overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] ${isFocusLayout ? "" : ""}`}
+          className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] ${isFocusLayout ? "" : ""}`}
         >
           <div className={isFocusLayout ? "" : "grid lg:grid-cols-[288px_1fr]"}>
             {/* Sidebar — default layout only */}
