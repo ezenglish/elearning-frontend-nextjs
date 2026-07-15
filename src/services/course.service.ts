@@ -72,4 +72,15 @@ export const courseService = {
     const res = await api.get("/students/me/courses");
     return normalizeCourseList(res.data);
   },
+
+  /** Lấy danh sách categories */
+  getCategories: async (): Promise<Array<{
+    category_id: string;
+    category_name: string;
+    slug: string;
+    description?: string;
+  }>> => {
+    const res = await api.get("/courses/categories");
+    return res.data;
+  },
 };

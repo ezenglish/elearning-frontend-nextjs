@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { courseService } from "@/src/services/course.service";
 import type { CourseLevel, CreateCourseRequest } from "@/src/types/course.type";
+
+interface Category {
+  category_id: string;
+  category_name: string;
+  slug: string;
+  description?: string;
+}
 
 const LEVEL_OPTIONS: { value: CourseLevel; label: string }[] = [
   { value: "beginner", label: "Beginner" },
@@ -47,21 +54,55 @@ export default function CourseCreateForm() {
     price: 0,
     original_price: 0,
   });
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
+  // Load categories on mount
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const data = await courseService.getCategories();
+        setCategories(data);
+      } catch (error) {
+        console.error("Failed to load categories:", error);
+      } finally {
+        setIsLoadingCategories(false);
+      }
+    };
+    loadCategories();
+  }, []);
+
+  // Auto-generate slug from title
+  useEffect(() => {
+    if (!slugManuallyEdited && form.title) {
+      const generatedSlug = form.title
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-");
+      setForm((prev) => ({ ...prev, slug: generatedSlug }));
+    }
+  }, [form.title, slugManuallyEdited]);
 
   const errors = useMemo(() => {
     const next: Record<string, string> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề.";
     if (!form.slug.trim()) next.slug = "Vui lòng nhập slug.";
-    if (!form.category_id.trim()) next.category_id = "Vui lòng nhập category ID.";
+    if (!form.category_id.trim()) next.category_id = "Vui lòng chọn danh mục.";
     if (!form.short_description.trim())
       next.short_description = "Vui lòng nhập mô tả ngắn.";
     if (!form.description.trim()) next.description = "Vui lòng nhập mô tả.";
     if (form.price < 0) next.price = "Giá không hợp lệ.";
     if (form.original_price < 0) next.original_price = "Giá gốc không hợp lệ.";
+    if (form.original_price > 0 && form.price > form.original_price) {
+      next.price = "Giá bán không được lớn hơn giá gốc.";
+    }
     return next;
   }, [form]);
 
@@ -126,14 +167,18 @@ export default function CourseCreateForm() {
           <div>
             <label htmlFor="slug" className="block text-sm font-medium text-slate-700">
               Slug
+              <span className="ml-2 text-xs text-slate-500">(Tự động tạo từ tiêu đề)</span>
             </label>
             <input
               id="slug"
               className={inputClass}
               value={form.slug}
-              onChange={(e) => updateField("slug", e.target.value)}
+              onChange={(e) => {
+                updateField("slug", e.target.value);
+                setSlugManuallyEdited(true);
+              }}
               onBlur={() => setTouched((prev) => ({ ...prev, slug: true }))}
-              placeholder="ielts-writing-masterclasssss2"
+              placeholder="ielts-writing-master"
             />
             {touched.slug && errors.slug ? (
               <p className="mt-1 text-xs text-red-600">{errors.slug}</p>
@@ -142,16 +187,23 @@ export default function CourseCreateForm() {
 
           <div>
             <label htmlFor="category_id" className="block text-sm font-medium text-slate-700">
-              Category ID
+              Danh mục
             </label>
-            <input
+            <select
               id="category_id"
               className={inputClass}
               value={form.category_id}
               onChange={(e) => updateField("category_id", e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, category_id: true }))}
-              placeholder="6090442e-154d-4e8c-9809-8125fdd43dab"
-            />
+              disabled={isLoadingCategories}
+            >
+              <option value="">Chọn danh mục...</option>
+              {categories.map((cat) => (
+                <option key={cat.category_id} value={cat.category_id}>
+                  {cat.category_name}
+                </option>
+              ))}
+            </select>
             {touched.category_id && errors.category_id ? (
               <p className="mt-1 text-xs text-red-600">{errors.category_id}</p>
             ) : null}
