@@ -92,10 +92,20 @@ export default function TeacherDashboardPage() {
       {/* Classes today + Schedule */}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <section className="soft-card p-6 lg:col-span-2" id="lop-hoc">
-          <h2 className="text-lg font-bold text-slate-900">Lớp học hôm nay</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Danh sách lớp và trạng thái chuẩn bị
-          </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Lớp học hôm nay</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Danh sách lớp và trạng thái chuẩn bị
+              </p>
+            </div>
+            <Link
+              href="/dashboard/teacher/classes"
+              className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Xem tất cả
+            </Link>
+          </div>
           <div className="mt-5 space-y-3">
             {[
               { title: "TOEIC 1-1 • Học viên: Minh", time: "19:30 - 20:30", status: "Sắp bắt đầu", statusColor: "amber" },
