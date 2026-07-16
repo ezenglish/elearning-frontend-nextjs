@@ -27,6 +27,15 @@ export default function SortableFlashcardItem({ flashcard, onEdit, onDelete }: P
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const playAudio = () => {
+    if (flashcard.audio_url) {
+      const audio = new Audio(flashcard.audio_url);
+      audio.play().catch(error => {
+        console.error('Error playing audio:', error);
+      });
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -108,7 +117,11 @@ export default function SortableFlashcardItem({ flashcard, onEdit, onDelete }: P
             </div>
            )}
            {flashcard.audio_url && (
-             <button title="Play audio" className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors">
+             <button 
+               onClick={playAudio}
+               title="Play audio" 
+               className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors"
+             >
                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
              </button>
            )}
