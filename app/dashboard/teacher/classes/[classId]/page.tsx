@@ -270,7 +270,7 @@ export default function ClassDetailsPage() {
         <section className="soft-card p-6">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học ({classData.course})</h2>
+              <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học ({classData.course?.name})</h2>
               <p className="text-sm text-slate-500">Danh sách các bài học và bài kiểm tra thuộc lớp này.</p>
             </div>
             {(classData as any).courseId && (
