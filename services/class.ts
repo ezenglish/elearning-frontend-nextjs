@@ -71,23 +71,61 @@ export const classService = {
 
   // --- Class Sessions ---
 
-  getSessions: async (classId: string) => {
-    const response = await axios.get<ClassSessionItem[]>(`${API_BASE_URL}/classes/${classId}/sessions`, { headers: getHeaders() });
+  getSessions: async (classId: string, query?: Record<string, any>) => {
+    const response = await axios.get(`${API_BASE_URL}/classes/${classId}/sessions`, { 
+      headers: getHeaders(),
+      params: query,
+    });
     return response.data;
   },
 
-  createSession: async (classId: string, data: { lessonPlanId?: string; sessionDate: string; startTime: string; }) => {
-    const response = await axios.post<ClassSessionItem>(`${API_BASE_URL}/classes/${classId}/sessions`, data, { headers: getHeaders() });
+  getSessionDetails: async (sessionId: string) => {
+    const response = await axios.get(`${API_BASE_URL}/sessions/${sessionId}`, { headers: getHeaders() });
     return response.data;
   },
 
-  updateSession: async (classId: string, sessionId: string, data: { lessonPlanId?: string; sessionDate?: string; startTime?: string; }) => {
-    const response = await axios.patch<ClassSessionItem>(`${API_BASE_URL}/classes/${classId}/sessions/${sessionId}`, data, { headers: getHeaders() });
+  createSession: async (classId: string, data: any) => {
+    const response = await axios.post(`${API_BASE_URL}/classes/${classId}/sessions`, data, { headers: getHeaders() });
     return response.data;
   },
 
-  deleteSession: async (classId: string, sessionId: string) => {
-    const response = await axios.delete(`${API_BASE_URL}/classes/${classId}/sessions/${sessionId}`, { headers: getHeaders() });
+  updateSession: async (sessionId: string, data: any) => {
+    const response = await axios.patch(`${API_BASE_URL}/sessions/${sessionId}`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  deleteSession: async (sessionId: string) => {
+    const response = await axios.delete(`${API_BASE_URL}/sessions/${sessionId}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  generateSchedule: async (classId: string, data: { startDate: string, weekdays: number[], startTime: string, endTime?: string, room?: string, meetingUrl?: string }) => {
+    const response = await axios.post(`${API_BASE_URL}/classes/${classId}/generate-schedule`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  createExtraSession: async (classId: string, data: { date: string, time: string, room?: string, meetingUrl?: string }) => {
+    const response = await axios.post(`${API_BASE_URL}/classes/${classId}/extra-session`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  rescheduleSession: async (sessionId: string, data: { newDate: string, newStartTime: string, newEndTime?: string }) => {
+    const response = await axios.patch(`${API_BASE_URL}/sessions/${sessionId}/reschedule`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  cancelSession: async (sessionId: string) => {
+    const response = await axios.patch(`${API_BASE_URL}/sessions/${sessionId}/cancel`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  completeSession: async (sessionId: string) => {
+    const response = await axios.patch(`${API_BASE_URL}/sessions/${sessionId}/complete`, {}, { headers: getHeaders() });
+    return response.data;
+  },
+
+  shiftFutureSessions: async (sessionId: string, data: { days?: number, hours?: number }) => {
+    const response = await axios.patch(`${API_BASE_URL}/sessions/${sessionId}/shift`, data, { headers: getHeaders() });
     return response.data;
   }
 };

@@ -46,7 +46,7 @@ export default function ClassSessionsView({ classId }: { classId: string }) {
   const handleDelete = async (sessionId: string) => {
     if (!window.confirm("Bạn có chắc chắn muốn xóa buổi học này?")) return;
     try {
-      await classService.deleteSession(classId, sessionId);
+      await classService.deleteSession(sessionId);
       setSessions(sessions.filter(s => s.sessionId !== sessionId));
     } catch (error) {
       console.error("Failed to delete session", error);
