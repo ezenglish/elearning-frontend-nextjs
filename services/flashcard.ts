@@ -128,6 +128,14 @@ export const flashcardService = {
     return response.data;
   },
 
+  submitFlashcardReview: async (data: { termId: string; confidence: number; responseTime?: number }) => {
+    const response = await axios.post(`${API_BASE_URL}/study-progress/review`, {
+      ...data,
+      mode: "FLASHCARDS"
+    }, { headers: getHeaders() });
+    return response.data;
+  },
+
   starTerm: async (termId: string) => {
     const response = await axios.post(`${API_BASE_URL}/study-terms/${termId}/star`, {}, { headers: getHeaders() });
     return response.data;
@@ -144,7 +152,7 @@ export const flashcardService = {
     return response.data;
   },
 
-  submitLearnAnswer: async (studySetId: string, data: { termId: string; answer: string }) => {
+  submitLearnAnswer: async (studySetId: string, data: { termId: string; answer: string; responseTime?: number }) => {
     const response = await axios.post<AnswerResult>(`${API_BASE_URL}/study-sets/${studySetId}/learn/answer`, data, { headers: getHeaders() });
     return response.data;
   },
@@ -155,7 +163,7 @@ export const flashcardService = {
     return response.data;
   },
 
-  submitWriteAnswer: async (studySetId: string, data: { termId: string; answer: string }) => {
+  submitWriteAnswer: async (studySetId: string, data: { termId: string; answer: string; responseTime?: number }) => {
     const response = await axios.post<AnswerResult>(`${API_BASE_URL}/study-sets/${studySetId}/write`, data, { headers: getHeaders() });
     return response.data;
   },
@@ -166,7 +174,7 @@ export const flashcardService = {
     return response.data;
   },
 
-  submitMatch: async (studySetId: string, data: { correctPairs: number; totalPairs: number; time: number }) => {
+  submitMatch: async (studySetId: string, data: { correctPairs: number; totalPairs: number; time: number; matches?: Array<{ termId: string; isCorrect: boolean; responseTime?: number }> }) => {
     const response = await axios.post<{ score?: number; time?: number }>(`${API_BASE_URL}/study-sets/${studySetId}/match`, data, { headers: getHeaders() });
     return response.data;
   },

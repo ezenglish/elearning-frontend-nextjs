@@ -68,6 +68,7 @@ function buildHint(term: string) {
 
 export default function WriteModePage({ params }: PageProps) {
   const { setId } = use(params);
+  const questionStartedAtRef = useRef(Date.now());
   const [studySet, setStudySet] = useState<StudySet>();
   const [question, setQuestion] = useState<TestQuestion | Flashcard>();
   const [fallbackCards, setFallbackCards] = useState<Flashcard[]>([]);
@@ -118,6 +119,7 @@ export default function WriteModePage({ params }: PageProps) {
   const loadQuestion = async (cardsOverride?: Flashcard[], indexOverride = cardIndex) => {
     try {
       setIsLoading(true);
+      questionStartedAtRef.current = Date.now();
       if (cardsOverride?.length) {
         setQuestion(cardsOverride[indexOverride]);
         return;
@@ -174,10 +176,11 @@ export default function WriteModePage({ params }: PageProps) {
     const normalizedCorrectAnswer = normalizeAnswer(correctTerm);
     const localCorrect = normalizedUserAnswer === normalizedCorrectAnswer;
     const termId = getTermId(question);
+    const responseTime = Date.now() - questionStartedAtRef.current;
 
     try {
       const response = termId
-        ? await flashcardService.submitWriteAnswer(setId, { termId, answer: answer.trim() })
+        ? await flashcardService.submitWriteAnswer(setId, { termId, answer: answer.trim(), responseTime })
         : { correct: localCorrect, correctAnswer: correctTerm };
 
       const serverCorrect = response.correct ?? response.isCorrect;
@@ -246,6 +249,7 @@ export default function WriteModePage({ params }: PageProps) {
     if (fallbackCards.length) {
       setCardIndex(nextIndex);
       setQuestion(fallbackCards[nextIndex]);
+      questionStartedAtRef.current = Date.now();
       return;
     }
 
@@ -271,6 +275,7 @@ export default function WriteModePage({ params }: PageProps) {
     setCurrentQuestionFailed(false);
     setIsCompleted(false);
     setQuestion(fallbackCards[0]);
+    questionStartedAtRef.current = Date.now();
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

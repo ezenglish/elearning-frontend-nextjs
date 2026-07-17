@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { flashcardService } from "@/services/flashcard";
@@ -17,6 +17,7 @@ function shuffleCards(cards: Flashcard[]) {
 
 export default function FlashcardStudyPage({ params }: PageProps) {
   const { setId } = use(params);
+  const cardStartedAtRef = useRef(Date.now());
   const [studySet, setStudySet] = useState<StudySet | null>(null);
   const [originalCards, setOriginalCards] = useState<Flashcard[]>([]);
   const [cards, setCards] = useState<Flashcard[]>([]);
@@ -82,6 +83,7 @@ export default function FlashcardStudyPage({ params }: PageProps) {
 
   const goToNext = useCallback(() => {
     setIsFlipped(false);
+    cardStartedAtRef.current = Date.now();
 
     setCurrentIndex((index) => {
       if (index >= cards.length - 1) {
@@ -116,6 +118,34 @@ export default function FlashcardStudyPage({ params }: PageProps) {
     }
   };
 
+  const submitReview = async (confidence: number) => {
+    if (!currentCard) return;
+    const responseTime = Date.now() - cardStartedAtRef.current;
+
+    try {
+      await flashcardService.submitFlashcardReview({
+        termId: currentCard.term_id,
+        confidence,
+        responseTime,
+      });
+
+      if (confidence >= 4) {
+        setMasteredIds((prev) => new Set(prev).add(currentCard.term_id));
+      } else {
+        setMasteredIds((prev) => {
+          const next = new Set(prev);
+          next.delete(currentCard.term_id);
+          return next;
+        });
+      }
+
+      goToNext();
+    } catch (error) {
+      console.error("Failed to submit flashcard review", error);
+      goToNext();
+    }
+  };
+
   const toggleMastered = async () => {
     if (!currentCard) return;
     const next = new Set(masteredIds);
@@ -128,6 +158,12 @@ export default function FlashcardStudyPage({ params }: PageProps) {
       } else {
         await flashcardService.markAsMastered(currentCard.term_id);
         next.add(currentCard.term_id);
+        // Also submit a review with high confidence
+        await flashcardService.submitFlashcardReview({
+          termId: currentCard.term_id,
+          confidence: 5,
+          responseTime: Date.now() - cardStartedAtRef.current
+        });
       }
       setMasteredIds(next);
     } catch (error) {
@@ -336,29 +372,54 @@ export default function FlashcardStudyPage({ params }: PageProps) {
               </div>
             </button>
 
-            <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
-                <button onClick={goToPrevious} disabled={currentIndex === 0} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 disabled:cursor-not-allowed disabled:opacity-40 sm:px-6">
-                  <span className="hidden sm:inline">← Previous</span>
-                  <span className="sm:hidden">◀</span>
-                </button>
-                <button onClick={flipCard} className="rounded-2xl bg-slate-900 px-4 py-3 text-base font-black text-white shadow-sm transition hover:bg-slate-800 sm:px-8">
-                  Flip
-                </button>
-                <button onClick={goToNext} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 sm:px-6">
-                  <span className="hidden sm:inline">Next →</span>
-                  <span className="sm:hidden">▶</span>
+            <div className="mx-auto flex max-w-3xl flex-col gap-6 sm:gap-8">
+              {isFlipped && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <button onClick={() => submitReview(1)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-rose-100 transition hover:bg-rose-50 hover:ring-rose-200">
+                    <span className="block text-xs font-black uppercase tracking-wider text-rose-500">Again</span>
+                    <span className="mt-1 block text-[10px] text-rose-400">Not remembered</span>
+                  </button>
+                  <button onClick={() => submitReview(2)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-orange-100 transition hover:bg-orange-50 hover:ring-orange-200">
+                    <span className="block text-xs font-black uppercase tracking-wider text-orange-500">Hard</span>
+                    <span className="mt-1 block text-[10px] text-orange-400">Recalled with effort</span>
+                  </button>
+                  <button onClick={() => submitReview(3)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-blue-100 transition hover:bg-blue-50 hover:ring-blue-200">
+                    <span className="block text-xs font-black uppercase tracking-wider text-blue-500">Good</span>
+                    <span className="mt-1 block text-[10px] text-blue-400">Recalled correctly</span>
+                  </button>
+                  <button onClick={() => submitReview(5)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-emerald-100 transition hover:bg-emerald-50 hover:ring-emerald-200">
+                    <span className="block text-xs font-black uppercase tracking-wider text-emerald-500">Easy</span>
+                    <span className="mt-1 block text-[10px] text-emerald-400">Instantly recalled</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
+                  <button onClick={goToPrevious} disabled={currentIndex === 0} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 disabled:cursor-not-allowed disabled:opacity-40 sm:px-6">
+                    <span className="hidden sm:inline">← Previous</span>
+                    <span className="sm:hidden">◀</span>
+                  </button>
+                  <button onClick={flipCard} className="rounded-2xl bg-slate-900 px-4 py-3 text-base font-black text-white shadow-sm transition hover:bg-slate-800 sm:px-8">
+                    {isFlipped ? "Show Term" : "Flip"}
+                  </button>
+                  {!isFlipped && (
+                    <button onClick={goToNext} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 sm:px-6">
+                      <span className="hidden sm:inline">Skip →</span>
+                      <span className="sm:hidden">▶</span>
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  onClick={toggleMastered}
+                  className={`rounded-2xl px-5 py-3 text-sm font-bold shadow-sm transition ${
+                    masteredIds.has(currentCard.term_id) ? "bg-emerald-500 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
+                  }`}
+                >
+                  {masteredIds.has(currentCard.term_id) ? "✓ Mastered" : "Mark as Mastered"}
                 </button>
               </div>
-
-              <button
-                onClick={toggleMastered}
-                className={`rounded-2xl px-5 py-3 text-sm font-bold shadow-sm transition ${
-                  masteredIds.has(currentCard.term_id) ? "bg-emerald-500 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
-                }`}
-              >
-                ✓ Mastered
-              </button>
             </div>
 
             <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 text-xs font-semibold text-slate-500">

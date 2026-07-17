@@ -64,6 +64,8 @@ export default function MatchModePage({ params }: PageProps) {
   const [completedAt, setCompletedAt] = useState<number>();
   const [bestTime, setBestTime] = useState<number>();
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [matchHistory, setMatchHistory] = useState<Array<{ termId: string; isCorrect: boolean; responseTime: number }>>([]);
+  const [lastActionTime, setLastActionTime] = useState(Date.now());
   const [isLoading, setIsLoading] = useState(true);
   const hasSubmittedRef = useRef(false);
 
@@ -87,9 +89,12 @@ export default function MatchModePage({ params }: PageProps) {
     setMatchedIds([]);
     setFeedbackById({});
     setWrongAttempts(0);
-    setStartedAt(Date.now());
+    const now = Date.now();
+    setStartedAt(now);
+    setLastActionTime(now);
     setElapsedMs(0);
     setCompletedAt(undefined);
+    setMatchHistory([]);
     hasSubmittedRef.current = false;
   };
 
@@ -162,11 +167,12 @@ export default function MatchModePage({ params }: PageProps) {
         correctPairs: completedCount,
         totalPairs,
         time: finalTimeInSeconds,
+        matches: matchHistory,
       })
       .catch((error) => {
         console.error("Failed to submit match result", error);
       });
-  }, [completedAt, completedCount, setId, startedAt, totalPairs]);
+  }, [completedAt, completedCount, setId, startedAt, totalPairs, matchHistory]);
 
   const changeDifficulty = (nextDifficulty: Difficulty) => {
     setDifficulty(nextDifficulty);

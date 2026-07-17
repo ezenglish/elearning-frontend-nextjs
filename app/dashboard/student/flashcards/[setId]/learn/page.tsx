@@ -98,6 +98,7 @@ function formatDuration(totalSeconds: number) {
 export default function LearnModePage({ params }: PageProps) {
   const { setId } = use(params);
   const startedAtRef = useRef(Date.now());
+  const questionStartedAtRef = useRef(Date.now());
   const [studySet, setStudySet] = useState<StudySet>();
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [question, setQuestion] = useState<LearnQuestion | Flashcard>();
@@ -115,7 +116,9 @@ export default function LearnModePage({ params }: PageProps) {
     async function loadLearnMode() {
       try {
         setIsLoading(true);
-        startedAtRef.current = Date.now();
+        const now = Date.now();
+        startedAtRef.current = now;
+        questionStartedAtRef.current = now;
 
         const [start, fallbackCards, details] = await Promise.all([
           flashcardService.startLearnMode(setId).catch(() => undefined),
@@ -159,8 +162,10 @@ export default function LearnModePage({ params }: PageProps) {
 
       try {
         const termId = getTermId(question);
+        const responseTime = Date.now() - questionStartedAtRef.current;
+        
         const response = termId
-          ? await flashcardService.submitLearnAnswer(setId, { termId, answer })
+          ? await flashcardService.submitLearnAnswer(setId, { termId, answer, responseTime })
           : { correct: answer === question.definition, explanation: getExplanation(question), correctAnswer: question.definition };
 
         setResult(response);
@@ -198,10 +203,11 @@ export default function LearnModePage({ params }: PageProps) {
         return;
       }
 
-      setCurrentIndex(nextIndex);
       setQuestion(nextQuestion ?? cards[nextIndex]);
+      setCurrentIndex(nextIndex);
       setSelectedAnswer("");
       setResult(undefined);
+      questionStartedAtRef.current = Date.now();
     },
     [cards, currentIndex, totalQuestions],
   );
