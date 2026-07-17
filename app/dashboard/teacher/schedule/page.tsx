@@ -66,21 +66,33 @@ export default function TeacherScheduleOverviewPage() {
   const filteredEvents = useMemo(() => {
     return scheduleData
       .map(s => {
-        const startDt = new Date(`1970-01-01T${s.start_time}`);
-        const endDt = new Date(`1970-01-01T${s.end_time}`);
+        let startStr = s.start_time;
+        if (startStr.startsWith('1970-01-01T')) {
+          startStr = startStr.replace('1970-01-01T', '');
+        }
+        
+        let endStr = s.end_time;
+        if (endStr.startsWith('1970-01-01T')) {
+          endStr = endStr.replace('1970-01-01T', '');
+        }
+
+        const startDt = new Date(`1970-01-01T${startStr.replace('Z', '')}`);
+        const endDt = new Date(`1970-01-01T${endStr.replace('Z', '')}`);
         
         return {
           id: s.session_id,
           classId: s.class_info.class_id,
           date: s.session_date.split("T")[0],
-          startTime: `${startDt.getHours()}:${startDt.getMinutes().toString().padStart(2, '0')}`,
-          endTime: `${endDt.getHours()}:${endDt.getMinutes().toString().padStart(2, '0')}`,
+          startTime: isNaN(startDt.getHours()) ? "00:00" : `${startDt.getHours().toString().padStart(2, '0')}:${startDt.getMinutes().toString().padStart(2, '0')}`,
+          endTime: isNaN(endDt.getHours()) ? "00:00" : `${endDt.getHours().toString().padStart(2, '0')}:${endDt.getMinutes().toString().padStart(2, '0')}`,
           type: s.session_type === "NORMAL" ? "Chính thức" : "Bổ trợ",
           className: s.class_info.class_name,
           course: s.class_info.course_title,
           color: getCourseColor(s.class_info.course_title),
-          lessonNumber: 1, // mock
+          lessonNumber: s.lesson_plan?.title || 1, // display lesson title
           studentCount: s.attendances?.length || 0,
+          meetingUrl: s.meeting_url || undefined,
+          status: s.status || undefined,
         };
       })
       .filter((event) => {

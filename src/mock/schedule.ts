@@ -14,12 +14,15 @@ export type CalendarOverviewEvent = {
   classId: string;
   date: string;
   startTime: string;
+  endTime?: string;
   className: string;
-  lessonNumber: number;
+  lessonNumber: number | string;
   studentCount: number;
   course: string;
   color: ClassColor;
   teacher?: string;
+  meetingUrl?: string;
+  status?: string;
 };
 
 export type TeacherClassSchedule = {
