@@ -8,6 +8,7 @@ import ExtraSessionModal from "./ExtraSessionModal";
 import RescheduleModal from "./RescheduleModal";
 import ShiftSessionsModal from "./ShiftSessionsModal";
 import CancelSessionModal from "./CancelSessionModal";
+import EditSessionModal from "./EditSessionModal";
 
 // Icons
 function PlusIcon() {
@@ -51,16 +52,71 @@ function CalendarIcon() {
 // Status Badge Component
 function StatusBadge({ status }: { status: SessionStatus }) {
   const config: Record<SessionStatus, { bg: string; text: string; label: string }> = {
-    SCHEDULED: { bg: "bg-green-100", text: "text-green-700", label: "Scheduled" },
-    COMPLETED: { bg: "bg-blue-100", text: "text-blue-700", label: "Completed" },
-    CANCELLED: { bg: "bg-red-100", text: "text-red-700", label: "Cancelled" },
-    RESCHEDULED: { bg: "bg-amber-100", text: "text-amber-700", label: "Rescheduled" },
+    SCHEDULED: { bg: "bg-green-100", text: "text-green-700", label: "Đã lên lịch" },
+    COMPLETED: { bg: "bg-blue-100", text: "text-blue-700", label: "Hoàn thành" },
+    CANCELLED: { bg: "bg-red-100", text: "text-red-700", label: "Đã hủy" },
+    RESCHEDULED: { bg: "bg-amber-100", text: "text-amber-700", label: "Đã đổi lịch" },
   };
   const { bg, text, label } = config[status] || config.SCHEDULED;
 
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${bg} ${text}`}>
       {label}
+    </span>
+  );
+}
+
+// Helper to format time from DB (handles UTC timezone issue)
+function formatTimeFromDB(timeStr: string): string {
+  // If the time is an ISO string, extract just the time portion
+  // The DB stores "19:00:00" but creates Date like "1970-01-01T19:00:00.000Z"
+  // When displayed in local timezone (UTC+7), 19:00 UTC becomes 02:00 local (next day)
+  // So we need to parse it as UTC and format correctly
+  if (timeStr.includes('T')) {
+    const date = new Date(timeStr);
+    // Get hours and minutes in UTC
+    const hours = date.getUTCHours().toString().padStart(2, '0');
+    const minutes = date.getUTCMinutes().toString().padStart(2, '0');
+    return `${hours}:${minutes}`;
+  }
+  // If it's already just a time string like "19:00", return it
+  return timeStr;
+}
+
+// Time with Duration Component
+function TimeWithDuration({ startTime, endTime }: { startTime: string; endTime?: string | null }) {
+  const start = formatTimeFromDB(startTime);
+  const end = endTime ? formatTimeFromDB(endTime) : null;
+  
+  // Calculate duration in hours
+  const calculateDuration = () => {
+    if (!end) return null;
+    
+    const [startH, startM] = start.split(':').map(Number);
+    const [endH, endM] = end.split(':').map(Number);
+    
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+    
+    const diffMinutes = Math.abs(endMinutes - startMinutes);
+    const hours = Math.floor(diffMinutes / 60);
+    const minutes = diffMinutes % 60;
+    
+    if (hours === 0) return `${minutes}p`;
+    if (minutes === 0) return `${hours}h`;
+    return `${hours}h${minutes}p`;
+  };
+  
+  const duration = calculateDuration();
+  
+  return (
+    <span className="group relative cursor-default">
+      {start}{end ? ` - ${end}` : ''}
+      {duration && (
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block px-2 py-1 text-xs bg-slate-700 text-white rounded whitespace-nowrap z-10">
+          {duration}
+        </span>
+      )}
     </span>
   );
 }
@@ -211,6 +267,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [showShiftModal, setShowShiftModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   // Selected session for actions
   const [selectedSession, setSelectedSession] = useState<ClassSessionItem | null>(null);
@@ -269,6 +326,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const handleShift = async (data: any) => {
     if (!selectedSession) return;
     await classService.shiftFutureSessions(selectedSession.sessionId, data);
+    fetchSessions();
+  };
+
+  // Update Session
+  const handleUpdateSession = async (data: any) => {
+    if (!selectedSession) return;
+    await classService.updateSession(selectedSession.sessionId, data);
     fetchSessions();
   };
 
@@ -415,7 +479,10 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                     {new Date(session.sessionDate).toLocaleDateString("vi-VN")}
                   </td>
                   <td className="px-4 py-4">
-                    {new Date(session.startTime).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
+                    <TimeWithDuration 
+                      startTime={session.startTime} 
+                      endTime={session.endTime} 
+                    />
                   </td>
                   <td className="px-4 py-4">
                     {session.lessonPlanTitle || <span className="text-slate-400 italic">Chưa chọn nội dung</span>}
@@ -431,8 +498,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                       session={session}
                       onEdit={() => {
                         setSelectedSession(session);
-                        // TODO: Open edit modal
-                        alert("Chức năng chỉnh sửa đang được phát triển.");
+                        setShowEditModal(true);
                       }}
                       onReschedule={() => {
                         setSelectedSession(session);
@@ -503,6 +569,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
           orderIndex: selectedSession.orderIndex,
           lessonPlanTitle: selectedSession.lessonPlanTitle,
         } : undefined}
+      />
+
+      <EditSessionModal
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        onUpdate={handleUpdateSession}
+        session={selectedSession}
       />
     </>
   );
