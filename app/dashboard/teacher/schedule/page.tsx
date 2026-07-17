@@ -7,48 +7,91 @@ import CalendarToolbar from "@/components/schedule/CalendarToolbar";
 import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import {
-  TEACHER_CLASSES,
-  formatMonthYear,
-  getAllCalendarEvents,
-} from "@/src/mock/schedule";
+import { formatMonthYear } from "@/src/mock/schedule";
+import { useEffect } from "react";
+import { teacherService } from "@/src/services/teacher.service";
+import { ScheduleSession } from "@/src/types/session.type";
 
 export default function TeacherScheduleOverviewPage() {
   const router = useRouter();
-  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 5, 1));
+  const [currentDate, setCurrentDate] = useState(() => new Date());
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
+  const [scheduleData, setScheduleData] = useState<ScheduleSession[]>([]);
+
+  useEffect(() => {
+    const fetchSchedule = async () => {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const from = new Date(year, month, 1).toISOString();
+      const to = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
+      try {
+        const data = await teacherService.getSchedule(from, to);
+        setScheduleData(data);
+      } catch (error) {
+        console.error("Failed to fetch schedule", error);
+      }
+    };
+    fetchSchedule();
+  }, [currentDate]);
 
   const courses = useMemo(
-    () => [...new Set(TEACHER_CLASSES.map((c) => c.course))],
-    []
+    () => [...new Set(scheduleData.map((c) => c.class_info.course_title))],
+    [scheduleData]
   );
 
+  const colors = ["blue", "violet", "amber", "emerald", "rose"];
+  const getCourseColor = (courseTitle: string) => {
+    const idx = [...new Set(scheduleData.map(c => c.class_info.course_title))].indexOf(courseTitle);
+    return colors[idx % colors.length] as "blue" | "violet" | "amber" | "emerald" | "rose";
+  };
+
   const legendItems = useMemo(
-    () =>
-      TEACHER_CLASSES.map((c) => ({
-        course: `${c.className} — ${c.course}`,
-        color: c.color,
-      })),
-    []
+    () => {
+      const uniqueClasses = new Map();
+      scheduleData.forEach((s) => {
+        const key = `${s.class_info.class_name} — ${s.class_info.course_title}`;
+        if (!uniqueClasses.has(key)) {
+          uniqueClasses.set(key, {
+            course: key,
+            color: getCourseColor(s.class_info.course_title),
+          });
+        }
+      });
+      return Array.from(uniqueClasses.values());
+    },
+    [scheduleData]
   );
 
   const filteredEvents = useMemo(() => {
-    const month = currentDate.getMonth();
-    const year = currentDate.getFullYear();
-
-    return getAllCalendarEvents().filter((event) => {
-      const eventDate = new Date(event.date);
-      const matchesMonth =
-        eventDate.getMonth() === month && eventDate.getFullYear() === year;
-      const matchesSearch =
-        search === "" ||
-        event.className.toLowerCase().includes(search.toLowerCase()) ||
-        event.course.toLowerCase().includes(search.toLowerCase());
-      const matchesCourse = courseFilter === "all" || event.course === courseFilter;
-      return matchesMonth && matchesSearch && matchesCourse;
-    });
-  }, [currentDate, search, courseFilter]);
+    return scheduleData
+      .map(s => {
+        const startDt = new Date(`1970-01-01T${s.start_time}`);
+        const endDt = new Date(`1970-01-01T${s.end_time}`);
+        
+        return {
+          id: s.session_id,
+          classId: s.session_id,
+          date: s.session_date.split("T")[0],
+          startTime: `${startDt.getHours()}:${startDt.getMinutes().toString().padStart(2, '0')}`,
+          endTime: `${endDt.getHours()}:${endDt.getMinutes().toString().padStart(2, '0')}`,
+          type: s.session_type === "NORMAL" ? "Chính thức" : "Bổ trợ",
+          className: s.class_info.class_name,
+          course: s.class_info.course_title,
+          color: getCourseColor(s.class_info.course_title),
+          lessonNumber: 1, // mock
+          studentCount: s.attendances?.length || 0,
+        };
+      })
+      .filter((event) => {
+        const matchesSearch =
+          search === "" ||
+          event.className.toLowerCase().includes(search.toLowerCase()) ||
+          event.course.toLowerCase().includes(search.toLowerCase());
+        const matchesCourse = courseFilter === "all" || event.course === courseFilter;
+        return matchesSearch && matchesCourse;
+      });
+  }, [scheduleData, search, courseFilter]);
 
   const goToMonth = (year: number, month: number) => {
     setCurrentDate(new Date(year, month, 1));
