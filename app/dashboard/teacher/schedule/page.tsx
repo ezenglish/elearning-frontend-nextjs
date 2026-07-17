@@ -71,7 +71,7 @@ export default function TeacherScheduleOverviewPage() {
         
         return {
           id: s.session_id,
-          classId: s.session_id,
+          classId: s.class_info.class_id,
           date: s.session_date.split("T")[0],
           startTime: `${startDt.getHours()}:${startDt.getMinutes().toString().padStart(2, '0')}`,
           endTime: `${endDt.getHours()}:${endDt.getMinutes().toString().padStart(2, '0')}`,
@@ -135,7 +135,7 @@ export default function TeacherScheduleOverviewPage() {
         month={currentDate.getMonth()}
         events={filteredEvents}
         onEventClick={(classId) =>
-          router.push(`/dashboard/teacher/schedule/${classId}`)
+          router.push(`/dashboard/teacher/classes/${classId}?tab=sessions`)
         }
       />
     </DashboardLayout>

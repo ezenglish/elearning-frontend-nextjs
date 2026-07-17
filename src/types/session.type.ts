@@ -45,6 +45,7 @@ export interface ScheduleSession {
   status: string;
   session_type: string;
   class_info: {
+    class_id: string;
     class_name: string;
     class_code: string;
     course_title: string;
