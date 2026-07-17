@@ -34,7 +34,6 @@ export default function SessionActions({
   onManageAssignments,
   compact = false,
 }: SessionActionsProps) {
-  const [copied, setCopied] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -52,25 +51,6 @@ export default function SessionActions({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [menuOpen]);
-
-  const handleCopyLink = async () => {
-    if (!session.meeting_url) return;
-    try {
-      await navigator.clipboard.writeText(session.meeting_url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt("Sao chép link họp:", session.meeting_url);
-    }
-    setMenuOpen(false);
-  };
-
-  const handleJoinClass = () => {
-    if (session.meeting_url) {
-      window.open(session.meeting_url, "_blank", "noopener,noreferrer");
-    }
-    setMenuOpen(false);
-  };
 
   const handleDelete = async () => {
     const confirmed = window.confirm(
@@ -107,12 +87,6 @@ export default function SessionActions({
   const menuItems = [
     { label: "Chỉnh sửa thông tin", onClick: openEdit },
     { label: "Quản lý bài tập", onClick: handleManageAssignments },
-    { label: "Điểm danh", onClick: () => setMenuOpen(false) },
-    {
-      label: copied ? "Đã sao chép link" : "Sao chép link họp",
-      onClick: handleCopyLink,
-      disabled: !session.meeting_url,
-    },
     {
       label: isDeleting ? "Đang xóa..." : "Xóa buổi học",
       onClick: handleDelete,
@@ -124,16 +98,7 @@ export default function SessionActions({
   return (
     <>
       {compact ? (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className={actionButtonClass("primary")}
-            onClick={handleJoinClass}
-            disabled={!session.meeting_url}
-            title={session.meeting_url ? undefined : "Chưa có link họp"}
-          >
-            Vào lớp
-          </button>
+      <div className="flex items-center gap-2">
           <div className="relative" ref={menuRef}>
             <button
               type="button"
@@ -176,26 +141,6 @@ export default function SessionActions({
             onClick={handleManageAssignments}
           >
             Quản lý bài tập
-          </button>
-          <button type="button" className={actionButtonClass()}>
-            Điểm danh
-          </button>
-          <button
-            type="button"
-            className={actionButtonClass("primary")}
-            onClick={handleJoinClass}
-            disabled={!session.meeting_url}
-            title={session.meeting_url ? undefined : "Chưa có link họp"}
-          >
-            Vào lớp
-          </button>
-          <button
-            type="button"
-            className={actionButtonClass()}
-            onClick={handleCopyLink}
-            disabled={!session.meeting_url}
-          >
-            {copied ? "Đã sao chép" : "Sao chép link họp"}
           </button>
           <button
             type="button"

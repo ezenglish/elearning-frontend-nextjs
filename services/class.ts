@@ -1,5 +1,5 @@
 import axios from "axios";
-import { ClassItem, StudentInClass } from "@/types/class";
+import { ClassItem, StudentInClass, ClassSessionItem } from "@/types/class";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 const getHeaders = () => {
@@ -66,6 +66,28 @@ export const classService = {
 
   removeStudent: async (classId: string, studentId: string) => {
     const response = await axios.delete(`${API_BASE_URL}/classes/${classId}/students/${studentId}`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  // --- Class Sessions ---
+
+  getSessions: async (classId: string) => {
+    const response = await axios.get<ClassSessionItem[]>(`${API_BASE_URL}/classes/${classId}/sessions`, { headers: getHeaders() });
+    return response.data;
+  },
+
+  createSession: async (classId: string, data: { lessonPlanId?: string; sessionDate: string; startTime: string; }) => {
+    const response = await axios.post<ClassSessionItem>(`${API_BASE_URL}/classes/${classId}/sessions`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  updateSession: async (classId: string, sessionId: string, data: { lessonPlanId?: string; sessionDate?: string; startTime?: string; }) => {
+    const response = await axios.patch<ClassSessionItem>(`${API_BASE_URL}/classes/${classId}/sessions/${sessionId}`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  deleteSession: async (classId: string, sessionId: string) => {
+    const response = await axios.delete(`${API_BASE_URL}/classes/${classId}/sessions/${sessionId}`, { headers: getHeaders() });
     return response.data;
   }
 };

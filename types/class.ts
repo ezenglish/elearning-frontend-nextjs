@@ -30,3 +30,12 @@ export interface StudentInClass {
   progress?: number;
   attendance?: string;
 }
+
+export interface ClassSessionItem {
+  sessionId: string;
+  classId: string;
+  lessonPlanId?: string;
+  lessonPlanTitle?: string;
+  sessionDate: string;
+  startTime: string;
+}

@@ -8,6 +8,7 @@ import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { classService } from "@/services/class";
 import { ClassItem, StudentInClass } from "@/types/class";
 import AddStudentModal from "@/components/teacher/AddStudentModal";
+import ClassSessionsView from "@/components/teacher/ClassSessionsView";
 
 // Icons
 function ArrowLeftIcon() {
@@ -57,7 +58,7 @@ export default function ClassDetailsPage() {
   const params = useParams();
   const classId = params.classId as string;
   
-  const [activeTab, setActiveTab] = useState<"students" | "content">("students");
+  const [activeTab, setActiveTab] = useState<"students" | "content" | "sessions">("students");
   const [classData, setClassData] = useState<ClassItem | null>(null);
   const [students, setStudents] = useState<StudentInClass[]>([]);
   const [loading, setLoading] = useState(true);
@@ -156,6 +157,16 @@ export default function ClassDetailsPage() {
           }`}
         >
           Danh sách học viên
+        </button>
+        <button
+          onClick={() => setActiveTab("sessions")}
+          className={`pb-3 text-sm font-semibold transition-colors ${
+            activeTab === "sessions"
+              ? "border-b-2 border-blue-600 text-blue-600"
+              : "text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          Buổi học
         </button>
         <button
           onClick={() => setActiveTab("content")}
@@ -291,6 +302,10 @@ export default function ClassDetailsPage() {
             </div>
           </div>
         </section>
+      )}
+
+      {activeTab === "sessions" && (
+        <ClassSessionsView classId={classId} />
       )}
     </DashboardLayout>
   );

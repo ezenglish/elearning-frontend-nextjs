@@ -18,7 +18,6 @@ const inputClass =
 type FormState = {
   title: string;
   description: string;
-  meetingUrl: string;
 };
 
 export default function SessionEditModal({
@@ -27,7 +26,7 @@ export default function SessionEditModal({
   onClose,
   onSuccess,
 }: SessionEditModalProps) {
-  const [form, setForm] = useState<FormState>({ title: "", description: "", meetingUrl: "" });
+  const [form, setForm] = useState<FormState>({ title: "", description: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -38,7 +37,6 @@ export default function SessionEditModal({
       setForm({
         title: session.title,
         description: session.content ?? "",
-        meetingUrl: session.meeting_url ?? "",
       });
       setApiError("");
       setTouched({});
@@ -58,12 +56,6 @@ export default function SessionEditModal({
   const errors = useMemo(() => {
     const next: Record<string, string> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề buổi học.";
-    if (
-      form.meetingUrl.trim() &&
-      !form.meetingUrl.trim().startsWith("http")
-    ) {
-      next.meetingUrl = "Link họp phải bắt đầu bằng http:// hoặc https://";
-    }
     return next;
   }, [form]);
 
@@ -73,7 +65,7 @@ export default function SessionEditModal({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setTouched({ title: true, meetingUrl: true });
+    setTouched({ title: true });
     if (Object.keys(errors).length > 0 || !session) return;
 
     setIsSubmitting(true);
@@ -83,7 +75,6 @@ export default function SessionEditModal({
       const updated = await sessionService.update(session.id, {
         title: form.title.trim(),
         description: form.description.trim() || undefined,
-        meetingUrl: form.meetingUrl.trim() || undefined,
       });
       onSuccess(updated);
       onClose();
@@ -168,32 +159,6 @@ export default function SessionEditModal({
               />
             </div>
 
-            {/* Meeting URL */}
-            <div>
-              <label htmlFor="edit-meeting-url" className="block text-sm font-medium text-slate-700">
-                Link họp
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2">
-                  <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-                      d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                </span>
-                <input
-                  id="edit-meeting-url"
-                  type="url"
-                  className={`${inputClass} pl-9`}
-                  value={form.meetingUrl}
-                  onChange={(e) => updateField("meetingUrl", e.target.value)}
-                  onBlur={() => setTouched((prev) => ({ ...prev, meetingUrl: true }))}
-                  placeholder="https://meet.google.com/abc-defg-hij"
-                />
-              </div>
-              {touched.meetingUrl && errors.meetingUrl ? (
-                <p className="mt-1 text-xs text-red-600">{errors.meetingUrl}</p>
-              ) : null}
-            </div>
           </div>
 
           {/* API error */}
