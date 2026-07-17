@@ -31,6 +31,9 @@ export interface StudentInClass {
   attendance?: string;
 }
 
+export type SessionType = 'NORMAL' | 'EXTRA';
+export type SessionStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'RESCHEDULED';
+
 export interface ClassSessionItem {
   sessionId: string;
   classId: string;
@@ -38,4 +41,41 @@ export interface ClassSessionItem {
   lessonPlanTitle?: string;
   sessionDate: string;
   startTime: string;
+  endTime?: string;
+  sessionType: SessionType;
+  status: SessionStatus;
+  room?: string;
+  meetingUrl?: string;
+  orderIndex: number;
+  description?: string;
+}
+
+export interface GenerateScheduleParams {
+  startDate: string;
+  weekdays: number[];
+  startTime: string;
+  endTime?: string;
+  room?: string;
+  meetingUrl?: string;
+}
+
+export interface CreateExtraSessionParams {
+  title?: string;
+  description?: string;
+  date: string;
+  time: string;
+  room?: string;
+  meetingUrl?: string;
+}
+
+export interface RescheduleParams {
+  newDate: string;
+  newStartTime: string;
+  newEndTime?: string;
+  reason?: string;
+}
+
+export interface ShiftSessionsParams {
+  days?: number;
+  hours?: number;
 }
