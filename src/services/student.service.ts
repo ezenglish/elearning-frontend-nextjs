@@ -47,4 +47,9 @@ export const studentService = {
     const response = await api.get("/students/me/classes");
     return response.data;
   },
+
+  getClassDetail: async (classId: string) => {
+    const response = await api.get(`/students/classes/${classId}`);
+    return response.data;
+  },
 };
