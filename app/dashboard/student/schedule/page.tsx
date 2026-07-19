@@ -1,55 +1,120 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
 import CalendarToolbar from "@/components/schedule/CalendarToolbar";
 import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import {
-  STUDENT_CLASSES,
-  formatMonthYear,
-  getStudentCalendarEvents,
-} from "@/src/mock/schedule";
+import { formatMonthYear } from "@/src/mock/schedule";
+import { studentService, type StudentScheduleItem } from "@/src/services/student.service";
+import type { CalendarOverviewEvent, ClassColor } from "@/src/mock/schedule";
+
+const COLORS: ClassColor[] = [
+  "blue",
+  "violet",
+  "emerald",
+  "amber",
+  "rose"
+];
 
 export default function StudentScheduleOverviewPage() {
   const router = useRouter();
-  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 5, 1));
+  const [currentDate, setCurrentDate] = useState(() => new Date());
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
 
+  const [scheduleData, setScheduleData] = useState<StudentScheduleItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchSchedule = async () => {
+      try {
+        setIsLoading(true);
+        const year = currentDate.getFullYear();
+        const month = String(currentDate.getMonth() + 1).padStart(2, "0");
+        const from = `${year}-${month}-01`;
+        const lastDay = new Date(year, currentDate.getMonth() + 1, 0).getDate();
+        const to = `${year}-${month}-${String(lastDay).padStart(2, "0")}`;
+        
+        const data = await studentService.getSchedule(from, to);
+        if (isMounted) {
+          setScheduleData(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch student schedule:", error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+    fetchSchedule();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentDate.getFullYear(), currentDate.getMonth()]);
+
+  // Assign a color to each class
+  const classColors = useMemo(() => {
+    const map = new Map<string, ClassColor>();
+    let colorIndex = 0;
+    scheduleData.forEach((s) => {
+      const key = `${s.className} — ${s.courseName}`;
+      if (!map.has(key)) {
+        map.set(key, COLORS[colorIndex % COLORS.length]);
+        colorIndex++;
+      }
+    });
+    return map;
+  }, [scheduleData]);
+
   const courses = useMemo(
-    () => [...new Set(STUDENT_CLASSES.map((c) => c.course))],
-    []
+    () => [...new Set(scheduleData.map((c) => c.courseName))],
+    [scheduleData]
   );
 
   const legendItems = useMemo(
     () =>
-      STUDENT_CLASSES.map((c) => ({
-        course: `${c.className} — ${c.course}`,
-        color: c.color,
+      Array.from(classColors.entries()).map(([course, color]) => ({
+        course,
+        color,
       })),
-    []
+    [classColors]
   );
 
   const filteredEvents = useMemo(() => {
-    const month = currentDate.getMonth();
-    const year = currentDate.getFullYear();
-
-    return getStudentCalendarEvents().filter((event) => {
-      const eventDate = new Date(event.date);
-      const matchesMonth =
-        eventDate.getMonth() === month && eventDate.getFullYear() === year;
-      const matchesSearch =
-        search === "" ||
-        event.className.toLowerCase().includes(search.toLowerCase()) ||
-        event.course.toLowerCase().includes(search.toLowerCase()) ||
-        (event.teacher ?? "").toLowerCase().includes(search.toLowerCase());
-      const matchesCourse = courseFilter === "all" || event.course === courseFilter;
-      return matchesMonth && matchesSearch && matchesCourse;
-    });
-  }, [currentDate, search, courseFilter]);
+    return scheduleData
+      .filter((event) => {
+        const matchesSearch =
+          search === "" ||
+          event.className?.toLowerCase().includes(search.toLowerCase()) ||
+          event.courseName?.toLowerCase().includes(search.toLowerCase()) ||
+          event.teacherName?.toLowerCase().includes(search.toLowerCase());
+        const matchesCourse =
+          courseFilter === "all" || event.courseName === courseFilter;
+        return matchesSearch && matchesCourse;
+      })
+      .map((event) => ({
+        id: event.sessionId,
+        classId: event.sessionId, // we can use sessionId to navigate
+        date: event.date,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        course: event.courseName,
+        className: event.className,
+        lessonNumber: event.lessonTitle,
+        studentCount: 0,
+        teacher: event.teacherName,
+        room: event.room || undefined,
+        meetingUrl: event.meetingUrl || undefined,
+        status: (event.status?.toLowerCase() as any) || "scheduled",
+        color: classColors.get(`${event.className} — ${event.courseName}`) || COLORS[0],
+        attended: event.attended,
+      })) as CalendarOverviewEvent[];
+  }, [scheduleData, search, courseFilter, classColors]);
 
   const goToMonth = (year: number, month: number) => {
     setCurrentDate(new Date(year, month, 1));
@@ -88,14 +153,20 @@ export default function StudentScheduleOverviewPage() {
         <CourseLegend items={legendItems} />
       </div>
 
-      <TeacherCalendar
-        year={currentDate.getFullYear()}
-        month={currentDate.getMonth()}
-        events={filteredEvents}
-        onEventClick={(classId) =>
-          router.push(`/dashboard/student/schedule/${classId}`)
-        }
-      />
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center text-slate-500">
+          Đang tải lịch học...
+        </div>
+      ) : (
+        <TeacherCalendar
+          year={currentDate.getFullYear()}
+          month={currentDate.getMonth()}
+          events={filteredEvents}
+          onEventClick={(sessionId) =>
+            router.push(`/dashboard/student/schedule/${sessionId}`)
+          }
+        />
+      )}
     </DashboardLayout>
   );
 }
