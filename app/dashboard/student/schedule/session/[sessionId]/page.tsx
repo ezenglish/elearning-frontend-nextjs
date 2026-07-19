@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { studentService } from "@/src/services/student.service";
@@ -268,9 +269,12 @@ export default function StudentSessionDetailPage({
                           {assignment.title}
                         </span>
                       </div>
-                      <button className="rounded-lg bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-600 transition-all shadow-sm">
+                      <Link
+                        href={`/homework/${assignment.assignment_id}`}
+                        className="rounded-lg bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-600 transition-all shadow-sm"
+                      >
                         LÀM BÀI
-                      </button>
+                      </Link>
                     </div>
                   ))}
                 </div>
