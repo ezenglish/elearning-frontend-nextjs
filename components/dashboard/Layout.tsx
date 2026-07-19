@@ -66,7 +66,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-[calc(100vh-5.5rem)] bg-[#F8F9FA]">
       <div
-        className={`section-container py-6 pt-24 ${
+        className={`section-container py-6 ${
           isFocusLayout ? "max-w-[1600px]" : ""
         }`}
       >
