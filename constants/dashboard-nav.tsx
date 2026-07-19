@@ -93,19 +93,16 @@ export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Lịch giảng dạy", href: "/dashboard/teacher/schedule", icon: <CalendarIcon /> },
   { label: "Lớp học", href: "/dashboard/teacher/classes", icon: <UsersIcon /> },
   { label: "Học viên", href: "/dashboard/teacher/students", icon: <TrendingUpIcon /> },
-  { label: "Bài tập", href: "/dashboard/teacher/assignments", icon: <ClipboardIcon /> },
   { label: "Nội dung khóa học", href: "/dashboard/teacher/courses", icon: <LayersIcon /> },
-  { label: "Study Sets", href: "/dashboard/teacher/study-sets", icon: <CardsIcon /> },
+  { label: "Flashcards", href: "/dashboard/teacher/study-sets", icon: <CardsIcon /> },
 ];
 
 // ── Student ─────────────────────────────────────────────
 export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Tổng quan", href: "/dashboard/student", icon: <HomeIcon /> },
   { label: "Lịch học", href: "/dashboard/student/schedule", icon: <CalendarIcon /> },
-  { label: "Khóa học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
+  { label: "Lớp học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
   { label: "Flashcards", href: "/dashboard/student/flashcards", icon: <CardsIcon /> },
-  { label: "Tiến độ", href: "/dashboard/student/progress", icon: <TrendingUpIcon /> },
-  { label: "Chứng chỉ", href: "/dashboard/student/certificates", icon: <AwardIcon /> },
 ];
 
 export const SCHEDULE_ROUTES = {

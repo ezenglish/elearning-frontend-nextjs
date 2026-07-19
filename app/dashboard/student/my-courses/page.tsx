@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { courseService } from "@/src/services/course.service";
-import type { Course } from "@/src/types/course.type";
+import { studentService } from "@/src/services/student.service";
 
 const LEVEL_LABELS: Record<string, string> = {
   beginner: "Cơ bản",
@@ -19,8 +18,8 @@ const LEVEL_COLORS: Record<string, string> = {
   advanced: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-function CourseCard({ course }: { course: Course }) {
-  const levelLabel = LEVEL_LABELS[course.level] ?? course.level;
+function CourseCard({ course }: { course: any }) {
+  const levelLabel = LEVEL_LABELS[course.level] ?? course.level ?? "Cơ bản";
   const levelColor =
     LEVEL_COLORS[course.level] ?? "bg-slate-50 text-slate-600 border-slate-200";
 
@@ -28,11 +27,11 @@ function CourseCard({ course }: { course: Course }) {
     <article className="group flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_16px_40px_-18px_rgba(15,23,42,0.25)] overflow-hidden">
       {/* Thumbnail */}
       <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-100">
-        {course.thumbnail_url ? (
+        {course.thumbnailUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={course.thumbnail_url}
-            alt={course.title}
+            src={course.thumbnailUrl}
+            alt={course.courseName}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -64,26 +63,25 @@ function CourseCard({ course }: { course: Course }) {
       {/* Content */}
       <div className="flex flex-1 flex-col p-5">
         <h3 className="line-clamp-2 text-sm font-bold text-slate-900 leading-snug">
-          {course.title}
+          {course.className} - {course.courseName}
         </h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Giáo viên: <span className="font-medium text-slate-700">{course.teacherName}</span>
+        </p>
 
-        {course.short_description && (
+        {course.shortDescription && (
           <p className="mt-2 line-clamp-2 text-xs text-slate-500 leading-relaxed">
-            {course.short_description}
+            {course.shortDescription}
           </p>
         )}
 
         <div className="mt-auto pt-4 flex items-center justify-between">
-          {course.price === 0 ? (
-            <span className="text-sm font-bold text-emerald-600">Miễn phí</span>
-          ) : (
-            <span className="text-sm font-bold text-blue-700">
-              {course.price.toLocaleString("vi-VN")}₫
-            </span>
-          )}
+          <span className="text-sm font-bold text-emerald-600">
+            {course.status === "ACTIVE" ? "Đang học" : "Đã hoàn thành"}
+          </span>
 
           <Link
-            href={`/dashboard/student/my-courses/${course.id}`}
+            href={`/dashboard/student/my-courses/${course.classId}`}
             className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700 active:scale-95"
           >
             Tiếp tục học
@@ -109,7 +107,7 @@ function SkeletonCard() {
 }
 
 export default function MyCoursesPage() {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,14 +118,14 @@ export default function MyCoursesPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await courseService.getEnrolled();
+        const data = await studentService.getMyClasses();
         if (!cancelled) setCourses(data);
       } catch (err) {
         if (!cancelled) {
           const msg =
             err instanceof Error
               ? err.message
-              : "Không thể tải danh sách khóa học.";
+              : "Không thể tải danh sách lớp học.";
           setError(msg);
         }
       } finally {
@@ -145,8 +143,8 @@ export default function MyCoursesPage() {
     <DashboardLayout
       requiredRole="student"
       roleLabel="Học viên"
-      title="Khóa học của tôi"
-      subtitle="Tất cả khóa học bạn đang theo học."
+      title="Lớp học của tôi"
+      subtitle="Danh sách các lớp học bạn đã, đang và sắp tham gia."
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
       {/* Loading */}
@@ -202,16 +200,16 @@ export default function MyCoursesPage() {
             />
           </svg>
           <p className="text-base font-bold text-slate-700">
-            Bạn chưa đăng ký khóa học nào
+            Bạn chưa tham gia lớp học nào
           </p>
           <p className="mt-2 text-sm text-slate-500">
-            Khám phá khóa học và bắt đầu hành trình học tập của bạn ngay hôm nay.
+            Khám phá các khóa học và đăng ký để bắt đầu hành trình học tập của bạn.
           </p>
           <a
             href="/"
             className="mt-6 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
           >
-            Khám phá khóa học
+            Khám phá ngay
           </a>
         </div>
       )}
@@ -220,11 +218,11 @@ export default function MyCoursesPage() {
       {!loading && !error && courses.length > 0 && (
         <>
           <p className="mb-4 text-sm text-slate-500">
-            {courses.length} khóa học đang theo học
+            {courses.length} lớp học đang tham gia
           </p>
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in">
             {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard key={course.classId} course={course} />
             ))}
           </div>
         </>
