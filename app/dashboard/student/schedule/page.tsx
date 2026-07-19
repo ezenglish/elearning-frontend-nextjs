@@ -163,7 +163,7 @@ export default function StudentScheduleOverviewPage() {
           month={currentDate.getMonth()}
           events={filteredEvents}
           onEventClick={(sessionId) =>
-            router.push(`/dashboard/student/schedule/${sessionId}`)
+            router.push(`/dashboard/student/schedule/session/${sessionId}`)
           }
         />
       )}
