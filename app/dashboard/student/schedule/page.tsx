@@ -7,9 +7,9 @@ import CalendarToolbar from "@/components/schedule/CalendarToolbar";
 import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { formatMonthYear } from "@/src/mock/schedule";
-import { studentService, type StudentScheduleItem } from "@/src/services/student.service";
-import type { CalendarOverviewEvent, ClassColor } from "@/src/mock/schedule";
+import { formatMonthYear } from "@/mock/schedule";
+import { studentService, type StudentScheduleItem } from "@/services/student.service";
+import type { CalendarOverviewEvent, ClassColor } from "@/mock/schedule";
 
 const COLORS: ClassColor[] = [
   "blue",

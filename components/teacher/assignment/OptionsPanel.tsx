@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getApiErrorMessage } from "@/src/lib/api-error";
-import { assignmentService } from "@/src/services/assignment.service";
-import type { QuestionOption } from "@/src/types/assignment.type";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { assignmentService } from "@/services/assignment.service";
+import type { QuestionOption } from "@/types/assignment.type";
 
 type OptionsPanelProps = {
   questionId: string;

@@ -1,4 +1,4 @@
-import api from "@/src/lib/axios";
+import api from "@/lib/axios";
 import type {
   AssignmentPart,
   AssignmentQuestion,
@@ -25,7 +25,7 @@ import type {
   UpdatePartRequest,
   UpdateQuestionGroupRequest,
   UpdateQuestionRequest,
-} from "@/src/types/assignment.type";
+} from "@/types/assignment.type";
 
 
 function normalizeStatus(value: unknown): AssignmentStatus {
@@ -403,17 +403,17 @@ export const assignmentService = {
    * GET /assignments/:assignmentId/history
    * Lấy lịch sử tất cả các lần làm bài (official + practices).
    */
-  getHistory: async (assignmentId: string): Promise<import("@/src/types/assignment.type").AssignmentHistory> => {
+  getHistory: async (assignmentId: string): Promise<import("@/types/assignment.type").AssignmentHistory> => {
     const res = await api.get(`/assignments/${assignmentId}/history`);
     const wrapper = res.data as Record<string, unknown>;
     const raw = ((wrapper.data as Record<string, unknown>) ?? wrapper) as Record<string, unknown>;
 
-    function parseRecord(item: Record<string, unknown>): import("@/src/types/assignment.type").AttemptRecord {
+    function parseRecord(item: Record<string, unknown>): import("@/types/assignment.type").AttemptRecord {
       return {
         attempt_id: String(item.attempt_id ?? item.attemptId ?? item.id ?? ""),
-        attempt_type: (String(item.attempt_type ?? item.attemptType ?? "official")) as import("@/src/types/assignment.type").AttemptType,
+        attempt_type: (String(item.attempt_type ?? item.attemptType ?? "official")) as import("@/types/assignment.type").AttemptType,
         attempt_no: Number(item.attempt_no ?? item.attemptNo ?? 1),
-        status: String(item.status ?? "submitted") as import("@/src/types/assignment.type").AttemptStatus,
+        status: String(item.status ?? "submitted") as import("@/types/assignment.type").AttemptStatus,
         score: item.score != null ? Number(item.score) : null,
         total_correct: item.total_correct != null ? Number(item.total_correct) : item.correct != null ? Number(item.correct) : null,
         total_questions: item.total_questions != null ? Number(item.total_questions) : item.total != null ? Number(item.total) : null,

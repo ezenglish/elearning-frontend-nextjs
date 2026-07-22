@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { courseService } from "@/src/services/course.service";
-import type { Course } from "@/src/types/course.type";
+import { courseService } from "@/services/course.service";
+import type { Course } from "@/types/course.type";
 
 function formatUpdatedAt(value?: string): string {
   if (!value) return "Chưa có thông tin cập nhật";

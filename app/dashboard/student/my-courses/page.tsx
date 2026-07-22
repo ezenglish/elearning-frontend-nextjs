@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { studentService } from "@/src/services/student.service";
+import { studentService } from "@/services/student.service";
 
 const LEVEL_LABELS: Record<string, string> = {
   beginner: "Cơ bản",

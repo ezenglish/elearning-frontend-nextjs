@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { assignmentService } from "@/src/services/assignment.service";
+import { assignmentService } from "@/services/assignment.service";
 import type {
   AttemptData,
   AssignmentHistory,
@@ -11,7 +11,7 @@ import type {
   FullPart,
   FullQuestionGroup,
   FullQuestion,
-} from "@/src/types/assignment.type";
+} from "@/types/assignment.type";
 import ExamHeader from "@/components/homework/ExamHeader";
 import ExamSidebar from "@/components/homework/ExamSidebar";
 import ExamQuestionContent, {

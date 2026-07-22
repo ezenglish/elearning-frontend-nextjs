@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { storage } from "@/src/lib/storage";
+import { storage } from "@/lib/storage";
 
 type UserRole = "student" | "teacher" | "admin";
 

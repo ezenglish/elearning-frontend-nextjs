@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/Header";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
 type DashboardLayoutProps = {
   requiredRole: "student" | "teacher" | "admin";

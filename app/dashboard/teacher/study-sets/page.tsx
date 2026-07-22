@@ -92,10 +92,10 @@ export default function StudySetsPage() {
     if (studySetToDuplicate) {
       try {
         const original = await flashcardService.getStudySetDetails(studySetToDuplicate.id);
-        const newSet = await flashcardService.createStudySet({ 
-          title: newTitle, 
-          description: original.description, 
-          visibility: original.visibility 
+        const newSet = await flashcardService.createStudySet({
+          title: newTitle,
+          description: original.description,
+          visibility: original.visibility ?? "public"
         });
         
         // Refetch or prepend
@@ -118,7 +118,7 @@ export default function StudySetsPage() {
   const filteredAndSortedSets = studySets
     .filter(set => {
       const matchesSearch = set.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                           set.description.toLowerCase().includes(searchQuery.toLowerCase());
+                           (set.description ?? "").toLowerCase().includes(searchQuery.toLowerCase());
       const matchesVisibility = filterVisibility === "all" || set.visibility === filterVisibility;
       return matchesSearch && matchesVisibility;
     })

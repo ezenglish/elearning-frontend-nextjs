@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { AuthUser } from "@/src/types/auth.type";
-import { storage } from "@/src/lib/storage";
+import type { AuthUser } from "@/types/auth.type";
+import { storage } from "@/lib/storage";
 
 export type AuthSnapshot = {
   token: string | null;

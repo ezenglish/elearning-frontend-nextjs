@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { materialService } from "@/src/services/material.service";
-import type { SessionMaterial } from "@/src/types/material.type";
-import type { CourseSession } from "@/src/types/session.type";
+import { materialService } from "@/services/material.service";
+import type { SessionMaterial } from "@/types/material.type";
+import type { CourseSession } from "@/types/session.type";
 
 type SessionMaterialsPanelProps = {
   session: CourseSession | null;

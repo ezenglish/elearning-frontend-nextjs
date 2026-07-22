@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
 import ClassScheduleView from "@/components/schedule/ClassScheduleView";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { getTeacherClassById } from "@/src/mock/schedule";
+import { getTeacherClassById } from "@/mock/schedule";
 
 type PageProps = {
   params: Promise<{ classId: string }>;

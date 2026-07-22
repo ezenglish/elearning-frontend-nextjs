@@ -1,4 +1,4 @@
-import { AuthUser } from "@/src/types/auth.type";
+import { AuthUser } from "@/types/auth.type";
 
 const isBrowser = typeof window !== "undefined";
 

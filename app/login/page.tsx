@@ -7,8 +7,8 @@ import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import SocialLogin from "@/components/auth/SocialLogin";
 import AuthCentered from "@/components/auth/AuthCentered";
-import { authService } from "@/src/services/auth.service"; 
-import { storage } from "@/src/lib/storage";
+import { authService } from "@/services/auth.service"; 
+import { storage } from "@/lib/storage";
 
 type LoginForm = {
   email: string;

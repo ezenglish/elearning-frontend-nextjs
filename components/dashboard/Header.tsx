@@ -3,8 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
-import { storage } from "@/src/lib/storage";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
+import { storage } from "@/lib/storage";
 
 function getDisplayName(user: unknown): string {
   if (!user || typeof user !== "object") return "";

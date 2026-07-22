@@ -26,7 +26,7 @@ import {
   formatTimeRange,
   getSessionLabel,
 } from "@/components/teacher/session-display";
-import type { CourseSession } from "@/src/types/session.type";
+import type { CourseSession } from "@/types/session.type";
 
 type SortableSessionListProps = {
   courseId: string;

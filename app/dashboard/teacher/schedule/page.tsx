@@ -7,10 +7,10 @@ import CalendarToolbar from "@/components/schedule/CalendarToolbar";
 import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { formatMonthYear } from "@/src/mock/schedule";
+import { formatMonthYear } from "@/mock/schedule";
 import { useEffect } from "react";
-import { teacherService } from "@/src/services/teacher.service";
-import { ScheduleSession } from "@/src/types/session.type";
+import { teacherService } from "@/services/teacher.service";
+import { ScheduleSession } from "@/types/session.type";
 
 export default function TeacherScheduleOverviewPage() {
   const router = useRouter();

@@ -10,7 +10,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { storage } from "@/src/lib/storage";
+import { storage } from "@/lib/storage";
 import UserDropdown from "@/components/navbar/UserDropdown";
 
 function normalizeRole(role: unknown): string {

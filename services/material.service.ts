@@ -1,5 +1,5 @@
-import api from "@/src/lib/axios";
-import type { SessionMaterial, UpdateMaterialRequest } from "@/src/types/material.type";
+import api from "@/lib/axios";
+import type { SessionMaterial, UpdateMaterialRequest } from "@/types/material.type";
 
 function normalizeMaterial(raw: Record<string, unknown>): SessionMaterial {
   return {

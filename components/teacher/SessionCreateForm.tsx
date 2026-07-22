@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { sessionService } from "@/src/services/session.service";
-import type { CreateCourseSessionRequest } from "@/src/types/session.type";
+import { sessionService } from "@/services/session.service";
+import type { CreateCourseSessionRequest } from "@/types/session.type";
 
 type SessionCreateFormProps = {
   courseId: string;

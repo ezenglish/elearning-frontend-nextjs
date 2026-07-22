@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSessionLabel } from "@/components/teacher/session-display";
-import { getApiErrorMessage } from "@/src/lib/api-error";
-import { assignmentService } from "@/src/services/assignment.service";
-import { sessionService } from "@/src/services/session.service";
-import type { SessionAssignment } from "@/src/types/assignment.type";
-import type { CourseSession } from "@/src/types/session.type";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { assignmentService } from "@/services/assignment.service";
+import { sessionService } from "@/services/session.service";
+import type { SessionAssignment } from "@/types/assignment.type";
+import type { CourseSession } from "@/types/session.type";
 import AssignmentFormModal from "./assignment/AssignmentFormModal";
 import CollapsibleSection from "./assignment/CollapsibleSection";
 import PartsPanel from "./assignment/PartsPanel";

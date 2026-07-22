@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { studentService } from "@/src/services/student.service";
+import { studentService } from "@/services/student.service";
 
 // ── Icons ──────────────────────────────────────────────
 function ArrowLeftIcon() {

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { courseService } from "@/src/services/course.service";
-import type { CourseLevel, CreateCourseRequest } from "@/src/types/course.type";
+import { courseService } from "@/services/course.service";
+import type { CourseLevel, CreateCourseRequest } from "@/types/course.type";
 
 interface Category {
   category_id: string;

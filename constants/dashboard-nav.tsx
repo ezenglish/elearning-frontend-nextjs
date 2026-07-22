@@ -95,6 +95,8 @@ export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Học viên", href: "/dashboard/teacher/students", icon: <TrendingUpIcon /> },
   { label: "Nội dung khóa học", href: "/dashboard/teacher/courses", icon: <LayersIcon /> },
   { label: "Flashcards", href: "/dashboard/teacher/study-sets", icon: <CardsIcon /> },
+  { label: "Đề thi", href: "/teacher/exam-management/assignments", icon: <ClipboardIcon /> },
+  { label: "Sách đề thi", href: "/teacher/exam-management/books", icon: <BookOpenIcon /> },
 ];
 
 // ── Student ─────────────────────────────────────────────

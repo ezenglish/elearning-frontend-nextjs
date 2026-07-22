@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getApiErrorMessage } from "@/src/lib/api-error";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   ASSIGNMENT_TYPE_OPTIONS,
   assignmentService,
-} from "@/src/services/assignment.service";
-import type { AssignmentType, SessionAssignment } from "@/src/types/assignment.type";
+} from "@/services/assignment.service";
+import type { AssignmentType, SessionAssignment } from "@/types/assignment.type";
 import EntityModal from "./EntityModal";
 import { INPUT_CLASS, SELECT_CLASS } from "./shared";
 

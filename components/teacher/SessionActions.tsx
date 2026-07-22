@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { sessionService } from "@/src/services/session.service";
-import type { CourseSession } from "@/src/types/session.type";
+import { sessionService } from "@/services/session.service";
+import type { CourseSession } from "@/types/session.type";
 import SessionEditModal from "./SessionEditModal";
 
 function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {

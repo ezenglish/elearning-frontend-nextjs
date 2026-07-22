@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import ProfileSummary from "@/components/profile/ProfileSummary";
 import ProfileForm from "@/components/profile/ProfileForm";
 import ChangePassword from "@/components/profile/ChangePassword";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
 type UserRole = "student" | "teacher" | "admin";
 

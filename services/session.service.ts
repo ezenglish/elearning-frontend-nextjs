@@ -1,10 +1,10 @@
-import api from "@/src/lib/axios";
+import api from "@/lib/axios";
 import type {
   CourseSession,
   CreateCourseSessionRequest,
   ReorderSessionItem,
   UpdateCourseSessionRequest,
-} from "@/src/types/session.type";
+} from "@/types/session.type";
 
 function normalizeStatus(value: unknown): CourseSession["status"] {
   const status = typeof value === "string" ? value.toLowerCase() : "";

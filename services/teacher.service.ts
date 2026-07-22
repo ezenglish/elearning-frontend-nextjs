@@ -1,5 +1,5 @@
-import api from "@/src/lib/axios";
-import { ScheduleSession } from "@/src/types/session.type";
+import api from "@/lib/axios";
+import { ScheduleSession } from "@/types/session.type";
 
 export const teacherService = {
   getSchedule: async (from?: string, to?: string): Promise<ScheduleSession[]> => {

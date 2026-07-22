@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { CalendarOverviewEvent } from "@/src/mock/schedule";
+import type { CalendarOverviewEvent } from "@/mock/schedule";
 import CalendarEvent from "./CalendarEvent";
 
 type TeacherCalendarProps = {

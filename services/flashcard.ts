@@ -27,7 +27,7 @@ const getHeaders = () => {
 export const flashcardService = {
   // --- Study Sets ---
 
-  createStudySet: async (data: { title: string; description: string; visibility: string }) => {
+  createStudySet: async (data: { title: string; description?: string; visibility: string }) => {
     const response = await axios.post<{
       study_set_id: string;
       title: string;

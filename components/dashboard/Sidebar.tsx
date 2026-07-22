@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
-import { storage } from "@/src/lib/storage";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
+import { storage } from "@/lib/storage";
 
 export type SidebarItem = {
   label: string;

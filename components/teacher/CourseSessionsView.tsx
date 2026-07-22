@@ -7,10 +7,10 @@ import SortableSessionList from "@/components/teacher/SortableSessionList";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import { applySessionOrder } from "@/components/teacher/session-display";
-import { courseService } from "@/src/services/course.service";
-import { sessionService } from "@/src/services/session.service";
-import type { Course } from "@/src/types/course.type";
-import type { CourseSession } from "@/src/types/session.type";
+import { courseService } from "@/services/course.service";
+import { sessionService } from "@/services/session.service";
+import type { Course } from "@/types/course.type";
+import type { CourseSession } from "@/types/session.type";
 
 type CourseSessionsViewProps = {
   courseId: string;

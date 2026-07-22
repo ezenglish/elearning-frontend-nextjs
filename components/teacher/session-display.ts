@@ -1,4 +1,4 @@
-import type { CourseSession, SessionStatus } from "@/src/types/session.type";
+import type { CourseSession, SessionStatus } from "@/types/session.type";
 
 export const STATUS_LABELS: Record<SessionStatus, string> = {
   scheduled: "Sắp diễn ra",

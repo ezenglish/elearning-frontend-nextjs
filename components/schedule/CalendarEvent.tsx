@@ -1,7 +1,7 @@
 "use client";
 
-import type { CalendarOverviewEvent } from "@/src/mock/schedule";
-import { CLASS_COLOR_STYLES } from "@/src/mock/schedule";
+import type { CalendarOverviewEvent } from "@/mock/schedule";
+import { CLASS_COLOR_STYLES } from "@/mock/schedule";
 
 type CalendarEventProps = {
   event: CalendarOverviewEvent;

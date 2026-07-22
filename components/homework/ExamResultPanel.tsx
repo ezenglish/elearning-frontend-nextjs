@@ -1,6 +1,6 @@
 "use client";
 
-import type { AttemptRecord } from "@/src/types/assignment.type";
+import type { AttemptRecord } from "@/types/assignment.type";
 
 interface ExamResultPanelProps {
   assignmentTitle: string;

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { classService } from "@/services/class";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import axios from "axios";
 
 interface CreateClassModalProps {

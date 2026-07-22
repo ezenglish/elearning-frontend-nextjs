@@ -1,5 +1,5 @@
-import api from "@/src/lib/axios";
-import type { Course, CreateCourseRequest, CourseLevel} from "@/src/types/course.type";
+import api from "@/lib/axios";
+import type { Course, CreateCourseRequest, CourseLevel} from "@/types/course.type";
 
 function normalizeCourse(raw: Record<string, unknown>): Course {
   const course =

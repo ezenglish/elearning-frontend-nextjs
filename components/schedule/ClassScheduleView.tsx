@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ScheduleFilter, ScheduleLesson } from "@/constants/schedule";
-import type { TeacherClassSchedule } from "@/src/mock/schedule";
+import type { TeacherClassSchedule } from "@/mock/schedule";
 import ClassSummary from "./ClassSummary";
 import LessonDrawer from "./LessonDrawer";
 import RoadmapView from "./RoadmapView";

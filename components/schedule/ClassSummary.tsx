@@ -1,5 +1,5 @@
-import type { TeacherClassSchedule } from "@/src/mock/schedule";
-import { CLASS_COLOR_STYLES } from "@/src/mock/schedule";
+import type { TeacherClassSchedule } from "@/mock/schedule";
+import { CLASS_COLOR_STYLES } from "@/mock/schedule";
 
 type ClassSummaryProps = {
   classData: TeacherClassSchedule;

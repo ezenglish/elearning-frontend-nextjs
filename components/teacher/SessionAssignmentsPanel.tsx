@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSessionLabel } from "@/components/teacher/session-display";
-import { assignmentService } from "@/src/services/assignment.service";
-import type { AssignmentStatus, SessionAssignment } from "@/src/types/assignment.type";
-import type { CourseSession } from "@/src/types/session.type";
+import { assignmentService } from "@/services/assignment.service";
+import type { AssignmentStatus, SessionAssignment } from "@/types/assignment.type";
+import type { CourseSession } from "@/types/session.type";
 
 type SessionAssignmentsPanelProps = {
   session: CourseSession | null;

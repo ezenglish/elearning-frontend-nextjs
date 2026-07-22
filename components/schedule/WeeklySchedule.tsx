@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { ScheduleLesson } from "@/constants/schedule";
-import { WEEKDAY_LABELS, parseLessonDate } from "@/src/mock/schedule";
+import { WEEKDAY_LABELS, parseLessonDate } from "@/mock/schedule";
 import EmptyState from "./EmptyState";
 import LessonCard from "./LessonCard";
 

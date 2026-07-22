@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getApiErrorMessage } from "@/src/lib/api-error";
-import { sessionService } from "@/src/services/session.service";
-import type { CourseSession } from "@/src/types/session.type";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { sessionService } from "@/services/session.service";
+import type { CourseSession } from "@/types/session.type";
 
 type SessionEditModalProps = {
   session: CourseSession | null;

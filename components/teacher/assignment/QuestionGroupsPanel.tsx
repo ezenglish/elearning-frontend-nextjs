@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { getApiErrorMessage } from "@/src/lib/api-error";
-import { assignmentService } from "@/src/services/assignment.service";
-import type { QuestionGroup } from "@/src/types/assignment.type";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { assignmentService } from "@/services/assignment.service";
+import type { QuestionGroup } from "@/types/assignment.type";
 import CollapsibleSection from "./CollapsibleSection";
 import EntityModal from "./EntityModal";
 import QuestionsPanel from "./QuestionsPanel";

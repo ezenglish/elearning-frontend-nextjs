@@ -1,42 +1,25 @@
 export interface StudySet {
+  set_id?: string;
   study_set_id: string;
   title: string;
-  description: string;
-  visibility: "public" | "private";
-  total_terms: number;
+  description?: string;
   created_at?: string;
-}
-
-export interface Flashcard {
-  term_id: string;
-  term: string;
-  definition: string;
-  pronunciation?: string;
-  part_of_speech?: string;
-  image_url?: string;
-  audio_url?: string;
-  example?: string;
-  example_translation?: string;
-  note?: string;
-  order_index?: number;
+  updated_at?: string;
+  total_terms: number;
+  visibility?: "public" | "private";
 }
 
 export interface LearnQuestion {
   termId?: string;
   term_id?: string;
-  term?: string;
-  prompt?: string;
-  questionText?: string;
-  question_text?: string;
-  definition?: string;
+  prompt: string;
+  term: string;
+  definition: string;
   options?: string[];
   choices?: string[];
   explanation?: string;
-}
-
-export interface LearnStartResponse {
-  progress: Record<string, unknown>;
-  firstQuestion: LearnQuestion;
+  example?: string;
+  note?: string;
 }
 
 export interface AnswerResult {
@@ -47,85 +30,41 @@ export interface AnswerResult {
   nextQuestion?: LearnQuestion;
 }
 
+export interface LearnStartResponse {
+  firstQuestion: LearnQuestion;
+}
+
 export interface MatchGame {
-  left: Array<Pick<Flashcard, "term_id" | "term"> & Record<string, unknown>>;
-  right: Array<{ definition: string; term_id?: string; termId?: string } & Record<string, unknown>>;
-}
-
-export type TestQuestionType = "multiple_choice" | "written" | "true_false";
-
-export interface TestQuestion {
-  termId?: string;
-  term_id?: string;
-  type: TestQuestionType;
-  term?: string;
-  prompt?: string;
-  questionText?: string;
-  question_text?: string;
-  definition?: string;
-  promptDefinition?: string;
-  options?: string[];
-  choices?: string[];
-}
-
-export interface TestAnswer {
-  termId: string;
-  type: TestQuestionType;
-  userAnswer: string | boolean;
-  promptDefinition?: string;
-}
-
-export interface TestResult {
-  score?: number;
-  accuracy?: number;
-  correctCount?: number;
-  correct_count?: number;
-  totalQuestions?: number;
-  total_questions?: number;
-  results?: unknown[];
-  correctAnswers?: unknown[];
-  incorrectAnswers?: unknown[];
-  correct_answers?: unknown[];
-  incorrect_answers?: unknown[];
-}
-
-export interface StudySetProgress {
-  masteredWords?: number;
-  mastered_words?: number;
-  learningWords?: number;
-  learning_words?: number;
-  needReview?: number;
-  need_review?: number;
-  accuracy?: number;
-  studyStreak?: number;
-  study_streak?: number;
-  totalStudyTime?: number;
-  total_study_time?: number;
-  weeklyLearning?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  weekly_learning?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  accuracyChart?: Array<{ label?: string; date?: string; value?: number; accuracy?: number }>;
-  accuracy_chart?: Array<{ label?: string; date?: string; value?: number; accuracy?: number }>;
-  learnedWords?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  learned_words?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
+  pairs: Array<{ termId: string; term: string; definition: string }>;
 }
 
 export interface StudyHistoryItem {
-  id?: string;
-  date?: string;
+  id: string;
+  date: string;
+  mode: string;
+  score: number;
   created_at?: string;
+  learningMode?: string;
+  learning_mode?: string;
   studySet?: string;
   study_set?: string;
   study_set_title?: string;
-  mode?: string;
-  learningMode?: string;
-  learning_mode?: string;
-  score?: number;
   accuracy?: number;
   studyTime?: number;
   study_time?: number;
 }
 
-export interface StudyStatistics {
+export interface StudySetProgress {
+  mastered: number;
+  learning: number;
+  notStudied: number;
+  total: number;
+  weeklyLearning?: any;
+  weekly_learning?: any;
+  accuracyChart?: any;
+  accuracy_chart?: any;
+  learnedWords?: any;
+  learned_words?: any;
   masteredWords?: number;
   mastered_words?: number;
   learningWords?: number;
@@ -137,18 +76,85 @@ export interface StudyStatistics {
   study_streak?: number;
   totalStudyTime?: number;
   total_study_time?: number;
-  weeklyLearning?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  weekly_learning?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  accuracyChart?: Array<{ label?: string; date?: string; value?: number; accuracy?: number }>;
-  accuracy_chart?: Array<{ label?: string; date?: string; value?: number; accuracy?: number }>;
-  learnedWords?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
-  learned_words?: Array<{ label?: string; date?: string; value?: number; count?: number }>;
+}
+
+export interface StudyStatistics {
+  totalTimeStudied: number;
+  total_time_studied?: number;
+  totalTermsMastered: number;
+  total_terms_mastered?: number;
+  studyStreaks: number;
+  study_streaks?: number;
+  continueLearning?: StudySet;
+  continue_learning?: StudySet;
   favoriteStudySets?: StudySet[];
   favorite_study_sets?: StudySet[];
   recentlyStudied?: StudySet[];
   recently_studied?: StudySet[];
-  continueLearning?: StudySet & { progress?: number; needReview?: number; need_review?: number };
-  continue_learning?: StudySet & { progress?: number; needReview?: number; need_review?: number };
+  needReview?: number;
+  need_review?: number;
   wordsLearned?: number;
   words_learned?: number;
+  accuracy?: number;
+  totalStudyTime?: number;
+  total_study_time?: number;
+}
+
+export type TestQuestionType = "MULTIPLE_CHOICE" | "TRUE_FALSE" | "WRITTEN" | "multiple_choice" | "true_false" | "written";
+
+export interface TestQuestion {
+  id?: string;
+  type: TestQuestionType;
+  prompt?: string;
+  options?: string[];
+  choices?: string[];
+  termId?: string;
+  term_id?: string;
+  term?: string;
+  definition?: string;
+  correctAnswer?: string;
+  correct_answer?: string;
+  promptDefinition?: string;
+  questionText?: string;
+  question_text?: string;
+  instruction?: string;
+}
+
+export interface TestAnswer {
+  questionId?: string;
+  answer?: string;
+  termId?: string;
+  term_id?: string;
+  type?: TestQuestionType;
+  userAnswer?: string | boolean;
+  user_answer?: string | boolean;
+  promptDefinition?: string;
+  prompt_definition?: string;
+}
+
+export interface TestResult {
+  score?: number;
+  correctAnswers?: number;
+  correct_answers?: number;
+  correctCount?: number;
+  correct_count?: number;
+  totalQuestions?: number;
+  total_questions?: number;
+  results?: unknown[];
+  accuracy?: number;
+}
+
+export interface Flashcard {
+  term_id: string;
+  set_id: string;
+  term: string;
+  definition: string;
+  pronunciation?: string;
+  part_of_speech?: string;
+  example?: string;
+  example_translation?: string;
+  note?: string;
+  image_url?: string;
+  audio_url?: string;
+  order_index?: number;
 }
