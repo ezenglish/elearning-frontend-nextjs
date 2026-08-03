@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -59,61 +59,49 @@ import {
   Clock,
 } from "lucide-react";
 import Link from "next/link";
+import api from "@/lib/axios";
 
-const mockBook = {
-  id: 1,
-  title: "ETS 2024",
-  publisher: "ETS",
-  year: 2024,
-  description: "Official ETS TOEIC practice tests 2024",
-  published: true,
-  totalTests: 5,
+type ExamBook = {
+  book_id: string;
+  title: string;
+  publisher?: string;
+  year?: number;
+  description?: string;
+  is_published: boolean;
 };
 
-const mockAssignments = [
-  { id: 1, title: "ETS 2024 Test 1" },
-  { id: 2, title: "ETS 2024 Test 2" },
-  { id: 3, title: "ETS 2024 Test 3" },
-  { id: 4, title: "ETS 2025 Test 1" },
-];
+type ExamAssignment = {
+  assignment_id: string;
+  title: string;
+  total_questions?: number;
+};
 
-const initialTests = [
-  {
-    id: 1,
-    testNo: 1,
-    title: "Test 1",
-    assignmentTitle: "ETS 2024 Test 1",
-    durationMinutes: 120,
-  },
-  {
-    id: 2,
-    testNo: 2,
-    title: "Test 2",
-    assignmentTitle: "ETS 2024 Test 2",
-    durationMinutes: 120,
-  },
-  {
-    id: 3,
-    testNo: 3,
-    title: "Test 3",
-    assignmentTitle: "ETS 2024 Test 3",
-    durationMinutes: 120,
-  },
-  {
-    id: 4,
-    testNo: 4,
-    title: "Mini Test A",
-    assignmentTitle: "ETS 2025 Test 1",
-    durationMinutes: 60,
-  },
-];
+type ExamTest = {
+  test_id: string;
+  test_no: number;
+  title: string;
+  assignment_id: string;
+  assignment_title?: string;
+  duration_minutes?: number;
+  total_questions?: number;
+};
+
+type ApiData<T> = T | { data: T };
+
+function unwrapData<T>(value: ApiData<T>) {
+  return "data" in Object(value) ? (value as { data: T }).data : (value as T);
+}
 
 function CreateTestDialog({
   open,
   onOpenChange,
+  book,
+  assignments,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  book: ExamBook | null;
+  assignments: ExamAssignment[];
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -121,8 +109,8 @@ function CreateTestDialog({
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Create Test</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Add a new test to {mockBook.title}. Select an assignment to link
-            questions.
+            Add a new test to {book?.title ?? "this book"}. Select an assignment
+            to link questions.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5 py-2">
@@ -133,8 +121,8 @@ function CreateTestDialog({
                 <SelectValue placeholder="Select assignment..." />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {mockAssignments.map((a) => (
-                  <SelectItem key={a.id} value={String(a.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                {assignments.map((a) => (
+                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                     {a.title}
                   </SelectItem>
                 ))}
@@ -172,11 +160,13 @@ function ChangeAssignmentDialog({
   onOpenChange,
   testTitle,
   currentAssignment,
+  assignments,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   testTitle: string;
   currentAssignment: string;
+  assignments: ExamAssignment[];
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -195,8 +185,8 @@ function ChangeAssignmentDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {mockAssignments.map((a) => (
-                  <SelectItem key={a.id} value={a.title} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                {assignments.map((a) => (
+                  <SelectItem key={a.assignment_id} value={a.title} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                     {a.title}
                   </SelectItem>
                 ))}
@@ -218,9 +208,11 @@ function ChangeAssignmentDialog({
 function EditBookDialog({
   open,
   onOpenChange,
+  book,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  book: ExamBook | null;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -231,21 +223,21 @@ function EditBookDialog({
         <div className="space-y-5 py-2">
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Title</Label>
-            <Input defaultValue={mockBook.title} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input defaultValue={book?.title} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="font-medium text-gray-700">Publisher</Label>
-              <Input defaultValue={mockBook.publisher} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input defaultValue={book?.publisher} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
             <div className="space-y-2">
               <Label className="font-medium text-gray-700">Year</Label>
-              <Input type="number" defaultValue={mockBook.year} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input type="number" defaultValue={book?.year} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
           </div>
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Description</Label>
-            <Input defaultValue={mockBook.description} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input defaultValue={book?.description} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
@@ -260,18 +252,52 @@ function EditBookDialog({
 }
 
 export default function BookDetailPage({
-  params,
+  params: paramsPromise,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const params = use(paramsPromise);
   const [createTestOpen, setCreateTestOpen] = useState(false);
   const [editBookOpen, setEditBookOpen] = useState(false);
   const [changeAssignmentTarget, setChangeAssignmentTarget] = useState<{
     testTitle: string;
     assignment: string;
   } | null>(null);
-  const [published, setPublished] = useState(mockBook.published);
-  const [tests, setTests] = useState(initialTests);
+  const [book, setBook] = useState<ExamBook | null>(null);
+  const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
+  const [tests, setTests] = useState<ExamTest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [published, setPublished] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadData() {
+      setLoading(true);
+      try {
+        const [bookRes, testsRes, assignmentsRes] = await Promise.all([
+          api.get(`/teacher/exam-books/${params.id}`),
+          api.get(`/teacher/exam-books/${params.id}/tests`),
+          api.get("/teacher/exam-assignments"),
+        ]);
+
+        if (cancelled) return;
+
+        const nextBook = unwrapData<ExamBook>(bookRes.data);
+        setBook(nextBook);
+        setPublished(nextBook.is_published);
+        setTests(unwrapData<ExamTest[]>(testsRes.data));
+        setAssignments(unwrapData<ExamAssignment[]>(assignmentsRes.data));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadData();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id]);
 
   // Simple drag-to-reorder state
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -301,7 +327,7 @@ export default function BookDetailPage({
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {mockBook.title}
+              {book?.title ?? "Exam Book"}
             </h1>
             {published ? (
               <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
@@ -316,7 +342,7 @@ export default function BookDetailPage({
             )}
           </div>
           <p className="text-[#6B7280] text-sm sm:text-base">
-            {mockBook.publisher} · {mockBook.year}
+            {[book?.publisher, book?.year].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -355,7 +381,7 @@ export default function BookDetailPage({
             </div>
              <div>
                <p className="text-sm font-medium text-[#6B7280]">Publisher</p>
-              <div className="text-lg font-bold text-gray-900 mt-1 truncate">{mockBook.publisher}</div>
+              <div className="text-lg font-bold text-gray-900 mt-1 truncate">{book?.publisher ?? "-"}</div>
             </div>
           </CardContent>
         </Card>
@@ -366,7 +392,7 @@ export default function BookDetailPage({
             </div>
             <div>
                <p className="text-sm font-medium text-[#6B7280]">Year</p>
-              <div className="text-2xl font-bold text-gray-900 mt-0.5">{mockBook.year}</div>
+              <div className="text-2xl font-bold text-gray-900 mt-0.5">{book?.year ?? "-"}</div>
             </div>
           </CardContent>
         </Card>
@@ -396,9 +422,21 @@ export default function BookDetailPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {tests.map((test, idx) => (
-                  <TableRow
-                    key={test.id}
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">
+                      Loading tests...
+                    </TableCell>
+                  </TableRow>
+                ) : tests.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">
+                      No tests found.
+                    </TableCell>
+                  </TableRow>
+                ) : tests.map((test, idx) => (
+                    <TableRow
+                      key={test.test_id}
                     draggable
                     onDragStart={() => handleDragStart(idx)}
                     onDragOver={(e: React.DragEvent<HTMLTableRowElement>) => e.preventDefault()}
@@ -409,18 +447,18 @@ export default function BookDetailPage({
                       <GripVertical className="h-4 w-4 text-gray-400 cursor-grab hover:text-gray-600 active:cursor-grabbing" />
                     </TableCell>
                     <TableCell className="font-mono text-[#6B7280] py-4">
-                      #{test.testNo}
+                      #{test.test_no}
                     </TableCell>
                     <TableCell className="font-bold text-gray-900 py-4">{test.title}</TableCell>
                     <TableCell className="py-4">
                       <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-100 border-0 font-medium px-2.5 py-0.5 rounded-md">
-                        {test.assignmentTitle}
+                        {test.assignment_title ?? "-"}
                       </Badge>
                     </TableCell>
                     <TableCell className="py-4">
                       <div className="flex items-center justify-center gap-1.5 text-[#6B7280]">
                         <Clock className="h-4 w-4" />
-                        <span>{test.durationMinutes} min</span>
+                        <span>{test.duration_minutes ?? "-"} min</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right pr-6 py-4">
@@ -440,7 +478,7 @@ export default function BookDetailPage({
                             onClick={() =>
                               setChangeAssignmentTarget({
                                 testTitle: test.title,
-                                assignment: test.assignmentTitle,
+                                 assignment: test.assignment_title ?? "",
                               })
                             }
                           >
@@ -463,14 +501,15 @@ export default function BookDetailPage({
         </CardContent>
       </Card>
 
-      <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} />
-      <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} />
+      <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} />
+      <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} />
       {changeAssignmentTarget && (
         <ChangeAssignmentDialog
           open={!!changeAssignmentTarget}
           onOpenChange={(v) => !v && setChangeAssignmentTarget(null)}
           testTitle={changeAssignmentTarget.testTitle}
           currentAssignment={changeAssignmentTarget.assignment}
+          assignments={assignments}
         />
       )}
     </div>
