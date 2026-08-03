@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -28,92 +28,48 @@ import {
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Eye, Users, TrendingUp, Award, Clock, CheckCircle } from "lucide-react";
+import api from "@/lib/axios";
+import Link from "next/link";
 
-const mockBooks = [
-  { id: 1, title: "ETS 2024" },
-  { id: 2, title: "ETS 2025" },
-  { id: 3, title: "Economy TOEIC RC" },
-];
+function formatDate(dateString: string) {
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return dateString;
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
-const mockTests = [
-  { id: 1, title: "ETS 2024 - Test 1", bookId: 1 },
-  { id: 2, title: "ETS 2024 - Test 2", bookId: 1 },
-  { id: 3, title: "ETS 2025 - Test 1", bookId: 2 },
-];
+type Book = { book_id: string; title: string };
+type Test = { test_id: string; title: string };
 
-const mockBookStats = {
-  totalAttempts: 342,
-  students: 87,
-  averageScore: 615,
-  highestScore: 990,
+type BookStats = {
+  totalAttempts: number;
+  students: number;
+  averageScore: number;
+  highestScore: number;
 };
 
-const mockTestStats = {
-  average: 620,
-  highest: 985,
-  lowest: 215,
-  passRate: 72,
+type TestStats = {
+  average: number;
+  highest: number;
+  lowest: number;
+  passRate: number;
 };
 
-const mockPartStats = [
-  { part: "Listening", accuracy: 74, questions: 100 },
-  { part: "Reading", accuracy: 61, questions: 100 },
-  { part: "Part 1", accuracy: 88, questions: 6 },
-  { part: "Part 2", accuracy: 79, questions: 25 },
-  { part: "Part 3", accuracy: 71, questions: 39 },
-  { part: "Part 4", accuracy: 68, questions: 30 },
-  { part: "Part 5", accuracy: 65, questions: 30 },
-  { part: "Part 6", accuracy: 58, questions: 16 },
-  { part: "Part 7", accuracy: 57, questions: 54 },
-];
+type PartStat = {
+  partName: string;
+  accuracy: number;
+  questionsCount: number;
+};
 
-const mockAttempts = [
-  {
-    id: 1,
-    student: "Nguyen Van A",
-    score: 850,
-    correct: 168,
-    time: "1h 58m",
-    mode: "Full Test",
-    date: "2024-05-10",
-  },
-  {
-    id: 2,
-    student: "Tran Thi B",
-    score: 720,
-    correct: 143,
-    time: "2h 00m",
-    mode: "Full Test",
-    date: "2024-05-11",
-  },
-  {
-    id: 3,
-    student: "Le Van C",
-    score: 550,
-    correct: 110,
-    time: "1h 45m",
-    mode: "Practice",
-    date: "2024-05-12",
-  },
-  {
-    id: 4,
-    student: "Pham Thi D",
-    score: 920,
-    correct: 184,
-    time: "1h 52m",
-    mode: "Full Test",
-    date: "2024-05-13",
-  },
-  {
-    id: 5,
-    student: "Hoang Van E",
-    score: 480,
-    correct: 96,
-    time: "1h 30m",
-    mode: "Practice",
-    date: "2024-05-14",
-  },
-];
+type Attempt = {
+  attempt_id: string;
+  student: string;
+  score: number;
+  correct: number;
+  time: string;
+  mode: string;
+  date: string;
+};
 
 function StatCard({
   icon: Icon,
@@ -151,12 +107,87 @@ function StatCard({
 }
 
 export default function ExamStatisticsPage() {
-  const [selectedBook, setSelectedBook] = useState("1");
-  const [selectedTest, setSelectedTest] = useState("1");
+  const [books, setBooks] = useState<Book[]>([]);
+  const [tests, setTests] = useState<Test[]>([]);
+  const [selectedBook, setSelectedBook] = useState<string>("");
+  const [selectedTest, setSelectedTest] = useState<string>("");
+  
+  const [bookStats, setBookStats] = useState<BookStats | null>(null);
+  const [testStats, setTestStats] = useState<TestStats | null>(null);
+  const [partStats, setPartStats] = useState<PartStat[]>([]);
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
 
-  const filteredTests = mockTests.filter(
-    (t) => t.bookId === Number(selectedBook)
-  );
+  useEffect(() => {
+    let cancelled = false;
+    api.get("/teacher/exam-books").then(res => {
+      if (!cancelled) {
+        const data = (res.data as any)?.data ?? res.data;
+        if (data.length > 0) {
+          setBooks(data);
+          setSelectedBook(data[0].book_id);
+        }
+      }
+    }).catch(console.error);
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedBook) return;
+    let cancelled = false;
+    api.get(`/teacher/exam-books/${selectedBook}/tests`).then(res => {
+      if (!cancelled) {
+        const data = (res.data as any)?.data ?? res.data;
+        setTests(data);
+        if (data.length > 0) {
+          setSelectedTest(data[0].test_id);
+        } else {
+          setSelectedTest("");
+        }
+      }
+    }).catch(console.error);
+
+    api.get(`/teacher/exam-books/${selectedBook}/statistics`).then(res => {
+      if (!cancelled) {
+        setBookStats((res.data as any)?.data ?? res.data);
+      }
+    }).catch(console.error);
+
+    return () => { cancelled = true; };
+  }, [selectedBook]);
+
+  useEffect(() => {
+    if (!selectedTest) {
+      setTestStats(null);
+      setPartStats([]);
+      setAttempts([]);
+      return;
+    }
+    let cancelled = false;
+    api.get(`/teacher/exam-tests/${selectedTest}/statistics`).then(res => {
+      if (!cancelled) setTestStats((res.data as any)?.data ?? res.data);
+    }).catch(console.error);
+
+    api.get(`/teacher/exam-tests/${selectedTest}/parts`).then(res => {
+      if (!cancelled) setPartStats((res.data as any)?.data ?? res.data);
+    }).catch(console.error);
+
+    api.get(`/teacher/exam-tests/${selectedTest}/attempts`).then(res => {
+      if (!cancelled) {
+        const data = ((res.data as any)?.data ?? res.data)?.items ?? [];
+        setAttempts(data.map((a: any) => ({
+          attempt_id: a.attempt_id,
+          student: a.user?.full_name || "Unknown",
+          score: a.total_score || 0,
+          correct: (a.listening_correct || 0) + (a.reading_correct || 0),
+          time: `${Math.floor(a.duration_seconds / 60)}m ${a.duration_seconds % 60}s`,
+          mode: "Full Test", // mock or adjust if real schema has test mode
+          date: formatDate(a.started_at),
+        })));
+      }
+    }).catch(console.error);
+
+    return () => { cancelled = true; };
+  }, [selectedTest]);
 
   return (
     <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
@@ -191,8 +222,8 @@ export default function ExamStatisticsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {mockBooks.map((b) => (
-                  <SelectItem key={b.id} value={String(b.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                {books.map((b) => (
+                  <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                     {b.title}
                   </SelectItem>
                 ))}
@@ -204,21 +235,21 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={TrendingUp}
               label="Total Attempts"
-              value={mockBookStats.totalAttempts}
+              value={bookStats?.totalAttempts ?? 0}
               iconBg="bg-blue-50"
               iconColor="text-[#2B59FF]"
             />
             <StatCard
               icon={Users}
               label="Students"
-              value={mockBookStats.students}
+              value={bookStats?.students ?? 0}
               iconBg="bg-purple-50"
               iconColor="text-purple-600"
             />
             <StatCard
               icon={Award}
               label="Average Score"
-              value={mockBookStats.averageScore}
+              value={bookStats?.averageScore ?? 0}
               color="text-blue-600"
               iconBg="bg-orange-50"
               iconColor="text-orange-600"
@@ -226,7 +257,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Highest Score"
-              value={mockBookStats.highestScore}
+              value={bookStats?.highestScore ?? 0}
               color="text-emerald-600"
               iconBg="bg-emerald-50"
               iconColor="text-emerald-600"
@@ -239,13 +270,13 @@ export default function ExamStatisticsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-[24px] shadow-sm border-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Book</span>
-              <Select value={selectedBook} onValueChange={(v: string) => { setSelectedBook(v); setSelectedTest(""); }}>
+              <Select value={selectedBook} onValueChange={setSelectedBook}>
                 <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {mockBooks.map((b) => (
-                    <SelectItem key={b.id} value={String(b.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  {books.map((b) => (
+                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                       {b.title}
                     </SelectItem>
                   ))}
@@ -260,8 +291,8 @@ export default function ExamStatisticsPage() {
                   <SelectValue placeholder="Select test..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {filteredTests.map((t) => (
-                    <SelectItem key={t.id} value={String(t.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  {tests.map((t) => (
+                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                       {t.title}
                     </SelectItem>
                   ))}
@@ -274,7 +305,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Average Score"
-              value={mockTestStats.average}
+              value={testStats?.average ?? 0}
               color="text-blue-600"
               iconBg="bg-blue-50"
               iconColor="text-blue-600"
@@ -282,7 +313,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Highest Score"
-              value={mockTestStats.highest}
+              value={testStats?.highest ?? 0}
               color="text-emerald-600"
               iconBg="bg-emerald-50"
               iconColor="text-emerald-600"
@@ -290,7 +321,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Lowest Score"
-              value={mockTestStats.lowest}
+              value={testStats?.lowest ?? 0}
               color="text-red-500"
               iconBg="bg-red-50"
               iconColor="text-red-500"
@@ -298,7 +329,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={CheckCircle}
               label="Pass Rate"
-              value={`${mockTestStats.passRate}%`}
+              value={`${testStats?.passRate ?? 0}%`}
               sub="Score ≥ 450"
               color="text-purple-600"
               iconBg="bg-purple-50"
@@ -314,14 +345,14 @@ export default function ExamStatisticsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-5">
-              {mockPartStats.map((p) => (
-                <div key={p.part} className="space-y-2">
+              {partStats.map((p) => (
+                <div key={p.partName} className="space-y-2">
                   <div className="flex justify-between items-center text-sm">
-                    <span className="font-bold text-gray-700">{p.part}</span>
+                    <span className="font-bold text-gray-700">{p.partName}</span>
                     <span className="text-[#6B7280] font-medium bg-gray-50 px-2.5 py-1 rounded-lg">
                       <span className={p.accuracy >= 70 ? "text-emerald-600 font-bold" : p.accuracy >= 50 ? "text-blue-600 font-bold" : "text-orange-600 font-bold"}>{p.accuracy}%</span>
                       <span className="mx-1.5 text-gray-300">|</span>
-                      {p.questions} questions
+                      {p.questionsCount} questions
                     </span>
                   </div>
                   <Progress 
@@ -345,8 +376,8 @@ export default function ExamStatisticsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {mockBooks.map((b) => (
-                    <SelectItem key={b.id} value={String(b.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  {books.map((b) => (
+                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                       {b.title}
                     </SelectItem>
                   ))}
@@ -361,8 +392,8 @@ export default function ExamStatisticsPage() {
                   <SelectValue placeholder="Select test..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {filteredTests.map((t) => (
-                    <SelectItem key={t.id} value={String(t.id)} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  {tests.map((t) => (
+                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                       {t.title}
                     </SelectItem>
                   ))}
@@ -393,8 +424,12 @@ export default function ExamStatisticsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {mockAttempts.map((attempt) => (
-                      <TableRow key={attempt.id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
+                    {attempts.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-6 text-[#6B7280]">No attempts found.</TableCell>
+                      </TableRow>
+                    ) : attempts.map((attempt) => (
+                      <TableRow key={attempt.attempt_id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
                         <TableCell className="font-bold text-gray-900 pl-6 py-4">
                           {attempt.student}
                         </TableCell>
@@ -433,8 +468,11 @@ export default function ExamStatisticsPage() {
                           {attempt.date}
                         </TableCell>
                         <TableCell className="text-right pr-6 py-4">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50 text-gray-400 hover:text-[#2B59FF]">
-                            <Eye className="h-4 w-4" />
+                          <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-lg hover:bg-blue-50 text-gray-400 hover:text-[#2B59FF]">
+                            {/* Dummy link until attempt detail route is ready, normally /teacher/exam-management/attempts/:id */}
+                            <Link href={`#`}>
+                              <Eye className="h-4 w-4" />
+                            </Link>
                           </Button>
                         </TableCell>
                       </TableRow>

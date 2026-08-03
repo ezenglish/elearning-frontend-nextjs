@@ -3,21 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -32,69 +17,71 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
-  Plus,
   Eye,
   Edit,
   Trash2,
   MoreHorizontal,
   BookOpen,
-  Globe,
-  GlobeLock,
 } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
+import api from "@/lib/axios";
 
-const mockBooks = [
-  {
-    id: 1,
-    title: "ETS 2024",
-    publisher: "ETS",
-    year: 2024,
-    totalTests: 10,
-    published: true,
-    thumbnail: null,
-  },
-  {
-    id: 2,
-    title: "ETS 2025",
-    publisher: "ETS",
-    year: 2025,
-    totalTests: 6,
-    published: false,
-    thumbnail: null,
-  },
-  {
-    id: 3,
-    title: "Economy TOEIC RC",
-    publisher: "Darakwon",
-    year: 2023,
-    totalTests: 4,
-    published: true,
-    thumbnail: null,
-  },
-  {
-    id: 4,
-    title: "Hacker TOEIC",
-    publisher: "Hackers",
-    year: 2023,
-    totalTests: 5,
-    published: true,
-    thumbnail: null,
-  },
-];
+type ExamBook = {
+  book_id: string;
+  title: string;
+  publisher: string;
+  year: number;
+  total_tests: number;
+  is_published: boolean;
+  created_at: string;
+};
 
 function CreateBookDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  onCreated: (book: ExamBook) => void;
 }) {
+  const [title, setTitle] = useState("");
+  const [publisher, setPublisher] = useState("");
+  const [year, setYear] = useState("");
+  const [description, setDescription] = useState("");
+  const [thumbnail, setThumbnail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await api.post("/teacher/exam-books", {
+        title,
+        publisher,
+        year: year ? parseInt(year, 10) : undefined,
+        description,
+        thumbnail_url: thumbnail,
+      });
+      const data = ((res.data as any)?.data ?? res.data) as ExamBook;
+      onCreated(data);
+      onOpenChange(false);
+      setTitle("");
+      setPublisher("");
+      setYear("");
+      setDescription("");
+      setThumbnail("");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -104,38 +91,38 @@ function CreateBookDialog({
             Add a new exam book collection. Tests can be added after creation.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-5 py-2">
+        <form onSubmit={handleSubmit} className="space-y-5 py-2">
           <div className="space-y-2">
             <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
-            <Input id="title" placeholder="e.g. ETS 2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input id="title" value={title} onChange={e => setTitle(e.target.value)} required placeholder="e.g. ETS 2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="publisher" className="font-medium text-gray-700">Publisher</Label>
-              <Input id="publisher" placeholder="e.g. ETS" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input id="publisher" value={publisher} onChange={e => setPublisher(e.target.value)} placeholder="e.g. ETS" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="year" className="font-medium text-gray-700">Year</Label>
-              <Input id="year" type="number" placeholder="2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input id="year" type="number" value={year} onChange={e => setYear(e.target.value)} placeholder="2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
-            <Textarea id="description" placeholder="Optional description" rows={3} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none" />
+            <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional description" rows={3} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="thumbnail" className="font-medium text-gray-700">Thumbnail URL</Label>
-            <Input id="thumbnail" placeholder="https://..." className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input id="thumbnail" value={thumbnail} onChange={e => setThumbnail(e.target.value)} placeholder="https://..." className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
-          </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            Create Book
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="mt-6 gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+              {submitting ? "Creating..." : "Create Book"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -145,11 +132,25 @@ function DeleteDialog({
   open,
   onOpenChange,
   title,
+  onConfirm,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
+  onConfirm: () => Promise<void>;
 }) {
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -166,8 +167,8 @@ function DeleteDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 border-gray-200 text-gray-700 hover:bg-gray-50">
             Cancel
           </Button>
-          <Button variant="destructive" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
-            Delete
+          <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
+            {deleting ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -176,14 +177,44 @@ function DeleteDialog({
 }
 
 export default function ExamBooksPage() {
+  const [books, setBooks] = useState<ExamBook[]>([]);
+  const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
-    id: number;
+    id: string;
     title: string;
   } | null>(null);
-  const [publishStates, setPublishStates] = useState<Record<number, boolean>>(
-    Object.fromEntries(mockBooks.map((b) => [b.id, b.published]))
-  );
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBooks() {
+      try {
+        const res = await api.get("/teacher/exam-books");
+        if (!cancelled) {
+          const raw = ((res.data as any)?.data ?? res.data) as ExamBook[];
+          setBooks(raw);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    loadBooks();
+    return () => { cancelled = true; };
+  }, []);
+
+  async function deleteBook(id: string) {
+    await api.delete(`/teacher/exam-books/${id}`);
+    setBooks(items => items.filter(b => b.book_id !== id));
+  }
+
+  async function togglePublish(id: string, currentStatus: boolean) {
+    setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: !currentStatus } : b));
+    try {
+      await api.patch(`/teacher/exam-books/${id}/publish`, { is_published: !currentStatus });
+    } catch {
+      setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: currentStatus } : b));
+    }
+  }
 
   return (
     <div className="space-y-6 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6">
@@ -212,75 +243,80 @@ export default function ExamBooksPage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {mockBooks.map((book) => (
-            <div key={book.id} className="border border-gray-100 rounded-[20px] p-5 hover:border-blue-100 hover:shadow-sm transition-all bg-white flex flex-col">
-              <div className="flex justify-between items-start mb-1">
-                <h3 className="font-bold text-gray-900 text-lg">{book.title}</h3>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-50 text-gray-400 -mr-2 -mt-1">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
-                    <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
-                      <Link href={`/teacher/exam-management/books/${book.id}`}>
-                        <Eye className="mr-2 h-4 w-4" />
-                        View Tests
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                    <DropdownMenuItem
-                      className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
-                      onClick={() => setDeleteTarget({ id: book.id, title: book.title })}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <p className="text-[#6B7280] text-sm mb-4">
-                {book.publisher} • {book.year}
-              </p>
-              
-              <div className="flex items-center gap-4 text-sm text-[#6B7280] mb-6">
-                <div className="flex items-center gap-1.5">
-                  <BookOpen className="h-4 w-4" /> {book.totalTests} tests
+        {loading ? (
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Loading books...</div>
+        ) : books.length === 0 ? (
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">No books found.</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {books.map((book) => (
+              <div key={book.book_id} className="border border-gray-100 rounded-[20px] p-5 hover:border-blue-100 hover:shadow-sm transition-all bg-white flex flex-col">
+                <div className="flex justify-between items-start mb-1">
+                  <h3 className="font-bold text-gray-900 text-lg">{book.title}</h3>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-50 text-gray-400 -mr-2 -mt-1">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
+                      <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                        <Link href={`/teacher/exam-management/books/${book.book_id}`}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Tests
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="bg-gray-100 my-1" />
+                      <DropdownMenuItem
+                        className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
+                        onClick={() => setDeleteTarget({ id: book.book_id, title: book.title })}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              </div>
+                <p className="text-[#6B7280] text-sm mb-4">
+                  {book.publisher} • {book.year}
+                </p>
+                
+                <div className="flex items-center gap-4 text-sm text-[#6B7280] mb-6">
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="h-4 w-4" /> {book.total_tests} tests
+                  </div>
+                </div>
 
-              <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
-                  <Link href={`/teacher/exam-management/books/${book.id}`}>Manage</Link>
-                </Button>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-500">{publishStates[book.id] ? "Published" : "Draft"}</span>
-                  <Switch
-                    checked={publishStates[book.id]}
-                    onCheckedChange={(v: boolean) =>
-                      setPublishStates((s) => ({ ...s, [book.id]: v }))
-                    }
-                    className="data-[state=checked]:bg-[#2B59FF]"
-                  />
+                <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                  <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
+                    <Link href={`/teacher/exam-management/books/${book.book_id}`}>Manage</Link>
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-500">{book.is_published ? "Published" : "Draft"}</span>
+                    <Switch
+                      checked={book.is_published}
+                      onCheckedChange={() => togglePublish(book.book_id, book.is_published)}
+                      className="data-[state=checked]:bg-[#2B59FF]"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <CreateBookDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateBookDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={b => setBooks(items => [b, ...items])} />
       {deleteTarget && (
         <DeleteDialog
           open={!!deleteTarget}
           onOpenChange={(v) => !v && setDeleteTarget(null)}
           title={deleteTarget.title}
+          onConfirm={() => deleteBook(deleteTarget.id)}
         />
       )}
     </div>

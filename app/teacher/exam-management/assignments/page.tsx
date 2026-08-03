@@ -1,22 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -37,65 +22,92 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Plus,
   Eye,
   Edit,
   Trash2,
   Download,
   Upload,
   MoreHorizontal,
-  FileText,
   Clock,
   HelpCircle,
 } from "lucide-react";
 import Link from "next/link";
+import api from "@/lib/axios";
 
-const mockAssignments = [
-  {
-    id: 1,
-    title: "ETS 2024 Test 1",
-    description: "Full TOEIC test from ETS 2024 official book",
-    durationMinutes: 120,
-    totalQuestions: 200,
-    createdAt: "2024-01-10",
-    status: "Active",
-  },
-  {
-    id: 2,
-    title: "ETS 2024 Test 2",
-    description: "Full TOEIC test from ETS 2024 official book",
-    durationMinutes: 120,
-    totalQuestions: 200,
-    createdAt: "2024-01-12",
-    status: "Draft",
-  },
-  {
-    id: 3,
-    title: "ETS 2025 Test 1",
-    description: "Full TOEIC test from ETS 2025 official book",
-    durationMinutes: 120,
-    totalQuestions: 200,
-    createdAt: "2024-03-01",
-    status: "Active",
-  },
-  {
-    id: 4,
-    title: "Economy TOEIC Part 5",
-    description: "Grammar & vocabulary focused test",
-    durationMinutes: 30,
-    totalQuestions: 40,
-    createdAt: "2024-04-15",
-    status: "Archived",
-  },
-];
+type ExamAssignment = {
+  id: string;
+  title: string;
+  description: string;
+  durationMinutes: number;
+  totalQuestions: number;
+  createdAt: string;
+  status: string;
+};
+
+function unwrapList(data: unknown): Record<string, unknown>[] {
+  const items = Array.isArray(data)
+    ? data
+    : data && typeof data === "object"
+      ? ((data as { data?: unknown; items?: unknown }).data ??
+        (data as { items?: unknown }).items)
+      : [];
+
+  return Array.isArray(items) ? (items as Record<string, unknown>[]) : [];
+}
+
+function normalizeAssignment(raw: Record<string, unknown>): ExamAssignment {
+  const id = raw.id ?? raw.assignment_id ?? raw.assignmentId ?? "";
+  const duration =
+    raw.durationMinutes ?? raw.duration_minutes ?? raw.duration ?? raw.time_limit ?? 0;
+  const totalQuestions =
+    raw.totalQuestions ?? raw.total_questions ?? raw.question_count ?? raw.questionsCount ?? 0;
+
+  return {
+    id: String(id),
+    title: String(raw.title ?? raw.name ?? "Untitled assignment"),
+    description: String(raw.description ?? ""),
+    durationMinutes: Number(duration),
+    totalQuestions: Number(totalQuestions),
+    createdAt: String(raw.createdAt ?? raw.created_at ?? ""),
+    status: String(raw.status ?? (raw.deleted_at ? "Archived" : "Active")),
+  };
+}
 
 function CreateAssignmentDialog({
   open,
   onOpenChange,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  onCreated: (assignment: ExamAssignment) => void;
 }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState("120");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+
+    try {
+      const res = await api.post("/teacher/exam-assignments", {
+        title,
+        description,
+        durationMinutes: Number(durationMinutes),
+      });
+      const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
+      onCreated(normalizeAssignment(raw));
+      setTitle("");
+      setDescription("");
+      setDurationMinutes("120");
+      onOpenChange(false);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -105,15 +117,17 @@ function CreateAssignmentDialog({
             Create a new exam assignment. Add questions after creation.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-5 py-2">
+        <form onSubmit={handleSubmit} className="space-y-5 py-2">
           <div className="space-y-2">
             <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
-            <Input id="title" placeholder="e.g. ETS 2024 Test 1" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="e.g. ETS 2024 Test 1" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
             <Textarea
               id="description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
               placeholder="Brief description of this assignment"
               rows={3}
               className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none"
@@ -121,17 +135,17 @@ function CreateAssignmentDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="duration" className="font-medium text-gray-700">Duration (minutes)</Label>
-            <Input id="duration" type="number" placeholder="120" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input id="duration" type="number" min="1" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} required placeholder="120" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
-          </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            Create Assignment
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="mt-6 gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+              {submitting ? "Creating..." : "Create Assignment"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -184,11 +198,26 @@ function DeleteDialog({
   open,
   onOpenChange,
   title,
+  onConfirm,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
+  onConfirm: () => Promise<void>;
 }) {
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    setDeleting(true);
+
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -205,8 +234,8 @@ function DeleteDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 border-gray-200 text-gray-700 hover:bg-gray-50">
             Cancel
           </Button>
-          <Button variant="destructive" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
-            Delete
+          <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
+            {deleting ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -215,12 +244,52 @@ function DeleteDialog({
 }
 
 export default function ExamAssignmentsPage() {
+  const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
-    id: number;
+    id: string;
     title: string;
   } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadAssignments() {
+      try {
+        const res = await api.get("/teacher/exam-assignments");
+        if (!cancelled) {
+          setAssignments(unwrapList(res.data).map(normalizeAssignment));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadAssignments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function deleteAssignment(id: string) {
+    await api.delete(`/teacher/exam-assignments/${id}`);
+    setAssignments((items) => items.filter((item) => item.id !== id));
+  }
+
+  async function exportAssignment(id: string) {
+    const res = await api.get(`/teacher/exam-assignments/${id}/export`, {
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(res.data);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `exam-assignment-${id}.xlsx`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -266,8 +335,17 @@ export default function ExamAssignmentsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {mockAssignments.map((a) => (
+        {loading ? (
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
+            Loading assignments...
+          </div>
+        ) : assignments.length === 0 ? (
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
+            No assignments found.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {assignments.map((a) => (
             <div key={a.id} className="border border-gray-100 rounded-[20px] p-5 hover:border-blue-100 hover:shadow-sm transition-all bg-white flex flex-col">
               <div className="flex justify-between items-start mb-1">
                 <h3 className="font-bold text-gray-900 text-lg">{a.title}</h3>
@@ -289,7 +367,7 @@ export default function ExamAssignmentsPage() {
                       Edit
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]" onClick={() => exportAssignment(a.id)}>
                       <Download className="mr-2 h-4 w-4" />
                       Export
                     </DropdownMenuItem>
@@ -324,17 +402,23 @@ export default function ExamAssignmentsPage() {
                 {getStatusBadge(a.status)}
               </div>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <CreateAssignmentDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateAssignmentDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(assignment) => setAssignments((items) => [assignment, ...items])}
+      />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
       {deleteTarget && (
         <DeleteDialog
           open={!!deleteTarget}
           onOpenChange={(v) => !v && setDeleteTarget(null)}
           title={deleteTarget.title}
+          onConfirm={() => deleteAssignment(deleteTarget.id)}
         />
       )}
     </div>

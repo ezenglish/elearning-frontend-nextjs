@@ -60,18 +60,11 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import api from "@/lib/axios";
 
-const mockAssignment = {
-  id: 1,
-  title: "ETS 2024 Test 1",
-  description: "Full TOEIC test from ETS 2024 official book",
-  durationMinutes: 120,
-  totalQuestions: 200,
-  totalParts: 7,
-  createdAt: "2024-01-10",
-  status: "Active",
-};
-
+// Keeping mock questions for visual layout until questions API is wired up.
 const mockQuestions = [
   {
     id: 1,
@@ -132,10 +125,18 @@ const mockQuestions = [
 function EditAssignmentDialog({
   open,
   onOpenChange,
+  assignment,
+  onSave,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  assignment: Record<string, any>;
+  onSave: (data: { title: string; description: string; durationMinutes: number }) => void;
 }) {
+  const [title, setTitle] = useState(assignment.title || "");
+  const [description, setDescription] = useState(assignment.description || "");
+  const [durationMinutes, setDurationMinutes] = useState(assignment.durationMinutes || assignment.duration_minutes || assignment.duration || 120);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -146,13 +147,14 @@ function EditAssignmentDialog({
         <div className="space-y-5 py-2">
           <div className="space-y-2">
             <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
-            <Input id="title" defaultValue={mockAssignment.title} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input id="title" value={title} onChange={e => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
             <Textarea
               id="description"
-              defaultValue={mockAssignment.description}
+              value={description}
+              onChange={e => setDescription(e.target.value)}
               rows={3}
               className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none"
             />
@@ -162,7 +164,8 @@ function EditAssignmentDialog({
             <Input
               id="duration"
               type="number"
-              defaultValue={mockAssignment.durationMinutes}
+              value={durationMinutes}
+              onChange={e => setDurationMinutes(e.target.value)}
               className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]"
             />
           </div>
@@ -171,7 +174,7 @@ function EditAssignmentDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
             Cancel
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Save Changes</Button>
+          <Button onClick={() => onSave({ title, description, durationMinutes: Number(durationMinutes) })} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Save Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -229,8 +232,65 @@ const partColors: Record<number, { bg: string, text: string }> = {
 };
 
 export default function AssignmentDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
+  const router = useRouter();
+
+  const [assignment, setAssignment] = useState<Record<string, any> | null>(null);
+  const [loading, setLoading] = useState(true);
+
   const [editOpen, setEditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    api
+      .get(`/teacher/exam-assignments/${id}`)
+      .then((res: Record<string, any>) => {
+        if (!cancelled) {
+          setAssignment((res.data as Record<string, any>)?.data ?? res.data);
+          setLoading(false);
+        }
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <div className="p-8 text-center text-gray-500">Loading...</div>;
+  }
+
+  if (!assignment) {
+    return <div className="p-8 text-center text-red-500">Assignment not found</div>;
+  }
+
+  const handleDelete = async () => {
+    if (!confirm("Are you sure?")) return;
+    try {
+      await api.delete(`/teacher/exam-assignments/${id}`);
+      router.push("/teacher/exam-management/assignments");
+    } catch (error) {
+      console.error(error);
+      alert("Failed to delete");
+    }
+  };
+
+  const handleUpdate = async (data: { title: string; description: string; durationMinutes: number }) => {
+    try {
+      await api.put(`/teacher/exam-assignments/${id}`, data);
+      setAssignment((prev: Record<string, any> | null) => prev ? { ...prev, ...data } : null);
+      setEditOpen(false);
+    } catch (err: unknown) {
+      console.error(err);
+      alert("Failed to update");
+    }
+  };
 
   return (
     <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
@@ -244,13 +304,13 @@ export default function AssignmentDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {mockAssignment.title}
+              {assignment.title}
             </h1>
             <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
-              {mockAssignment.status}
+              {assignment.status || "Active"}
             </Badge>
           </div>
-          <p className="text-[#6B7280] text-sm sm:text-base">{mockAssignment.description}</p>
+          <p className="text-[#6B7280] text-sm sm:text-base">{assignment.description}</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button variant="outline" onClick={() => setExportOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
@@ -265,6 +325,10 @@ export default function AssignmentDetailPage() {
             <Edit className="mr-2 h-4 w-4" />
             Edit
           </Button>
+          <Button onClick={handleDelete} variant="destructive" className="rounded-xl shadow-sm flex-1 sm:flex-none">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+          </Button>
         </div>
       </div>
 
@@ -278,7 +342,7 @@ export default function AssignmentDetailPage() {
             <div>
               <p className="text-sm font-medium text-[#6B7280]">Duration</p>
               <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-2xl font-bold text-gray-900">{mockAssignment.durationMinutes}</span>
+                <span className="text-2xl font-bold text-gray-900">{assignment.durationMinutes || assignment.duration_minutes || assignment.duration || 0}</span>
                 <span className="text-sm font-medium text-gray-500">min</span>
               </div>
             </div>
@@ -292,7 +356,7 @@ export default function AssignmentDetailPage() {
             <div>
               <p className="text-sm font-medium text-[#6B7280]">Total Questions</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
-                {mockAssignment.totalQuestions}
+                {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0}
               </div>
             </div>
           </CardContent>
@@ -305,7 +369,7 @@ export default function AssignmentDetailPage() {
             <div>
               <p className="text-sm font-medium text-[#6B7280]">Parts</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
-                {mockAssignment.totalParts}
+                {assignment.totalParts || assignment.total_parts || 0}
               </div>
             </div>
           </CardContent>
@@ -317,8 +381,8 @@ export default function AssignmentDetailPage() {
             </div>
             <div>
               <p className="text-sm font-medium text-[#6B7280]">Created</p>
-              <div className="text-lg font-bold text-gray-900 mt-1 truncate">
-                {mockAssignment.createdAt}
+              <div className="text-sm font-bold text-gray-900 mt-1 truncate">
+                {assignment.createdAt || assignment.created_at ? new Date(assignment.createdAt || assignment.created_at).toLocaleDateString() : ""}
               </div>
             </div>
           </CardContent>
@@ -331,7 +395,7 @@ export default function AssignmentDetailPage() {
           <div>
             <CardTitle className="text-lg font-bold text-gray-900">Questions</CardTitle>
             <CardDescription className="text-[#6B7280] text-sm mt-1">
-              Showing {mockQuestions.length} of {mockAssignment.totalQuestions} questions
+              Showing {assignment.questions?.length || mockQuestions.length} of {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0} questions
             </CardDescription>
           </div>
         </CardHeader>
@@ -413,7 +477,7 @@ export default function AssignmentDetailPage() {
         </CardContent>
       </Card>
 
-      <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} />
+      <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} assignment={assignment} onSave={handleUpdate} />
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );
