@@ -112,18 +112,18 @@ function CreateAssignmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Create Assignment</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Tạo đề thi</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Create a new exam assignment. Add questions after creation.
+            Tạo một đề thi mới. Bạn có thể thêm câu hỏi sau khi tạo.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
+            <Label htmlFor="title" className="font-medium text-gray-700">Tiêu đề</Label>
             <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="e.g. ETS 2024 Test 1" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
+            <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
             <Textarea
               id="description"
               value={description}
@@ -134,15 +134,15 @@ function CreateAssignmentDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="duration" className="font-medium text-gray-700">Duration (minutes)</Label>
+            <Label htmlFor="duration" className="font-medium text-gray-700">Thời gian (phút)</Label>
             <Input id="duration" type="number" min="1" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} required placeholder="120" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <DialogFooter className="mt-6 gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-              Cancel
+              Hủy
             </Button>
             <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-              {submitting ? "Creating..." : "Create Assignment"}
+              {submitting ? "Đang tạo..." : "Tạo đề thi"}
             </Button>
           </DialogFooter>
         </form>
@@ -162,10 +162,10 @@ function ImportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Import Questions</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Import Excel</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Upload Excel or CSV file. Supports questions, answers, explanations,
-            images, and audio.
+            Tải lên file Excel hoặc CSV. Hỗ trợ import câu hỏi, đáp án, giải thích,
+            hình ảnh, và âm thanh.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -174,19 +174,19 @@ function ImportDialog({
               <Upload className="h-6 w-6 text-[#2B59FF]" />
             </div>
             <p className="text-sm font-medium text-gray-700 mb-1">
-              Click to upload or drag and drop
+              Nhấn để tải lên hoặc kéo thả vào đây
             </p>
             <p className="text-xs text-[#6B7280]">
-              Excel (.xlsx, .xls) or CSV up to 10MB
+              Excel (.xlsx, .xls) hoặc CSV tối đa 10MB
             </p>
           </div>
         </div>
         <DialogFooter className="mt-2 gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            Import Files
+            Tải lên
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -225,17 +225,17 @@ function DeleteDialog({
           <div className="mx-auto w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mb-4">
             <Trash2 className="h-6 w-6 text-red-500" />
           </div>
-          <DialogTitle className="text-xl font-bold text-center text-gray-900">Delete Assignment</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-center text-gray-900">Xóa đề thi</DialogTitle>
           <DialogDescription className="text-center text-[#6B7280]">
-            Are you sure you want to delete <span className="font-semibold text-gray-900">&ldquo;{title}&rdquo;</span>? This action cannot be undone.
+            Bạn có chắc chắn muốn xóa <span className="font-semibold text-gray-900">&ldquo;{title}&rdquo;</span>? Hành động này không thể hoàn tác.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6 flex sm:justify-center gap-3">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
-            {deleting ? "Deleting..." : "Delete"}
+            {deleting ? "Đang xóa..." : "Xóa"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -308,8 +308,8 @@ export default function ExamAssignmentsPage() {
       <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
           <p className="text-sm font-medium text-gray-500 mb-1">Good afternoon 👋</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Exam Assignments</h1>
-          <p className="text-[#6B7280] text-sm">Manage question banks for TOEIC exams and track content.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Ngân hàng đề thi</h1>
+          <p className="text-[#6B7280] text-sm">Quản lý ngân hàng câu hỏi và nội dung đề thi TOEIC.</p>
         </div>
         <div className="hidden sm:block text-right">
           <div className="text-xl font-bold text-gray-900">17:57</div>
@@ -321,27 +321,27 @@ export default function ExamAssignmentsPage() {
       <div className="bg-white rounded-[24px] border border-gray-100 p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">All Assignments</h2>
-            <p className="text-[#6B7280] text-sm mt-1">Browse and manage all your created assignments.</p>
+            <h2 className="text-xl font-bold text-gray-900">Tất cả đề thi</h2>
+            <p className="text-[#6B7280] text-sm mt-1">Duyệt và quản lý tất cả các đề thi bạn đã tạo.</p>
           </div>
           <div className="flex gap-3 w-full sm:w-auto">
             <Button variant="outline" onClick={() => setImportOpen(true)} className="rounded-[12px] border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm flex-1 sm:flex-none h-11 px-6">
               <Upload className="mr-2 h-4 w-4" />
-              Import
+              Import Excel
             </Button>
             <Button onClick={() => setCreateOpen(true)} className="rounded-[12px] bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm flex-1 sm:flex-none h-11 px-6">
-              + Create Assignment
+              + Tạo đề thi
             </Button>
           </div>
         </div>
 
         {loading ? (
           <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
-            Loading assignments...
+            Đang tải dữ liệu...
           </div>
         ) : assignments.length === 0 ? (
           <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
-            No assignments found.
+            Chưa có đề thi nào.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -359,17 +359,17 @@ export default function ExamAssignmentsPage() {
                     <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
                       <Link href={`/teacher/exam-management/assignments/${a.id}`}>
                         <Eye className="mr-2 h-4 w-4" />
-                        View
+                        Xem chi tiết
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
                       <Edit className="mr-2 h-4 w-4" />
-                      Edit
+                      Chỉnh sửa
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
                     <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]" onClick={() => exportAssignment(a.id)}>
                       <Download className="mr-2 h-4 w-4" />
-                      Export
+                      Xuất đề
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
                     <DropdownMenuItem
@@ -379,7 +379,7 @@ export default function ExamAssignmentsPage() {
                       }
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
-                      Delete
+                      Xóa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -397,7 +397,7 @@ export default function ExamAssignmentsPage() {
 
               <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
                 <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
-                  <Link href={`/teacher/exam-management/assignments/${a.id}`}>Manage</Link>
+                  <Link href={`/teacher/exam-management/assignments/${a.id}`}>Quản lý</Link>
                 </Button>
                 {getStatusBadge(a.status)}
               </div>

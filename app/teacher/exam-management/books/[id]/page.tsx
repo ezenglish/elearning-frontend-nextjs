@@ -145,17 +145,17 @@ function CreateTestDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Create Test</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Thêm Test</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Add a new test to {book?.title ?? "this book"}. Select an assignment to link questions.
+            Thêm test mới vào {book?.title ?? "bộ đề này"}. Chọn một đề thi để liên kết.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Assignment</Label>
+            <Label className="font-medium text-gray-700">Liên kết Đề thi</Label>
             <Select value={assignmentId} onValueChange={setAssignmentId}>
               <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
-                <SelectValue placeholder="Select assignment..." />
+                <SelectValue placeholder="Chọn đề thi..." />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                 {assignments.map((a) => (
@@ -168,25 +168,25 @@ function CreateTestDialog({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Test Number</Label>
+              <Label className="font-medium text-gray-700">Số thứ tự Test</Label>
               <Input type="number" placeholder="5" value={testNo} onChange={(e) => setTestNo(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
             <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Duration (min)</Label>
+              <Label className="font-medium text-gray-700">Thời gian (phút)</Label>
               <Input type="number" placeholder="120" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Title</Label>
+            <Label className="font-medium text-gray-700">Tiêu đề</Label>
             <Input placeholder="e.g. Test 5" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button onClick={handleCreate} disabled={saving || !assignmentId} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            {saving ? "Creating..." : "Create"}
+            {saving ? "Đang thêm..." : "Thêm Test"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -242,7 +242,7 @@ function EditBookDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Edit Book</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Sửa bộ đề</DialogTitle>
         </DialogHeader>
         <div className="space-y-5 py-2">
           <div className="space-y-2">
@@ -266,10 +266,10 @@ function EditBookDialog({
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button onClick={handleSave} disabled={saving || !title} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? "Đang lưu..." : "Lưu thay đổi"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -317,14 +317,14 @@ function ChangeAssignmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Change Assignment</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Thay đổi Đề thi</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Change assignment for &ldquo;{testTitle}&rdquo;.
+            Thay đổi đề thi cho &ldquo;{testTitle}&rdquo;.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Assignment</Label>
+            <Label className="font-medium text-gray-700">Đề thi</Label>
             <Select value={assignmentId} onValueChange={setAssignmentId}>
               <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
                 <SelectValue />
@@ -341,10 +341,10 @@ function ChangeAssignmentDialog({
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button onClick={handleSave} disabled={saving} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            {saving ? "Saving..." : "Save"}
+            {saving ? "Đang lưu..." : "Lưu"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -428,17 +428,17 @@ export default function BookDetailPage({
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {book?.title ?? "Exam Book"}
+              {book?.title ?? "Chi tiết bộ đề"}
             </h1>
             {published ? (
               <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
                 <Globe className="mr-1.5 h-3.5 w-3.5" />
-                Published
+                Đã xuất bản
               </Badge>
             ) : (
               <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
                 <GlobeLock className="mr-1.5 h-3.5 w-3.5" />
-                Draft
+                Bản nháp
               </Badge>
             )}
           </div>
@@ -448,16 +448,16 @@ export default function BookDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 text-sm text-gray-600 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
-            <span className="font-medium">Published</span>
+            <span className="font-medium">Xuất bản</span>
             <Switch checked={published} onCheckedChange={handlePublishToggle} className="data-[state=checked]:bg-[#2B59FF]" />
           </div>
           <Button variant="outline" onClick={() => setEditBookOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
-            Edit Book
+            Sửa bộ đề
           </Button>
           <Button onClick={() => setCreateTestOpen(true)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm shadow-blue-500/20 flex-1 sm:flex-none">
             <Plus className="mr-2 h-4 w-4" />
-            Add Test
+            Thêm Test
           </Button>
         </div>
       </div>
@@ -470,7 +470,7 @@ export default function BookDetailPage({
               <FileText className="h-6 w-6 text-purple-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Total Tests</p>
+              <p className="text-sm font-medium text-[#6B7280]">Tổng số Test</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{tests.length}</div>
             </div>
           </CardContent>
@@ -481,7 +481,7 @@ export default function BookDetailPage({
               <BookOpen className="h-6 w-6 text-[#2B59FF]" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Publisher</p>
+              <p className="text-sm font-medium text-[#6B7280]">Nhà xuất bản</p>
               <div className="text-lg font-bold text-gray-900 mt-1 truncate">{book?.publisher ?? "-"}</div>
             </div>
           </CardContent>
@@ -492,7 +492,7 @@ export default function BookDetailPage({
               <Calendar className="h-6 w-6 text-orange-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Year</p>
+              <p className="text-sm font-medium text-[#6B7280]">Năm xuất bản</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{book?.year ?? "-"}</div>
             </div>
           </CardContent>
@@ -503,9 +503,9 @@ export default function BookDetailPage({
       <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
         <CardHeader className="px-6 py-6 border-b border-gray-50 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-bold text-gray-900">Tests</CardTitle>
+            <CardTitle className="text-lg font-bold text-gray-900">Danh sách Test</CardTitle>
             <CardDescription className="text-[#6B7280] text-sm mt-1">
-              Drag rows to reorder. Order is saved automatically.
+              Kéo thả các hàng để sắp xếp. Thứ tự sẽ được lưu tự động.
             </CardDescription>
           </div>
         </CardHeader>
@@ -516,20 +516,20 @@ export default function BookDetailPage({
                 <TableRow className="border-b-0 hover:bg-transparent">
                   <TableHead className="w-[40px] pl-6 h-12"></TableHead>
                   <TableHead className="w-[80px] font-semibold text-gray-500 h-12">No.</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Title</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Assignment</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Duration</TableHead>
-                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Actions</TableHead>
+                  <TableHead className="font-semibold text-gray-500 h-12">Tiêu đề</TableHead>
+                  <TableHead className="font-semibold text-gray-500 h-12">Đề thi</TableHead>
+                  <TableHead className="text-center font-semibold text-gray-500 h-12">Thời gian</TableHead>
+                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Hành động</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Loading tests...</TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Đang tải...</TableCell>
                   </TableRow>
                 ) : tests.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">No tests found.</TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Chưa có test nào.</TableCell>
                   </TableRow>
                 ) : tests.map((test, idx) => (
                   <TableRow
@@ -566,14 +566,14 @@ export default function BookDetailPage({
                         <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-lg border-gray-100 p-1.5">
                           <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
                             <Edit className="mr-2 h-4 w-4" />
-                            Edit
+                            Chỉnh sửa
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
                             onClick={() => setChangeTarget({ testId: test.test_id, testTitle: test.title, assignmentId: test.assignment_id })}
                           >
                             <RefreshCw className="mr-2 h-4 w-4" />
-                            Change Assignment
+                            Đổi đề thi
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-gray-100 my-1" />
                           <DropdownMenuItem
@@ -581,7 +581,7 @@ export default function BookDetailPage({
                             onClick={() => handleDeleteTest(test.test_id)}
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
+                            Xóa
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

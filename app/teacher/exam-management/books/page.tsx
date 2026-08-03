@@ -86,40 +86,40 @@ function CreateBookDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Create Exam Book</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">Tạo bộ đề</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Add a new exam book collection. Tests can be added after creation.
+            Thêm một bộ đề thi mới. Bạn có thể thêm các bài test sau khi tạo bộ đề.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
+            <Label htmlFor="title" className="font-medium text-gray-700">Tiêu đề</Label>
             <Input id="title" value={title} onChange={e => setTitle(e.target.value)} required placeholder="e.g. ETS 2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="publisher" className="font-medium text-gray-700">Publisher</Label>
+              <Label htmlFor="publisher" className="font-medium text-gray-700">Nhà xuất bản</Label>
               <Input id="publisher" value={publisher} onChange={e => setPublisher(e.target.value)} placeholder="e.g. ETS" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="year" className="font-medium text-gray-700">Year</Label>
+              <Label htmlFor="year" className="font-medium text-gray-700">Năm xuất bản</Label>
               <Input id="year" type="number" value={year} onChange={e => setYear(e.target.value)} placeholder="2024" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
-            <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional description" rows={3} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none" />
+            <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
+            <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Nhập mô tả (không bắt buộc)" rows={3} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="thumbnail" className="font-medium text-gray-700">Thumbnail URL</Label>
+            <Label htmlFor="thumbnail" className="font-medium text-gray-700">Ảnh bìa (URL)</Label>
             <Input id="thumbnail" value={thumbnail} onChange={e => setThumbnail(e.target.value)} placeholder="https://..." className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
           <DialogFooter className="mt-6 gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-              Cancel
+              Hủy
             </Button>
             <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-              {submitting ? "Creating..." : "Create Book"}
+              {submitting ? "Đang tạo..." : "Tạo bộ đề"}
             </Button>
           </DialogFooter>
         </form>
@@ -158,17 +158,17 @@ function DeleteDialog({
           <div className="mx-auto w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mb-4">
             <Trash2 className="h-6 w-6 text-red-500" />
           </div>
-          <DialogTitle className="text-xl font-bold text-center text-gray-900">Delete Exam Book</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-center text-gray-900">Xóa bộ đề thi</DialogTitle>
           <DialogDescription className="text-center text-[#6B7280]">
-            Are you sure you want to permanently delete <span className="font-semibold text-gray-900">&ldquo;{title}&rdquo;</span> and all its tests? This action cannot be undone.
+            Bạn có chắc chắn muốn xóa vĩnh viễn <span className="font-semibold text-gray-900">&ldquo;{title}&rdquo;</span> cùng tất cả các bài test bên trong? Hành động này không thể hoàn tác.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6 flex sm:justify-center gap-3">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+            Hủy
           </Button>
           <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
-            {deleting ? "Deleting..." : "Delete"}
+            {deleting ? "Đang xóa..." : "Xóa"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -222,8 +222,8 @@ export default function ExamBooksPage() {
       <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
           <p className="text-sm font-medium text-gray-500 mb-1">Good afternoon 👋</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Exam Books</h1>
-          <p className="text-[#6B7280] text-sm">Manage TOEIC exam book collections and their tests.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Bộ đề thi</h1>
+          <p className="text-[#6B7280] text-sm">Quản lý các bộ đề thi TOEIC và bài test bên trong.</p>
         </div>
         <div className="hidden sm:block text-right">
           <div className="text-xl font-bold text-gray-900">17:57</div>
@@ -235,18 +235,18 @@ export default function ExamBooksPage() {
       <div className="bg-white rounded-[24px] border border-gray-100 p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">All Books</h2>
-            <p className="text-[#6B7280] text-sm mt-1">Each book contains multiple exam tests linked to assignments.</p>
+            <h2 className="text-xl font-bold text-gray-900">Tất cả bộ đề</h2>
+            <p className="text-[#6B7280] text-sm mt-1">Mỗi bộ đề bao gồm nhiều bài test được liên kết với ngân hàng câu hỏi.</p>
           </div>
           <Button onClick={() => setCreateOpen(true)} className="rounded-[12px] bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm w-full sm:w-auto h-11 px-6">
-            + Create Book
+            + Tạo bộ đề
           </Button>
         </div>
 
         {loading ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Loading books...</div>
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Đang tải bộ đề...</div>
         ) : books.length === 0 ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">No books found.</div>
+          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Chưa có bộ đề nào.</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {books.map((book) => (
@@ -263,12 +263,12 @@ export default function ExamBooksPage() {
                       <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
                         <Link href={`/teacher/exam-management/books/${book.book_id}`}>
                           <Eye className="mr-2 h-4 w-4" />
-                          View Tests
+                          Xem chi tiết
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
                         <Edit className="mr-2 h-4 w-4" />
-                        Edit
+                        Chỉnh sửa
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-gray-100 my-1" />
                       <DropdownMenuItem
@@ -276,7 +276,7 @@ export default function ExamBooksPage() {
                         onClick={() => setDeleteTarget({ id: book.book_id, title: book.title })}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
+                        Xóa
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -293,10 +293,10 @@ export default function ExamBooksPage() {
 
                 <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
                   <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
-                    <Link href={`/teacher/exam-management/books/${book.book_id}`}>Manage</Link>
+                    <Link href={`/teacher/exam-management/books/${book.book_id}`}>Quản lý</Link>
                   </Button>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-500">{book.is_published ? "Published" : "Draft"}</span>
+                    <span className="text-sm text-gray-500">{book.is_published ? "Đã xuất bản" : "Bản nháp"}</span>
                     <Switch
                       checked={book.is_published}
                       onCheckedChange={() => togglePublish(book.book_id, book.is_published)}

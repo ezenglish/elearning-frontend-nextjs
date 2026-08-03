@@ -25,12 +25,12 @@ const menuItems = [
     group: "Quản lý đề thi",
     items: [
       {
-        title: "Giao bài thi",
+        title: "Ngân hàng đề thi",
         url: "/teacher/exam-management/assignments",
         icon: FileText,
       },
       {
-        title: "Kho đề thi",
+        title: "Bộ đề thi",
         url: "/teacher/exam-management/books",
         icon: Library,
       },
