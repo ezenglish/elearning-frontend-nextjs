@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -86,37 +86,74 @@ type ExamTest = {
   total_questions?: number;
 };
 
-type ApiData<T> = T | { data: T };
-
-function unwrapData<T>(value: ApiData<T>) {
-  return "data" in Object(value) ? (value as { data: T }).data : (value as T);
+// ponytail: unwrap {data:{…}} or plain payload from axios
+function unwrap<T>(res: { data: unknown }): T {
+  const d = res.data;
+  if (d && typeof d === "object" && "data" in d) return (d as { data: T }).data;
+  return d as T;
 }
 
+/* ── Create Test Dialog ─────────────────────────────── */
 function CreateTestDialog({
   open,
   onOpenChange,
   book,
   assignments,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   book: ExamBook | null;
   assignments: ExamAssignment[];
+  onCreated: () => void;
 }) {
+  const [assignmentId, setAssignmentId] = useState("");
+  const [testNo, setTestNo] = useState("");
+  const [duration, setDuration] = useState("");
+  const [title, setTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // reset form when dialog opens
+  useEffect(() => {
+    if (open) {
+      setAssignmentId("");
+      setTestNo("");
+      setDuration("");
+      setTitle("");
+    }
+  }, [open]);
+
+  async function handleCreate() {
+    if (!book || !assignmentId) return;
+    setSaving(true);
+    try {
+      await api.post("/teacher/exam-tests", {
+        book_id: book.book_id,
+        assignment_id: assignmentId,
+        test_no: testNo ? Number(testNo) : undefined,
+        title: title || undefined,
+        duration_minutes: duration ? Number(duration) : undefined,
+      });
+      onOpenChange(false);
+      onCreated();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Create Test</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Add a new test to {book?.title ?? "this book"}. Select an assignment
-            to link questions.
+            Add a new test to {book?.title ?? "this book"}. Select an assignment to link questions.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5 py-2">
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Assignment</Label>
-            <Select>
+            <Select value={assignmentId} onValueChange={setAssignmentId}>
               <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
                 <SelectValue placeholder="Select assignment..." />
               </SelectTrigger>
@@ -131,43 +168,151 @@ function CreateTestDialog({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="testNo" className="font-medium text-gray-700">Test Number</Label>
-              <Input id="testNo" type="number" placeholder="5" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Label className="font-medium text-gray-700">Test Number</Label>
+              <Input type="number" placeholder="5" value={testNo} onChange={(e) => setTestNo(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="duration" className="font-medium text-gray-700">Duration (min)</Label>
-              <Input id="duration" type="number" placeholder="120" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Label className="font-medium text-gray-700">Duration (min)</Label>
+              <Input type="number" placeholder="120" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="testTitle" className="font-medium text-gray-700">Title</Label>
-            <Input id="testTitle" placeholder="e.g. Test 5" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Label className="font-medium text-gray-700">Title</Label>
+            <Input placeholder="e.g. Test 5" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
             Cancel
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Create</Button>
+          <Button onClick={handleCreate} disabled={saving || !assignmentId} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            {saving ? "Creating..." : "Create"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function ChangeAssignmentDialog({
+/* ── Edit Book Dialog ───────────────────────────────── */
+function EditBookDialog({
   open,
   onOpenChange,
-  testTitle,
-  currentAssignment,
-  assignments,
+  book,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  testTitle: string;
-  currentAssignment: string;
-  assignments: ExamAssignment[];
+  book: ExamBook | null;
+  onSaved: () => void;
 }) {
+  const [title, setTitle] = useState("");
+  const [publisher, setPublisher] = useState("");
+  const [year, setYear] = useState("");
+  const [description, setDescription] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open && book) {
+      setTitle(book.title ?? "");
+      setPublisher(book.publisher ?? "");
+      setYear(book.year?.toString() ?? "");
+      setDescription(book.description ?? "");
+    }
+  }, [open, book]);
+
+  async function handleSave() {
+    if (!book) return;
+    setSaving(true);
+    try {
+      await api.put(`/teacher/exam-books/${book.book_id}`, {
+        title,
+        publisher: publisher || undefined,
+        year: year ? Number(year) : undefined,
+        description: description || undefined,
+      });
+      onOpenChange(false);
+      onSaved();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+        <DialogHeader className="mb-4">
+          <DialogTitle className="text-xl font-bold text-gray-900">Edit Book</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <Label className="font-medium text-gray-700">Title</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="font-medium text-gray-700">Publisher</Label>
+              <Input value={publisher} onChange={(e) => setPublisher(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            </div>
+            <div className="space-y-2">
+              <Label className="font-medium text-gray-700">Year</Label>
+              <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="font-medium text-gray-700">Description</Label>
+            <Input value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+          </div>
+        </div>
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={saving || !title} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            {saving ? "Saving..." : "Save Changes"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ── Change Assignment Dialog ───────────────────────── */
+function ChangeAssignmentDialog({
+  open,
+  onOpenChange,
+  testId,
+  testTitle,
+  currentAssignmentId,
+  assignments,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  testId: string;
+  testTitle: string;
+  currentAssignmentId: string;
+  assignments: ExamAssignment[];
+  onSaved: () => void;
+}) {
+  const [assignmentId, setAssignmentId] = useState(currentAssignmentId);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) setAssignmentId(currentAssignmentId);
+  }, [open, currentAssignmentId]);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await api.put(`/teacher/exam-tests/${testId}`, { assignment_id: assignmentId });
+      onOpenChange(false);
+      onSaved();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
@@ -180,13 +325,13 @@ function ChangeAssignmentDialog({
         <div className="space-y-3 py-2">
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Assignment</Label>
-            <Select defaultValue={currentAssignment}>
+            <Select value={assignmentId} onValueChange={setAssignmentId}>
               <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                 {assignments.map((a) => (
-                  <SelectItem key={a.assignment_id} value={a.title} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
                     {a.title}
                   </SelectItem>
                 ))}
@@ -198,59 +343,16 @@ function ChangeAssignmentDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
             Cancel
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function EditBookDialog({
-  open,
-  onOpenChange,
-  book,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  book: ExamBook | null;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Edit Book</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-5 py-2">
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Title</Label>
-              <Input defaultValue={book?.title} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Publisher</Label>
-              <Input defaultValue={book?.publisher} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-            </div>
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Year</Label>
-              <Input type="number" defaultValue={book?.year} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Description</Label>
-              <Input defaultValue={book?.description} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-          </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+          <Button onClick={handleSave} disabled={saving} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            {saving ? "Saving..." : "Save"}
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Save Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
+/* ── Main Page ──────────────────────────────────────── */
 export default function BookDetailPage({
   params: paramsPromise,
 }: {
@@ -259,53 +361,52 @@ export default function BookDetailPage({
   const params = use(paramsPromise);
   const [createTestOpen, setCreateTestOpen] = useState(false);
   const [editBookOpen, setEditBookOpen] = useState(false);
-  const [changeAssignmentTarget, setChangeAssignmentTarget] = useState<{
-    testTitle: string;
-    assignment: string;
-  } | null>(null);
+  const [changeTarget, setChangeTarget] = useState<{ testId: string; testTitle: string; assignmentId: string } | null>(null);
   const [book, setBook] = useState<ExamBook | null>(null);
   const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
   const [tests, setTests] = useState<ExamTest[]>([]);
   const [loading, setLoading] = useState(true);
   const [published, setPublished] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadData() {
-      setLoading(true);
-      try {
-        const [bookRes, testsRes, assignmentsRes] = await Promise.all([
-          api.get(`/teacher/exam-books/${params.id}`),
-          api.get(`/teacher/exam-books/${params.id}/tests`),
-          api.get("/teacher/exam-assignments"),
-        ]);
-
-        if (cancelled) return;
-
-        const nextBook = unwrapData<ExamBook>(bookRes.data);
-        setBook(nextBook);
-        setPublished(nextBook.is_published);
-        setTests(unwrapData<ExamTest[]>(testsRes.data));
-        setAssignments(unwrapData<ExamAssignment[]>(assignmentsRes.data));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [bookRes, testsRes, assignmentsRes] = await Promise.all([
+        api.get(`/teacher/exam-books/${params.id}`),
+        api.get(`/teacher/exam-books/${params.id}/tests`),
+        api.get("/teacher/exam-assignments"),
+      ]);
+      const nextBook = unwrap<ExamBook>(bookRes);
+      setBook(nextBook);
+      setPublished(nextBook.is_published);
+      setTests(unwrap<ExamTest[]>(testsRes));
+      setAssignments(unwrap<ExamAssignment[]>(assignmentsRes));
+    } finally {
+      setLoading(false);
     }
-
-    loadData();
-    return () => {
-      cancelled = true;
-    };
   }, [params.id]);
 
-  // Simple drag-to-reorder state
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  useEffect(() => { loadData(); }, [loadData]);
 
-  function handleDragStart(idx: number) {
-    setDragIdx(idx);
+  // Publish toggle
+  async function handlePublishToggle(val: boolean) {
+    setPublished(val);
+    try {
+      await api.patch(`/teacher/exam-books/${params.id}/publish`, { is_published: val });
+    } catch {
+      setPublished(!val); // revert on error
+    }
   }
 
+  // Delete test
+  async function handleDeleteTest(testId: string) {
+    if (!confirm("Delete this test?")) return;
+    await api.delete(`/teacher/exam-tests/${testId}`);
+    loadData();
+  }
+
+  // Drag reorder (local only)
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
   function handleDrop(idx: number) {
     if (dragIdx === null || dragIdx === idx) return;
     const next = [...tests];
@@ -348,7 +449,7 @@ export default function BookDetailPage({
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 text-sm text-gray-600 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
             <span className="font-medium">Published</span>
-            <Switch checked={published} onCheckedChange={setPublished} className="data-[state=checked]:bg-[#2B59FF]" />
+            <Switch checked={published} onCheckedChange={handlePublishToggle} className="data-[state=checked]:bg-[#2B59FF]" />
           </div>
           <Button variant="outline" onClick={() => setEditBookOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
@@ -365,11 +466,11 @@ export default function BookDetailPage({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
           <CardContent className="p-6 flex items-center gap-4">
-             <div className="p-3 bg-purple-50 rounded-2xl">
+            <div className="p-3 bg-purple-50 rounded-2xl">
               <FileText className="h-6 w-6 text-purple-600" />
             </div>
             <div>
-               <p className="text-sm font-medium text-[#6B7280]">Total Tests</p>
+              <p className="text-sm font-medium text-[#6B7280]">Total Tests</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{tests.length}</div>
             </div>
           </CardContent>
@@ -379,8 +480,8 @@ export default function BookDetailPage({
             <div className="p-3 bg-blue-50 rounded-2xl">
               <BookOpen className="h-6 w-6 text-[#2B59FF]" />
             </div>
-             <div>
-               <p className="text-sm font-medium text-[#6B7280]">Publisher</p>
+            <div>
+              <p className="text-sm font-medium text-[#6B7280]">Publisher</p>
               <div className="text-lg font-bold text-gray-900 mt-1 truncate">{book?.publisher ?? "-"}</div>
             </div>
           </CardContent>
@@ -391,7 +492,7 @@ export default function BookDetailPage({
               <Calendar className="h-6 w-6 text-orange-600" />
             </div>
             <div>
-               <p className="text-sm font-medium text-[#6B7280]">Year</p>
+              <p className="text-sm font-medium text-[#6B7280]">Year</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{book?.year ?? "-"}</div>
             </div>
           </CardContent>
@@ -424,21 +525,17 @@ export default function BookDetailPage({
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">
-                      Loading tests...
-                    </TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Loading tests...</TableCell>
                   </TableRow>
                 ) : tests.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">
-                      No tests found.
-                    </TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">No tests found.</TableCell>
                   </TableRow>
                 ) : tests.map((test, idx) => (
-                    <TableRow
-                      key={test.test_id}
+                  <TableRow
+                    key={test.test_id}
                     draggable
-                    onDragStart={() => handleDragStart(idx)}
+                    onDragStart={() => setDragIdx(idx)}
                     onDragOver={(e: React.DragEvent<HTMLTableRowElement>) => e.preventDefault()}
                     onDrop={() => handleDrop(idx)}
                     className={`border-b border-gray-50 hover:bg-blue-50/30 transition-colors ${dragIdx === idx ? "opacity-50 bg-gray-50" : ""}`}
@@ -446,9 +543,7 @@ export default function BookDetailPage({
                     <TableCell className="pl-6 py-4">
                       <GripVertical className="h-4 w-4 text-gray-400 cursor-grab hover:text-gray-600 active:cursor-grabbing" />
                     </TableCell>
-                    <TableCell className="font-mono text-[#6B7280] py-4">
-                      #{test.test_no}
-                    </TableCell>
+                    <TableCell className="font-mono text-[#6B7280] py-4">#{test.test_no}</TableCell>
                     <TableCell className="font-bold text-gray-900 py-4">{test.title}</TableCell>
                     <TableCell className="py-4">
                       <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-100 border-0 font-medium px-2.5 py-0.5 rounded-md">
@@ -475,18 +570,16 @@ export default function BookDetailPage({
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
-                            onClick={() =>
-                              setChangeAssignmentTarget({
-                                testTitle: test.title,
-                                 assignment: test.assignment_title ?? "",
-                              })
-                            }
+                            onClick={() => setChangeTarget({ testId: test.test_id, testTitle: test.title, assignmentId: test.assignment_id })}
                           >
                             <RefreshCw className="mr-2 h-4 w-4" />
                             Change Assignment
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                          <DropdownMenuItem className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700">
+                          <DropdownMenuItem
+                            className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
+                            onClick={() => handleDeleteTest(test.test_id)}
+                          >
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
                           </DropdownMenuItem>
@@ -501,15 +594,17 @@ export default function BookDetailPage({
         </CardContent>
       </Card>
 
-      <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} />
-      <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} />
-      {changeAssignmentTarget && (
+      <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} onCreated={loadData} />
+      <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} onSaved={loadData} />
+      {changeTarget && (
         <ChangeAssignmentDialog
-          open={!!changeAssignmentTarget}
-          onOpenChange={(v) => !v && setChangeAssignmentTarget(null)}
-          testTitle={changeAssignmentTarget.testTitle}
-          currentAssignment={changeAssignmentTarget.assignment}
+          open={!!changeTarget}
+          onOpenChange={(v) => !v && setChangeTarget(null)}
+          testId={changeTarget.testId}
+          testTitle={changeTarget.testTitle}
+          currentAssignmentId={changeTarget.assignmentId}
           assignments={assignments}
+          onSaved={loadData}
         />
       )}
     </div>
