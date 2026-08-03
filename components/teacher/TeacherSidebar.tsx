@@ -10,62 +10,35 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import {
-  BookOpen,
-  Users,
-  BarChart3,
-  GraduationCap,
-  Calendar,
-  FileText,
-  Library,
-  TrendingUp,
-} from "lucide-react";
+import { FileText, LayoutDashboard, Library, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const menuItems = [
   {
-    group: "Teaching",
+    group: "Điều hướng",
     items: [
-      { title: "Classes", url: "/teacher/classes", icon: Users },
-      { title: "Courses", url: "/teacher/courses", icon: BookOpen },
-      { title: "Sessions", url: "/teacher/sessions", icon: Calendar },
+      { title: "Dashboard", url: "/dashboard/teacher", icon: LayoutDashboard },
     ],
   },
   {
-    group: "Assessment",
+    group: "Quản lý đề thi",
     items: [
       {
-        title: "Assignments",
-        url: "/teacher/assignments",
-        icon: GraduationCap,
-      },
-    ],
-  },
-  {
-    group: "Exam Management",
-    items: [
-      {
-        title: "Exam Assignments",
+        title: "Giao bài thi",
         url: "/teacher/exam-management/assignments",
         icon: FileText,
       },
       {
-        title: "Exam Books",
+        title: "Kho đề thi",
         url: "/teacher/exam-management/books",
         icon: Library,
       },
       {
-        title: "Statistics",
+        title: "Thống kê",
         url: "/teacher/exam-management/statistics",
         icon: TrendingUp,
       },
-    ],
-  },
-  {
-    group: "Analytics",
-    items: [
-      { title: "Statistics", url: "/teacher/statistics", icon: BarChart3 },
     ],
   },
 ];
@@ -97,7 +70,7 @@ export default function TeacherSidebar() {
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="mb-2">
             <SidebarGroupLabel className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 px-2">
-              {group.group === "Teaching" ? "ĐIỀU HƯỚNG" : group.group}
+              {group.group}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1.5">
