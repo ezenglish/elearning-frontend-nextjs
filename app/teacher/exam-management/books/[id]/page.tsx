@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Progress } from "@/components/ui/progress";
 import {
   ArrowLeft,
   Edit,
@@ -57,6 +58,11 @@ import {
   Calendar,
   FileText,
   Clock,
+  Upload,
+  FileArchive,
+  X,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/axios";
@@ -352,6 +358,193 @@ function ChangeAssignmentDialog({
   );
 }
 
+/* ── Import Test ZIP Dialog ─────────────────────────── */
+function ImportTestDialog({
+  open,
+  onOpenChange,
+  bookId,
+  onImported,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  bookId: string;
+  onImported: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setFile(null);
+      setUploading(false);
+      setProgress(0);
+      setResult(null);
+    }
+  }, [open]);
+
+  function handleFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const f = files[0];
+    if (!f.name.toLowerCase().endsWith(".zip")) {
+      setResult({ ok: false, message: "Chỉ hỗ trợ file .zip" });
+      return;
+    }
+    setFile(f);
+    setResult(null);
+  }
+
+  async function handleUpload() {
+    if (!file) return;
+    setUploading(true);
+    setProgress(10);
+    try {
+      const form = new FormData();
+      form.append("zipFile", file);
+      setProgress(30);
+      const res = await api.post(`/teacher/exam-books/${bookId}/import`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (e) => {
+          if (e.total) setProgress(Math.round((e.loaded / e.total) * 60) + 30);
+        },
+      });
+      setProgress(100);
+      const msg =
+        typeof res.data === "object" && res.data?.message
+          ? res.data.message
+          : "Import thành công!";
+      setResult({ ok: true, message: msg });
+      onImported();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? "Import thất bại";
+      setResult({ ok: false, message: typeof msg === "string" ? msg : JSON.stringify(msg) });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+        <DialogHeader className="mb-2">
+          <DialogTitle className="text-xl font-bold text-gray-900">Import Test từ ZIP</DialogTitle>
+          <DialogDescription className="text-[#6B7280]">
+            Upload file ZIP chứa Excel + audio + images để tự động tạo test.
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* Dropzone */}
+        {!result && (
+          <div
+            className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-colors cursor-pointer ${
+              dragOver
+                ? "border-[#2B59FF] bg-blue-50/50"
+                : file
+                  ? "border-green-300 bg-green-50/30"
+                  : "border-gray-200 hover:border-gray-300 bg-gray-50/50"
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              handleFiles(e.dataTransfer.files);
+            }}
+            onClick={() => inputRef.current?.click()}
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".zip"
+              className="hidden"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+            {file ? (
+              <div className="flex items-center justify-center gap-3">
+                <FileArchive className="h-8 w-8 text-green-600" />
+                <div className="text-left">
+                  <p className="font-medium text-gray-900 text-sm">{file.name}</p>
+                  <p className="text-xs text-[#6B7280]">{(file.size / 1024 / 1024).toFixed(1)} MB</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 rounded-full"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFile(null);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <>
+                <Upload className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+                <p className="text-sm font-medium text-gray-700">Kéo thả file ZIP vào đây</p>
+                <p className="text-xs text-[#6B7280] mt-1">hoặc nhấn để chọn file</p>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Progress */}
+        {uploading && (
+          <div className="space-y-2 mt-2">
+            <Progress value={progress} className="h-2 rounded-full" />
+            <p className="text-xs text-[#6B7280] text-center">
+              {progress < 90 ? "Đang upload và xử lý..." : "Đang import dữ liệu..."}
+            </p>
+          </div>
+        )}
+
+        {/* Result */}
+        {result && (
+          <div
+            className={`flex items-start gap-3 p-4 rounded-2xl mt-2 ${
+              result.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"
+            }`}
+          >
+            {result.ok ? (
+              <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0 text-green-600" />
+            ) : (
+              <AlertCircle className="h-5 w-5 mt-0.5 shrink-0 text-red-600" />
+            )}
+            <p className="text-sm">{result.message}</p>
+          </div>
+        )}
+
+        <DialogFooter className="mt-4 gap-2 sm:gap-0">
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50"
+          >
+            {result ? "Đóng" : "Hủy"}
+          </Button>
+          {!result && (
+            <Button
+              onClick={handleUpload}
+              disabled={!file || uploading}
+              className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white"
+            >
+              {uploading ? "Đang xử lý..." : "Import"}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /* ── Main Page ──────────────────────────────────────── */
 export default function BookDetailPage({
   params: paramsPromise,
@@ -361,6 +554,7 @@ export default function BookDetailPage({
   const params = use(paramsPromise);
   const [createTestOpen, setCreateTestOpen] = useState(false);
   const [editBookOpen, setEditBookOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [changeTarget, setChangeTarget] = useState<{ testId: string; testTitle: string; assignmentId: string } | null>(null);
   const [book, setBook] = useState<ExamBook | null>(null);
   const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
@@ -454,6 +648,10 @@ export default function BookDetailPage({
           <Button variant="outline" onClick={() => setEditBookOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
             Sửa bộ đề
+          </Button>
+          <Button variant="outline" onClick={() => setImportOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
+            <Upload className="mr-2 h-4 w-4" />
+            Import ZIP
           </Button>
           <Button onClick={() => setCreateTestOpen(true)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm shadow-blue-500/20 flex-1 sm:flex-none">
             <Plus className="mr-2 h-4 w-4" />
@@ -596,6 +794,7 @@ export default function BookDetailPage({
 
       <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} onCreated={loadData} />
       <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} onSaved={loadData} />
+      <ImportTestDialog open={importOpen} onOpenChange={setImportOpen} bookId={params.id} onImported={loadData} />
       {changeTarget && (
         <ChangeAssignmentDialog
           open={!!changeTarget}
