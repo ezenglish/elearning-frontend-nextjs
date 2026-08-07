@@ -14,12 +14,7 @@ export function useStartAttempt() {
     setError(null);
     try {
       const { attemptId } = await practiceTestService.createAttempt({ testId, mode });
-      const url =
-        mode === "mock"
-          ? STUDENT_ROUTES.PRACTICE_MOCK(bookId, testId, attemptId)
-          : STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, attemptId);
-      // ponytail: prefetch/cache omitted until React Query is wired; add getQuestions prefetch before push.
-      router.push(url);
+      return { id: attemptId };
     } catch {
       setError("Không thể bắt đầu bài thi. Vui lòng thử lại.");
       setLoading(false);

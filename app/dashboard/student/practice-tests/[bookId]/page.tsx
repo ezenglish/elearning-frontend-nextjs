@@ -3,8 +3,6 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useBookTests } from "@/hooks/practice/useBookTests";
-import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
-import { AttemptMode } from "@/types/practice";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,23 +35,19 @@ function TestCardSkeleton() {
 }
 
 interface StartButtonProps {
-  bookId: string;
-  testId: string;
-  mode: AttemptMode;
+  href: string;
   label: string;
   variant?: "default" | "outline";
 }
 
-function StartButton({ bookId, testId, mode, label, variant = "default" }: StartButtonProps) {
-  const { start, loading } = useStartAttempt();
+function StartButton({ href, label, variant = "default" }: StartButtonProps) {
   return (
     <Button
       className="flex-1"
       variant={variant}
-      disabled={loading}
-      onClick={() => start(bookId, testId, mode)}
+      asChild
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : label}
+      <Link href={href}>{label}</Link>
     </Button>
   );
 }
@@ -160,8 +154,15 @@ export default function BookTestsPage() {
                 )}
 
                 <div className="flex gap-2 pt-2">
-                  <StartButton bookId={bookId} testId={test.id} mode="mock" label="Thi thử" />
-                  <StartButton bookId={bookId} testId={test.id} mode="practice" label="Luyện tập" variant="outline" />
+                  <StartButton 
+                    href={STUDENT_ROUTES.PRACTICE_MOCK_INTRO(bookId, test.id)} 
+                    label="Thi thử" 
+                  />
+                  <StartButton 
+                    href={`/dashboard/student/practice-tests/${bookId}/${test.id}/practice`} 
+                    label="Luyện tập" 
+                    variant="outline" 
+                  />
                 </div>
               </CardContent>
             </Card>
