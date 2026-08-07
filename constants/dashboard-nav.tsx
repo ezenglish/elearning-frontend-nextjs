@@ -105,6 +105,7 @@ export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Lịch học", href: "/dashboard/student/schedule", icon: <CalendarIcon /> },
   { label: "Lớp học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
   { label: "Flashcards", href: "/dashboard/student/flashcards", icon: <CardsIcon /> },
+  { label: "Luyện đề", href: "/dashboard/student/practice-tests", icon: <ClipboardIcon /> },
 ];
 
 export const SCHEDULE_ROUTES = {

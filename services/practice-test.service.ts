@@ -1,0 +1,52 @@
+import api from "@/lib/axios";
+import { AttemptMode, ExamBook, ExamTest, PracticeAttempt, PracticeQuestion, PracticeReview } from "@/types/practice";
+
+interface CreateAttemptPayload {
+  testId: string;
+  mode: AttemptMode;
+}
+
+export const practiceTestService = {
+  getBooks: async (): Promise<ExamBook[]> => {
+    const response = await api.get("/exam-books");
+    return response.data;
+  },
+
+  getBookTests: async (bookId: string): Promise<ExamTest[]> => {
+    const response = await api.get(`/exam-books/${bookId}/tests`);
+    return response.data;
+  },
+
+  getTest: async (testId: string): Promise<ExamTest> => {
+    const response = await api.get(`/exam-tests/${testId}`);
+    return response.data;
+  },
+
+  createAttempt: async (payload: CreateAttemptPayload): Promise<PracticeAttempt> => {
+    const response = await api.post("/exam-attempts", {
+      test_id: payload.testId,
+      mode: payload.mode,
+    });
+    return {
+      attemptId: response.data.attempt_id
+    };
+  },
+
+  getQuestions: async (testId: string): Promise<PracticeQuestion[]> => {
+    const response = await api.get(`/exam-tests/${testId}/questions`);
+    return response.data;
+  },
+
+  saveAnswer: async (attemptId: string, payload: { question_id: string; option_id: string; time_spent_seconds?: number }): Promise<void> => {
+    await api.patch(`/exam-attempts/${attemptId}/answer`, payload);
+  },
+
+  submitAttempt: async (attemptId: string): Promise<void> => {
+    await api.post(`/exam-attempts/${attemptId}/submit`);
+  },
+
+  getReview: async (attemptId: string): Promise<PracticeReview> => {
+    const response = await api.get(`/exam-attempts/${attemptId}/review`);
+    return response.data;
+  },
+};
