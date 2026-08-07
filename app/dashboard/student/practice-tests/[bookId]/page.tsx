@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, HelpCircle, Trophy, AlertCircle, ArrowLeft, RotateCcw, Loader2 } from "lucide-react";
+import { TestModeModal } from "@/components/practice/TestModeModal";
 
 function TestCardSkeleton() {
   return (
@@ -154,14 +155,19 @@ export default function BookTestsPage() {
                 )}
 
                 <div className="flex gap-2 pt-2">
-                  <StartButton 
-                    href={STUDENT_ROUTES.PRACTICE_MOCK_INTRO(bookId, test.id)} 
-                    label="Thi thử" 
+                  <TestModeModal 
+                    bookId={bookId}
+                    testId={test.id}
+                    testTitle={`Test ${test.testNo} - ${test.title}`}
+                    defaultTab="mock"
+                    trigger={<Button className="flex-1">Thi thử</Button>}
                   />
-                  <StartButton 
-                    href={`/dashboard/student/practice-tests/${bookId}/${test.id}/practice`} 
-                    label="Luyện tập" 
-                    variant="outline" 
+                  <TestModeModal 
+                    bookId={bookId}
+                    testId={test.id}
+                    testTitle={`Test ${test.testNo} - ${test.title}`}
+                    defaultTab="practice"
+                    trigger={<Button className="flex-1" variant="outline">Luyện tập</Button>}
                   />
                 </div>
               </CardContent>
