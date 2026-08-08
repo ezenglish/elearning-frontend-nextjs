@@ -74,11 +74,12 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     return () => clearInterval(timer);
   }, []);
 
-  const filteredParts = useMemo(() => {
+  // Parts để hiển thị (chỉ 1 part hiện tại)
+  const displayParts = useMemo(() => {
     if (!fullTest) return [];
     let allowedParts = [1,2,3,4,5,6,7];
     
-    // Ưu tiên partParam (số ít) - chỉ hiển thị 1 part cụ thể
+    // partParam (số ít) - chỉ hiển thị 1 part cụ thể
     if (partParam) {
       const partNo = parseInt(partParam, 10);
       if (!isNaN(partNo) && partNo >= 1 && partNo <= 7) {
@@ -95,11 +96,43 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     return fullTest.parts.filter(p => allowedParts.includes(p.part_no));
   }, [fullTest, type, partsParam, partParam]);
 
-  const allGroups = useMemo(() => {
+  // Parts để tính tổng câu hỏi (tất cả parts đã chọn)
+  const allSelectedParts = useMemo(() => {
+    if (!fullTest) return [];
+    
+    // Nếu có partsParam, dùng nó để tính tổng
+    if (partsParam) {
+      const allowedParts = partsParam.split(",").map(Number);
+      return fullTest.parts.filter(p => allowedParts.includes(p.part_no));
+    }
+    
+    // Nếu có type, dùng type
+    if (type === "listening") {
+      return fullTest.parts.filter(p => [1,2,3,4].includes(p.part_no));
+    } else if (type === "reading") {
+      return fullTest.parts.filter(p => [5,6,7].includes(p.part_no));
+    }
+    
+    // Mặc định tất cả
+    return fullTest.parts;
+  }, [fullTest, type, partsParam]);
+
+  // Alias for backward compatibility
+  const filteredParts = displayParts;
+
+  // Groups của part hiện tại (để hiển thị)
+  const displayGroups = useMemo(() => {
     return filteredParts.flatMap(part => 
       part.groups.map(group => ({ ...group, part_no: part.part_no }))
     );
   }, [filteredParts]);
+
+  // Tất cả groups của tất cả parts đã chọn (để navigation)
+  const allGroups = useMemo(() => {
+    return allSelectedParts.flatMap(part => 
+      part.groups.map(group => ({ ...group, part_no: part.part_no }))
+    );
+  }, [allSelectedParts]);
 
   const allQuestions = useMemo(() => {
     return fullTest?.parts.flatMap(p => p.groups.flatMap(g => g.questions)) || [];
@@ -151,16 +184,18 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     );
   }
 
-  const activeGroup = allGroups[activeGroupIndex];
-  const groupQuestions = activeGroup.questions || [];
+  const activeGroup = allGroups[activeGroupIndex] || allGroups[0];
+  const groupQuestions = activeGroup?.questions || [];
   const startQ = groupQuestions.length > 0 ? getQuestionNumber(groupQuestions[0].question_id) : 0;
   const endQ = groupQuestions.length > 0 ? getQuestionNumber(groupQuestions[groupQuestions.length - 1].question_id) : 0;
   
-  const sectionName = activeGroup.part_no <= 4 ? "Listening" : "Reading";
-  const totalSectionQuestions = 100;
-  const totalQuestions = allQuestions.length;
+  const sectionName = activeGroup?.part_no && activeGroup.part_no <= 4 ? "Listening" : "Reading";
+  
+  // Tính tổng câu hỏi dựa trên TẤT CẢ parts được chọn (parts param)
+  const allSelectedQuestions = allSelectedParts.flatMap(p => p.groups.flatMap(g => g.questions));
+  const totalQuestions = allSelectedQuestions.length;
   const answeredCount = Object.keys(answers).length;
-  const instructionText = getInstruction(activeGroup.part_no);
+  const instructionText = activeGroup?.part_no ? getInstruction(activeGroup.part_no) : "";
 
   const handleSubmit = async () => {
     if (attemptId) {
@@ -175,14 +210,14 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
       <header className="flex items-center justify-between px-6 py-2.5 bg-[#2B405B] text-white shadow-sm z-10">
         <div className="flex items-center gap-4 w-[250px]">
           <div className="bg-white px-2 py-1 rounded">
-            <img src="/logo.png" alt="Logo" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+            <img src="/1.jpg" alt="Logo" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           </div>
         </div>
         <div className="flex-1 text-center font-medium tracking-wide">
-          {sectionName}: Questions {startQ} {endQ !== startQ ? `- ${endQ}` : ''} of {totalSectionQuestions}
+          {sectionName}: Questions {startQ} {endQ !== startQ ? `- ${endQ}` : ''} of {totalQuestions}
         </div>
         <div className="flex items-center justify-end gap-3 w-[250px]">
-          {activeGroup.part_no <= 4 && (
+          {activeGroup?.part_no && activeGroup.part_no <= 4 && (
             <button onClick={() => setIsMuted(!isMuted)} className="w-8 h-8 flex items-center justify-center bg-[#3B82F6] rounded-full hover:bg-blue-600 transition-colors">
               {isMuted ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
             </button>
@@ -196,7 +231,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
           </div>
           <Button onClick={handleSubmit} disabled={submitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5">
             <Send className="w-3.5 h-3.5" />
-            Submit
+            Nộp bài 
           </Button>
         </div>
       </header>
@@ -210,17 +245,17 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
               {instructionText}
             </h2>
           )}
-          {activeGroup.title && (
+          {activeGroup?.title && (
             <h2 className="text-[15px] font-bold text-gray-900 mb-6">
               {activeGroup.title}
             </h2>
           )}
           
-          {activeGroup.image_url && (
+          {activeGroup?.image_url && (
             <img src={activeGroup.image_url} alt="Question Context" className="max-w-full rounded-xl mb-6 object-contain" />
           )}
           
-          {activeGroup.passage_text && (
+          {activeGroup?.passage_text && (
             <div 
               className="prose prose-sm max-w-none text-gray-800 border border-gray-200 rounded-xl p-6 bg-white leading-relaxed"
               dangerouslySetInnerHTML={{ __html: activeGroup.passage_text }}
@@ -235,7 +270,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
             {groupQuestions.map(q => {
               const qNum = getQuestionNumber(q.question_id);
               const isSelected = answers[q.question_id];
-              const hideQuestionText = activeGroup.part_no === 1 || activeGroup.part_no === 2;
+              const hideQuestionText = activeGroup?.part_no === 1 || activeGroup?.part_no === 2;
               
               return (
                 <div key={q.question_id} className="space-y-4">
@@ -245,9 +280,9 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                   <div className="space-y-2.5">
                     {q.options.map((opt, index) => {
                       // Logic for Part 1 & Part 2 display rules
-                      if (activeGroup.part_no === 2 && index > 2) return null; // Only A, B, C for Part 2
+                      if (activeGroup?.part_no === 2 && index > 2) return null; // Only A, B, C for Part 2
 
-                      const hideText = activeGroup.part_no === 1 || activeGroup.part_no === 2;
+                      const hideText = activeGroup?.part_no === 1 || activeGroup?.part_no === 2;
                       const checked = isSelected === opt.option_id;
                       const label = opt.option_label || String.fromCharCode(65 + index); // Fallback to A, B, C, D
 
@@ -281,8 +316,8 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         </div>
       </div>
 
-      {/* Footer - Only show for Reading section (Part 5-7) */}
-      {activeGroup.part_no > 4 && (
+      {/* Footer - Show for practice mode OR for Reading section (Part 5-7) in mock mode */}
+      {(mode === "practice" || (activeGroup?.part_no && activeGroup.part_no > 4)) && (
         <footer className="flex items-center justify-between px-6 py-2.5 bg-white border-t border-gray-200 shadow-sm z-10">
           <div className="flex items-center gap-3">
             <div className="w-6 h-6 rounded-full border-2 border-[#3B82F6]" />
@@ -333,7 +368,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4">
-            {filteredParts.map((part) => {
+            {allSelectedParts.map((part) => {
               const partQuestions = part.groups.flatMap(g => g.questions);
               
               return (
@@ -405,7 +440,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         />
       )}
       
-      {activeGroup.audio_url && (
+      {activeGroup?.audio_url && (
         <audio 
           ref={audioRef}
           src={activeGroup.audio_url} 

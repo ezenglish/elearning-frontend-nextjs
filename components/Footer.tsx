@@ -1,4 +1,18 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice) - sẽ có footer riêng
+  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/");
+  
+  // Không render Footer nếu đang ở trang làm bài kiểm tra
+  if (isOnPracticeTest) {
+    return null;
+  }
+
   return (
     <footer id="lien-he" className="scroll-mt-24 bg-slate-950 text-slate-300">
       <div className="section-container grid gap-10 py-12 md:grid-cols-4">

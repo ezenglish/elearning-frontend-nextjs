@@ -59,6 +59,10 @@ export default function Navbar() {
   // Ẩn navlinks landing page khi đang ở trang dashboard
   const isOnDashboard = pathname?.startsWith("/dashboard");
 
+  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice) - sẽ có header riêng
+  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/");
+  const shouldHideNavbar = isOnPracticeTest;
+
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
     if (roles.includes("teacher")) return "/dashboard/teacher";
@@ -74,6 +78,11 @@ export default function Navbar() {
     storage.clearAll?.();
     router.replace("/login");
   };
+
+  // Không render Navbar nếu đang ở trang làm bài kiểm tra
+  if (shouldHideNavbar) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
