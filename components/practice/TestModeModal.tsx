@@ -73,14 +73,23 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
     }
   };
 
-  const handleStartPractice = () => {
+  const handleStartPractice = async () => {
     if (selectedPracticeParts.length === 0) return;
-    let url = `/dashboard/student/practice-tests/${bookId}/${testId}/practice`;
-    if (selectedPracticeParts.length !== TOEIC_PARTS.length) {
-      url += `?parts=${selectedPracticeParts.join(",")}`;
+    
+    try {
+      const attempt = await start(bookId, testId, "practice");
+      if (attempt && attempt.id) {
+        // Lấy part đầu tiên được chọn để hiển thị trước
+        const firstPart = Math.min(...selectedPracticeParts);
+        let url = STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, attempt.id);
+        url += `?part=${firstPart}&parts=${selectedPracticeParts.join(",")}`;
+        
+        router.push(url);
+        setIsOpen(false);
+      }
+    } catch (err) {
+      console.error("Failed to start practice:", err);
     }
-    router.push(url);
-    setIsOpen(false);
   };
 
   return (
@@ -251,11 +260,11 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   <h3 className="font-semibold text-gray-900">Chọn Part để luyện tập</h3>
                 </div>
                 <Button 
-                  disabled={selectedPracticeParts.length === 0}
+                  disabled={selectedPracticeParts.length === 0 || starting}
                   className="bg-[#89d5ff] hover:bg-[#5bc1ff] text-white font-semibold min-w-[120px]"
                   onClick={handleStartPractice}
                 >
-                  <Play className="w-4 h-4 mr-2 fill-current" /> Bắt đầu
+                  {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2 fill-current" />} Bắt đầu
                 </Button>
               </div>
 

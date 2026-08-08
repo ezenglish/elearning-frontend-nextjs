@@ -46,6 +46,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
 
   const type = searchParams.get("type");
   const partsParam = searchParams.get("parts");
+  const partParam = searchParams.get("part"); // Param part số ít - dùng để chỉ part hiện tại cần hiển thị
 
   const { answers, selectAnswer } = useAnswer(attemptId);
   const { submit, loading: submitting } = useSubmitAttempt();
@@ -75,12 +76,23 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const filteredParts = useMemo(() => {
     if (!fullTest) return [];
     let allowedParts = [1,2,3,4,5,6,7];
-    if (type === "listening") allowedParts = [1,2,3,4];
-    else if (type === "reading") allowedParts = [5,6,7];
-    else if (partsParam) allowedParts = partsParam.split(",").map(Number);
+    
+    // Ưu tiên partParam (số ít) - chỉ hiển thị 1 part cụ thể
+    if (partParam) {
+      const partNo = parseInt(partParam, 10);
+      if (!isNaN(partNo) && partNo >= 1 && partNo <= 7) {
+        allowedParts = [partNo];
+      }
+    } else if (type === "listening") {
+      allowedParts = [1,2,3,4];
+    } else if (type === "reading") {
+      allowedParts = [5,6,7];
+    } else if (partsParam) {
+      allowedParts = partsParam.split(",").map(Number);
+    }
     
     return fullTest.parts.filter(p => allowedParts.includes(p.part_no));
-  }, [fullTest, type, partsParam]);
+  }, [fullTest, type, partsParam, partParam]);
 
   const allGroups = useMemo(() => {
     return filteredParts.flatMap(part => 
