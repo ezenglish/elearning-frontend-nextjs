@@ -80,14 +80,14 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
       <DialogTrigger asChild>
         {trigger || <Button>Thi thử</Button>}
       </DialogTrigger>
-      <DialogContent className="max-w-4xl p-0 overflow-hidden bg-gray-50/50 sm:rounded-2xl">
-        <div className="p-6 bg-white border-b">
+      <DialogContent className="!max-w-[896px] !w-[896px] !h-[744px] !flex flex-col !p-0 !gap-0 overflow-hidden bg-gray-50/50 sm:rounded-2xl border-none">
+        <div className="p-6 bg-white border-b shrink-0">
           <DialogTitle className="text-xl font-bold">Chọn chế độ</DialogTitle>
           <p className="text-sm text-gray-500 mt-1">{testTitle}</p>
         </div>
 
-        <Tabs defaultValue={defaultTab} className="w-full">
-          <div className="px-6 pt-4 bg-white">
+        <Tabs defaultValue={defaultTab} className="w-full flex-1 flex flex-col min-h-0">
+          <div className="px-6 pt-4 bg-white shrink-0">
             <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100/80 rounded-lg p-1">
               <TabsTrigger value="mock" className="text-base rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm">
                 <FileText className="w-4 h-4 mr-2" />
@@ -100,7 +100,7 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
             </TabsList>
           </div>
 
-          <TabsContent value="mock" className="p-6 m-0 space-y-6 max-h-[70vh] overflow-y-auto">
+          <TabsContent value="mock" className="p-6 m-0 space-y-6 flex-1 overflow-y-auto">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Full Test */}
               <div className="border rounded-xl p-5 bg-white shadow-sm flex flex-col hover:border-[#00a8f3] transition-colors">
@@ -228,7 +228,7 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
             </div>
           </TabsContent>
 
-          <TabsContent value="practice" className="p-6 m-0 space-y-6 max-h-[70vh] overflow-y-auto">
+          <TabsContent value="practice" className="p-6 m-0 space-y-6 flex-1 overflow-y-auto">
             <div className="bg-[#f0f7ff] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-2 border border-blue-100">
               <span className="font-semibold text-blue-700 text-sm whitespace-nowrap">Chế độ Luyện tập:</span>
               <span className="text-blue-600 text-sm">Xem đáp án và giải thích ngay sau mỗi câu/nhóm câu hỏi.</span>
