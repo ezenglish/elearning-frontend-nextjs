@@ -56,10 +56,14 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
 
   useEffect(() => {
-    if (meta?.duration_minutes) {
+    if (type === "listening") {
+      setTimeLeft(45 * 60);
+    } else if (type === "reading") {
+      setTimeLeft(75 * 60);
+    } else if (meta?.duration_minutes) {
       setTimeLeft(meta.duration_minutes * 60);
     }
-  }, [meta]);
+  }, [meta, type]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -153,88 +157,106 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white font-sans">
+    <div className="flex flex-col h-screen bg-white font-sans text-[15px]">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-3 bg-[#1e3a5f] text-white">
-        <div className="flex items-center gap-4 w-[200px]">
-          <div className="bg-white p-1 rounded">
-            <img src="/logo.png" alt="Logo" className="h-6 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+      <header className="flex items-center justify-between px-6 py-2.5 bg-[#2B405B] text-white shadow-sm z-10">
+        <div className="flex items-center gap-4 w-[250px]">
+          <div className="bg-white px-2 py-1 rounded">
+            <img src="/logo.png" alt="Logo" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           </div>
         </div>
-        <div className="flex-1 text-center text-lg font-semibold tracking-wide">
+        <div className="flex-1 text-center font-medium tracking-wide">
           {sectionName}: Questions {startQ} {endQ !== startQ ? `- ${endQ}` : ''} of {totalSectionQuestions}
         </div>
-        <div className="flex items-center justify-end gap-3 w-[200px]">
+        <div className="flex items-center justify-end gap-3 w-[250px]">
           {activeGroup.part_no <= 4 && (
-            <button onClick={() => setIsMuted(!isMuted)} className="p-2 bg-blue-500/20 rounded-full hover:bg-blue-500/40 transition-colors">
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            <button onClick={() => setIsMuted(!isMuted)} className="w-8 h-8 flex items-center justify-center bg-[#3B82F6] rounded-full hover:bg-blue-600 transition-colors">
+              {isMuted ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
             </button>
           )}
-          <div className="bg-white text-gray-800 px-3 py-1.5 rounded-full text-sm font-bold flex items-center justify-center min-w-[60px]">
+          <div className="bg-white text-gray-800 px-3.5 py-1.5 rounded-full text-[13px] font-bold flex items-center justify-center min-w-[65px] shadow-sm">
             {answeredCount}/{totalQuestions}
           </div>
-          <div className="flex items-center gap-1.5 bg-blue-400/20 px-3 py-1.5 rounded-full text-sm font-medium">
+          <div className="flex items-center gap-1.5 bg-[#3B82F6] px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-white shadow-sm">
             <Clock className="w-4 h-4" />
             {formatTime(timeLeft)}
           </div>
-          <Button onClick={handleSubmit} disabled={submitting} className="bg-[#f59e0b] hover:bg-[#d97706] text-white font-medium h-8 px-4 rounded-full ml-2">
-            <Send className="w-3.5 h-3.5 mr-1.5" />
+          <Button onClick={handleSubmit} disabled={submitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5">
+            <Send className="w-3.5 h-3.5" />
             Submit
           </Button>
         </div>
       </header>
 
       {/* Main Content: Split Pane */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden bg-[#F8F9FA]">
         {/* Left Pane (Context) */}
-        <div className="w-1/2 overflow-y-auto p-8 border-r border-gray-200 bg-white">
-          {(instructionText || activeGroup.title) && (
-            <h2 className="text-base font-semibold mb-6 text-gray-900">
-              {activeGroup.title || instructionText}
+        <div className="w-1/2 overflow-y-auto p-8 bg-white border-r border-gray-200">
+          {instructionText && (
+            <h2 className="text-[15px] font-medium text-gray-900 mb-6">
+              {instructionText}
+            </h2>
+          )}
+          {activeGroup.title && (
+            <h2 className="text-[15px] font-bold text-gray-900 mb-6">
+              {activeGroup.title}
             </h2>
           )}
           
           {activeGroup.image_url && (
-            <img src={activeGroup.image_url} alt="Question Context" className="max-w-full rounded-lg mb-6 shadow-sm border" />
+            <img src={activeGroup.image_url} alt="Question Context" className="max-w-full rounded-xl mb-6 object-contain" />
           )}
           
           {activeGroup.passage_text && (
             <div 
-              className="prose prose-sm max-w-none text-gray-800 border border-gray-200 rounded-lg p-6 bg-white shadow-sm"
+              className="prose prose-sm max-w-none text-gray-800 border border-gray-200 rounded-xl p-6 bg-white leading-relaxed"
               dangerouslySetInnerHTML={{ __html: activeGroup.passage_text }}
             />
           )}
         </div>
 
         {/* Right Pane (Questions) */}
-        <div className="w-1/2 overflow-y-auto p-8 bg-[#f8fafc]">
-          <h3 className="text-base font-medium mb-6 text-gray-700">Question</h3>
+        <div className="w-1/2 overflow-y-auto p-8 bg-[#F8F9FA]">
+          <h3 className="text-[15px] font-medium text-gray-800 mb-6">Question</h3>
           <div className="space-y-8">
             {groupQuestions.map(q => {
               const qNum = getQuestionNumber(q.question_id);
               const isSelected = answers[q.question_id];
+              const hideQuestionText = activeGroup.part_no === 1 || activeGroup.part_no === 2;
+              
               return (
                 <div key={q.question_id} className="space-y-4">
-                  <p className="font-medium text-gray-900">
-                    {qNum}. {q.question_text}
+                  <p className="font-medium text-gray-900 leading-snug">
+                    {qNum}. {!hideQuestionText && q.question_text ? q.question_text : ""}
                   </p>
                   <div className="space-y-2.5">
-                    {q.options.map(opt => {
+                    {q.options.map((opt, index) => {
+                      // Logic for Part 1 & Part 2 display rules
+                      if (activeGroup.part_no === 2 && index > 2) return null; // Only A, B, C for Part 2
+
+                      const hideText = activeGroup.part_no === 1 || activeGroup.part_no === 2;
                       const checked = isSelected === opt.option_id;
-                      const label = opt.option_label || "A";
+                      const label = opt.option_label || String.fromCharCode(65 + index); // Fallback to A, B, C, D
+
                       return (
                         <label 
                           key={opt.option_id} 
-                          className={`flex items-center gap-3 p-3.5 border rounded-lg cursor-pointer transition-colors ${checked ? 'border-blue-500 bg-blue-50/50' : 'border-gray-200 hover:bg-gray-50 bg-white'}`}
+                          className={`flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition-colors ${checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white'}`}
                         >
+                          <div className={`w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${checked ? 'border-2 border-[#3B82F6]' : 'border border-gray-300'}`}>
+                            {checked && <div className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" />}
+                          </div>
+                          
                           <input 
                             type="radio" 
                             name={q.question_id}
-                            className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500" 
+                            className="hidden" 
                             checked={checked} 
                             onChange={() => selectAnswer(q.question_id, opt.option_id)}
                           />
-                          <span className="text-sm text-gray-700">({label}) {opt.option_text}</span>
+                          <span className={`text-[15px] ${checked ? 'text-gray-900' : 'text-gray-700'}`}>
+                            {hideText ? `(${label})` : `(${label}) ${opt.option_text}`}
+                          </span>
                         </label>
                       );
                     })}
@@ -247,21 +269,22 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
       </div>
 
       {/* Footer */}
-      <footer className="flex items-center justify-between px-6 py-3 bg-white border-t border-gray-200">
-        <div className="flex items-center gap-2">
-          <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
+      <footer className="flex items-center justify-between px-6 py-2.5 bg-white border-t border-gray-200 shadow-sm z-10">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 rounded-full border-2 border-[#3B82F6]" />
+          <button className="text-gray-400 hover:text-gray-600 transition-colors">
             <Bookmark className="w-5 h-5" />
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <div className="bg-[#22c55e] text-white px-3 py-1.5 rounded text-sm font-semibold flex items-center gap-1.5 mr-2">
+          <div className="bg-[#22C55E] text-white px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 mr-2 shadow-sm">
             <Grid className="w-4 h-4" />
             {endQ}/{totalQuestions}
           </div>
           <Button 
             variant="outline" 
             size="icon" 
-            className="h-8 w-8 bg-blue-500 hover:bg-blue-600 text-white border-none rounded"
+            className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
             onClick={() => setActiveGroupIndex(prev => Math.max(0, prev - 1))}
             disabled={activeGroupIndex === 0}
           >
@@ -270,7 +293,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
           <Button 
             variant="outline" 
             size="icon" 
-            className="h-8 w-8 bg-blue-500 hover:bg-blue-600 text-white border-none rounded"
+            className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
             onClick={() => setActiveGroupIndex(prev => Math.min(allGroups.length - 1, prev + 1))}
             disabled={activeGroupIndex === allGroups.length - 1}
           >

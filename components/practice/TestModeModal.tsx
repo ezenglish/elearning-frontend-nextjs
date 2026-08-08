@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { FileText, Headphones, BookOpen, Target, Play, Circle, CheckCircle2 } from "lucide-react";
+import { FileText, Headphones, BookOpen, Target, Play, Circle, CheckCircle2, Loader2 } from "lucide-react";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
 
 const TOEIC_PARTS = [
   { id: 1, label: "Part 1", count: 6, section: "LISTENING" },
@@ -31,6 +32,7 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
   const [selectedMockParts, setSelectedMockParts] = useState<number[]>([]);
   const [selectedPracticeParts, setSelectedPracticeParts] = useState<number[]>(TOEIC_PARTS.map((p) => p.id));
   const [isOpen, setIsOpen] = useState(false);
+  const { start, loading: starting } = useStartAttempt();
 
   const toggleMockPart = (id: number) => {
     setSelectedMockParts((prev) =>
@@ -52,17 +54,23 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
     }
   };
 
-  const handleStartMock = (mode: "full" | "listening" | "reading" | "parts") => {
-    let url = STUDENT_ROUTES.PRACTICE_MOCK_INTRO(bookId, testId);
-    if (mode === "listening") url += "?type=listening";
-    else if (mode === "reading") url += "?type=reading";
-    else if (mode === "parts" && selectedMockParts.length > 0) {
-      url += `?parts=${selectedMockParts.join(",")}`;
-    } else if (mode === "parts") {
-      return; // Do nothing if no parts selected
+  const handleStartMock = async (mode: "full" | "listening" | "reading" | "parts") => {
+    if (mode === "parts" && selectedMockParts.length === 0) return;
+    
+    try {
+      const attempt = await start(bookId, testId, "mock");
+      if (attempt && attempt.id) {
+        let url = STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, attempt.id);
+        if (mode === "listening") url += "?type=listening";
+        else if (mode === "reading") url += "?type=reading";
+        else if (mode === "parts") url += `?parts=${selectedMockParts.join(",")}`;
+        
+        router.push(url);
+        setIsOpen(false);
+      }
+    } catch (err) {
+      console.error("Failed to start mock test:", err);
     }
-    router.push(url);
-    setIsOpen(false);
   };
 
   const handleStartPractice = () => {
@@ -111,8 +119,8 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   <h3 className="font-semibold text-gray-900">Full Test</h3>
                 </div>
                 <p className="text-sm text-gray-500 mb-6 flex-1">Làm như thi thật</p>
-                <Button className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("full")}>
-                  <Play className="w-4 h-4 mr-2" /> Bắt đầu
+                <Button disabled={starting} className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("full")}>
+                  {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2" />} Bắt đầu
                 </Button>
                 <div className="flex gap-2 text-xs text-gray-500 justify-center font-medium">
                   <span className="bg-blue-50/50 text-blue-700 px-2 py-1 rounded-full">120 phút</span>
@@ -129,8 +137,8 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   <h3 className="font-semibold text-gray-900">Thi Listening</h3>
                 </div>
                 <p className="text-sm text-gray-500 mb-6 flex-1">Thi riêng phần nghe</p>
-                <Button className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("listening")}>
-                  <Play className="w-4 h-4 mr-2" /> Bắt đầu
+                <Button disabled={starting} className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("listening")}>
+                  {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2" />} Bắt đầu
                 </Button>
                 <div className="flex gap-2 text-xs text-gray-500 justify-center font-medium">
                   <span className="bg-blue-50/50 text-blue-700 px-2 py-1 rounded-full">45 phút</span>
@@ -147,8 +155,8 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   <h3 className="font-semibold text-gray-900">Thi Reading</h3>
                 </div>
                 <p className="text-sm text-gray-500 mb-6 flex-1">Thi riêng phần đọc</p>
-                <Button className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("reading")}>
-                  <Play className="w-4 h-4 mr-2" /> Bắt đầu
+                <Button disabled={starting} className="w-full mb-4 bg-[#00a8f3] hover:bg-[#0096da] text-white" onClick={() => handleStartMock("reading")}>
+                  {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2" />} Bắt đầu
                 </Button>
                 <div className="flex gap-2 text-xs text-gray-500 justify-center font-medium">
                   <span className="bg-blue-50/50 text-blue-700 px-2 py-1 rounded-full">75 phút</span>
@@ -170,11 +178,11 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   </div>
                 </div>
                 <Button 
-                  disabled={selectedMockParts.length === 0}
+                  disabled={selectedMockParts.length === 0 || starting}
                   className="bg-[#89d5ff] hover:bg-[#5bc1ff] text-white font-semibold min-w-[120px]"
                   onClick={() => handleStartMock("parts")}
                 >
-                  <Play className="w-4 h-4 mr-2 fill-current" /> Bắt đầu
+                  {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2 fill-current" />} Bắt đầu
                 </Button>
               </div>
 
