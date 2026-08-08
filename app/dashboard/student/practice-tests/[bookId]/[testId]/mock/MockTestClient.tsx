@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useExamTest } from "@/hooks/practice/useExamTest";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Send, Volume2, VolumeX, ChevronLeft, ChevronRight, Grid, Bookmark, Clock } from "lucide-react";
+import { AlertCircle, Send, Volume2, VolumeX, ChevronLeft, ChevronRight, Grid, Bookmark, Clock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAnswer } from "@/hooks/practice/useAnswer";
 import { useSubmitAttempt } from "@/hooks/practice/useSubmitAttempt";
@@ -55,6 +55,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
+  const [showQuestionPanel, setShowQuestionPanel] = useState(false);
 
   useEffect(() => {
     if (type === "listening") {
@@ -280,39 +281,129 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="flex items-center justify-between px-6 py-2.5 bg-white border-t border-gray-200 shadow-sm z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 rounded-full border-2 border-[#3B82F6]" />
-          <button className="text-gray-400 hover:text-gray-600 transition-colors">
-            <Bookmark className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="bg-[#22C55E] text-white px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 mr-2 shadow-sm">
-            <Grid className="w-4 h-4" />
-            {endQ}/{totalQuestions}
+      {/* Footer - Only show for Reading section (Part 5-7) */}
+      {activeGroup.part_no > 4 && (
+        <footer className="flex items-center justify-between px-6 py-2.5 bg-white border-t border-gray-200 shadow-sm z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-6 h-6 rounded-full border-2 border-[#3B82F6]" />
+            <button className="text-gray-400 hover:text-gray-600 transition-colors">
+              <Bookmark className="w-5 h-5" />
+            </button>
           </div>
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
-            onClick={() => setActiveGroupIndex(prev => Math.max(0, prev - 1))}
-            disabled={activeGroupIndex === 0}
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
-            onClick={() => setActiveGroupIndex(prev => Math.min(allGroups.length - 1, prev + 1))}
-            disabled={activeGroupIndex === allGroups.length - 1}
-          >
-            <ChevronRight className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <button 
+              className="bg-[#22C55E] text-white px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 mr-2 shadow-sm cursor-pointer hover:bg-green-600 transition-colors"
+              onClick={() => setShowQuestionPanel(!showQuestionPanel)}
+            >
+              <Grid className="w-4 h-4" />
+              {endQ}/{totalQuestions}
+            </button>
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
+              onClick={() => setActiveGroupIndex(prev => Math.max(0, prev - 1))}
+              disabled={activeGroupIndex === 0}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
+              onClick={() => setActiveGroupIndex(prev => Math.min(allGroups.length - 1, prev + 1))}
+              disabled={activeGroupIndex === allGroups.length - 1}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+          </div>
+        </footer>
+      )}
+
+      {/* Question Navigation Panel */}
+      {showQuestionPanel && (
+        <div className="fixed right-0 top-0 bottom-0 w-80 bg-white shadow-2xl z-50 flex flex-col border-l border-gray-200">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
+            <h3 className="font-semibold text-gray-800">Danh sách câu hỏi</h3>
+            <button 
+              onClick={() => setShowQuestionPanel(false)}
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-500" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            {filteredParts.map((part) => {
+              const partQuestions = part.groups.flatMap(g => g.questions);
+              
+              return (
+                <div key={part.part_no} className="mb-6">
+                  <h4 className="text-sm font-semibold text-gray-700 mb-3 pb-1 border-b border-gray-200">
+                    Part {part.part_no} ({partQuestions.length} questions)
+                  </h4>
+                  <div className="grid grid-cols-5 gap-2">
+                    {partQuestions.map((q) => {
+                      const qNum = getQuestionNumber(q.question_id);
+                      const isAnswered = !!answers[q.question_id];
+                      const isCurrentQuestion = groupQuestions.some(gq => gq.question_id === q.question_id);
+                      
+                      return (
+                        <button
+                          key={q.question_id}
+                          className={`
+                            w-10 h-10 rounded-md text-sm font-medium transition-all
+                            ${isCurrentQuestion 
+                              ? 'bg-[#3B82F6] text-white ring-2 ring-blue-300' 
+                              : isAnswered 
+                                ? 'bg-[#22C55E] text-white hover:bg-green-600' 
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }
+                          `}
+                          onClick={() => {
+                            const groupIdx = allGroups.findIndex(g => 
+                              g.questions.some(gq => gq.question_id === q.question_id)
+                            );
+                            if (groupIdx !== -1) {
+                              setActiveGroupIndex(groupIdx);
+                              setShowQuestionPanel(false);
+                            }
+                          }}
+                        >
+                          {qNum}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
+            <div className="flex items-center gap-4 text-xs text-gray-600">
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-4 rounded bg-[#3B82F6]" />
+                <span>Hiện tại</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-4 rounded bg-[#22C55E]" />
+                <span>Đã trả lời</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-4 rounded bg-gray-100 border border-gray-300" />
+                <span>Chưa trả lời</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </footer>
+      )}
+
+      {/* Overlay when panel is open */}
+      {showQuestionPanel && (
+        <div 
+          className="fixed inset-0 bg-black/20 z-40"
+          onClick={() => setShowQuestionPanel(false)}
+        />
+      )}
       
       {activeGroup.audio_url && (
         <audio 
