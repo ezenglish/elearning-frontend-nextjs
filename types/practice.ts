@@ -87,3 +87,14 @@ export interface PracticeReview {
   questions?: PracticeQuestion[];
   answers?: Record<string, string>;
 }
+
+export interface TestHistoryItem {
+  attempt_id: string;
+  mode: string;
+  status: string;
+  score?: number;
+  total_questions?: number;
+  correct_answers?: number;
+  time_spent_seconds?: number;
+  submitted_at?: string;
+}
