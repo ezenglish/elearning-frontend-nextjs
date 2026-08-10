@@ -8,6 +8,22 @@ export interface ExamBook {
   total_tests: number;
 }
 
+export type AttemptMode = "exam" | "practice" | "retry_wrong";
+
+export interface ActiveAttempt {
+  attemptId: string;
+  mode: AttemptMode;
+  status: string;
+  startedAt: string | Date;
+}
+
+export interface TestStatistics {
+  total_attempts: number;
+  user_attempt_count: number;
+  best_exam_score: number;
+  latest_exam_score: number;
+}
+
 export interface ExamTestInBook {
   id: string;
   title: string;
@@ -16,7 +32,14 @@ export interface ExamTestInBook {
   totalQuestions: number;
   bestScore: number;
   totalAttempts: number;
+  userAttemptCount: number;
+  userExamAttemptCount?: number;
+  latestExamScore: number;
   hasInProgress: boolean;
+  activeAttempt: ActiveAttempt | null;
+  activeExamAttempt?: ActiveAttempt | null;
+  activePracticeAttempt?: ActiveAttempt | null;
+  statistics: TestStatistics;
 }
 
 export interface ExamBookWithTests {
@@ -39,10 +62,12 @@ export interface ExamTest {
   lastAttemptAt?: string;
 }
 
-export type AttemptMode = "mock" | "practice";
-
 export interface PracticeAttempt {
   attemptId: string;
+  resumed?: boolean;
+  mode?: AttemptMode;
+  status?: string;
+  started_at?: string | Date;
 }
 
 export interface QuestionOption {
@@ -93,8 +118,12 @@ export interface TestHistoryItem {
   mode: string;
   status: string;
   score?: number;
-  total_questions?: number;
-  correct_answers?: number;
+  listening_score?: number;
+  reading_score?: number;
+  total_correct?: number;
+  total_wrong?: number;
+  total_skipped?: number;
   time_spent_seconds?: number;
+  started_at?: string;
   submitted_at?: string;
 }

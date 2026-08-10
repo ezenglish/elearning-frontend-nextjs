@@ -43,7 +43,7 @@ export default function MockIntroPage(props: {
 
   const handleStart = async () => {
     try {
-      const attempt = await start(params.bookId, params.testId, "mock");
+      const attempt = await start(params.bookId, params.testId, "exam");
       if (attempt && attempt.id) {
         router.push(STUDENT_ROUTES.PRACTICE_MOCK_SESSION(params.bookId, params.testId, attempt.id));
       }

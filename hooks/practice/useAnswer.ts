@@ -11,7 +11,7 @@ export function useAnswer(attemptId: string | null) {
         // ponytail: debouncing omitted for simplicity; optimistic UI applied.
         practiceTestService.saveAnswer(attemptId, {
           question_id: questionId,
-          option_id: optionId,
+          selected_option_id: optionId,
         }).catch(() => {
           // ponytail: rollback on fail could be added here
         });

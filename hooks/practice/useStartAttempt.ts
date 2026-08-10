@@ -9,17 +9,23 @@ export function useStartAttempt() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const start = async (bookId: string, testId: string, mode: AttemptMode) => {
+  const start = async (bookId: string, testId: string, mode: AttemptMode, restartAttemptId?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const { attemptId } = await practiceTestService.createAttempt({ testId, mode });
-      return { id: attemptId };
-    } catch {
-      setError("Không thể bắt đầu bài thi. Vui lòng thử lại.");
+      const result = await practiceTestService.createAttempt({ testId, mode, restartAttemptId });
+      return {
+        id: result.attemptId,
+        resumed: result.resumed ?? false,
+        mode: result.mode,
+        startedAt: result.started_at,
+      };
+    } catch (err: any) {
+      const message = err?.response?.data?.message || "Không thể bắt đầu bài thi. Vui lòng thử lại.";
+      setError(message);
       setLoading(false);
+      throw err;
     }
-    // ponytail: no toast lib; add toast when react-hot-toast or sonner is available.
   };
 
   return { start, loading, error };

@@ -38,7 +38,7 @@ const getInstruction = (partNo: number) => {
 };
 
 export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestClientProps) {
-  const { meta, fullTest, loading, error } = useExamTest(testId, undefined, "exam");
+    const { meta, fullTest, loading, error } = useExamTest(testId, undefined, "exam");
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();

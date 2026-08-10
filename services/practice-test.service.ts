@@ -4,6 +4,7 @@ import { AttemptMode, ExamBook, ExamBookWithTests, ExamTest, PracticeAttempt, Pr
 interface CreateAttemptPayload {
   testId: string;
   mode: AttemptMode;
+  restartAttemptId?: string;
 }
 
 export const practiceTestService = {
@@ -31,9 +32,14 @@ export const practiceTestService = {
     const response = await api.post("/exam-attempts", {
       test_id: payload.testId,
       mode: payload.mode,
+      restart_attempt_id: payload.restartAttemptId,
     });
     return {
-      attemptId: response.data.attempt_id
+      attemptId: response.data.attempt_id,
+      resumed: response.data.resumed,
+      mode: response.data.mode,
+      status: response.data.status,
+      started_at: response.data.started_at,
     };
   },
 
@@ -42,7 +48,7 @@ export const practiceTestService = {
     return response.data;
   },
 
-  saveAnswer: async (attemptId: string, payload: { question_id: string; option_id: string; time_spent_seconds?: number }): Promise<void> => {
+  saveAnswer: async (attemptId: string, payload: { question_id: string; selected_option_id: string; time_spent_seconds?: number }): Promise<void> => {
     await api.patch(`/exam-attempts/${attemptId}/answer`, payload);
   },
 
@@ -50,7 +56,7 @@ export const practiceTestService = {
     await api.post(`/exam-attempts/${attemptId}/submit`);
   },
 
-    getReview: async (attemptId: string): Promise<PracticeReview> => {
+  getReview: async (attemptId: string): Promise<PracticeReview> => {
     const response = await api.get(`/exam-attempts/${attemptId}/review`);
     return response.data;
   },

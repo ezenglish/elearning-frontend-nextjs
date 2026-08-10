@@ -159,7 +159,7 @@ export default function BookTestsPage() {
                     bookId={bookId}
                     testId={test.id}
                     testTitle={`Test ${test.testNo} - ${test.title}`}
-                    defaultTab="mock"
+                    defaultTab="exam"
                     trigger={<Button className="flex-1">Thi thử</Button>}
                   />
                   <TestModeModal 

@@ -47,90 +47,66 @@ function getModeLabel(mode: string): string {
   }
 }
 
+function getStatusLabel(status: string): string {
+  switch (status) {
+    case "in_progress": return "Đang làm";
+    case "completed": return "Hoàn thành";
+    case "auto_submitted": return "Tự động nộp";
+    case "abandoned": return "Đã bỏ";
+    default: return status;
+  }
+}
+
 function HistoryPanel({ history, onClose, bookId, testId }: { 
   history: TestHistoryItem[]; 
   onClose: () => void;
   bookId: string;
   testId: string;
 }) {
+  const active = history.filter((item) => item.status === "in_progress");
+  const past = history.filter((item) => item.status !== "in_progress");
+  const renderItem = (item: TestHistoryItem) => (
+    <div key={item.attempt_id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Badge className={`text-xs font-medium rounded-full px-3 ${item.status === "completed" || item.status === "auto_submitted" ? "bg-emerald-50 text-emerald-700 border-0" : item.status === "abandoned" ? "bg-gray-50 text-gray-600 border-0" : "bg-amber-50 text-amber-700 border-0"}`}>
+              {getStatusLabel(item.status)}
+            </Badge>
+            <span className="text-xs text-gray-400">{getModeLabel(item.mode)}</span>
+          </div>
+          {(item.status === "completed" || item.status === "auto_submitted") && (
+            <div className="flex items-center gap-4 text-xs text-gray-500">
+              <span className="flex items-center gap-1.5"><CheckCircle className="h-3.5 w-3.5 text-emerald-500" />{item.total_correct ?? 0}/{(item.total_correct ?? 0) + (item.total_wrong ?? 0) + (item.total_skipped ?? 0)} đúng</span>
+              {item.score !== undefined && item.score !== null && <span className="flex items-center gap-1.5 font-semibold text-amber-600"><Trophy className="h-3.5 w-3.5 text-amber-500" />{item.score} điểm</span>}
+              {item.time_spent_seconds && <span className="flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-gray-400" />{formatDuration(item.time_spent_seconds)}</span>}
+            </div>
+          )}
+          {(item.submitted_at || item.started_at) && <div className="text-xs text-gray-400">Cập nhật: {formatDateTime(item.submitted_at || item.started_at!)}</div>}
+        </div>
+        {item.status === "in_progress" ? (
+          <Link href={item.mode === "practice" ? STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-[#2B59FF] hover:text-blue-700 font-medium">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
+        ) : item.status === "completed" ? (
+          <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-gray-50 p-5 mt-3 border border-gray-100">
       <div className="flex items-center justify-between mb-4">
-        <h4 className="font-semibold text-gray-700 flex items-center gap-2">
-          <History className="h-4 w-4 text-[#2B59FF]" />
-          Lịch sử làm bài
-        </h4>
-        <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full hover:bg-gray-200/50" onClick={onClose}>
-          <X className="h-4 w-4 text-gray-400" />
-        </Button>
+        <h4 className="font-semibold text-gray-700 flex items-center gap-2"><History className="h-4 w-4 text-[#2B59FF]" />Lịch sử làm bài</h4>
+        <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full hover:bg-gray-200/50" onClick={onClose}><X className="h-4 w-4 text-gray-400" /></Button>
       </div>
-      <div className="space-y-3">
-        {history.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-4">Chưa có lịch sử làm bài.</p>
-        ) : (
-          history.map((item) => (
-            <div key={item.attempt_id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Badge className={`text-xs font-medium rounded-full px-3 ${
-                      item.status === "completed" 
-                        ? "bg-emerald-50 text-emerald-700 border-0" 
-                        : "bg-amber-50 text-amber-700 border-0"
-                    }`}>
-                      {item.status === "completed" ? "Đã nộp bài" : "Đang làm"}
-                    </Badge>
-                    <span className="text-xs text-gray-400">{getModeLabel(item.mode)}</span>
-                  </div>
-                  {item.status === "completed" && (
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
-                        <span>{item.correct_answers}/{item.total_questions} đúng</span>
-                      </div>
-                      {item.score !== undefined && item.score !== null && (
-                        <div className="flex items-center gap-1.5">
-                          <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                          <span className="font-semibold text-amber-600">{item.score} điểm</span>
-                        </div>
-                      )}
-                      {item.time_spent_seconds && (
-                        <div className="flex items-center gap-1.5">
-                          <Timer className="h-3.5 w-3.5 text-gray-400" />
-                          <span>{formatDuration(item.time_spent_seconds)}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {item.submitted_at && (
-                    <div className="text-xs text-gray-400">
-                      Cập nhật: {formatDateTime(item.submitted_at)}
-                    </div>
-                  )}
-                </div>
-                {item.status === "completed" && (
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)}
-                      className="flex items-center gap-1 text-xs text-[#2B59FF] hover:text-blue-700 font-medium"
-                    >
-                      Ôn câu sai
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                    <Link
-                      href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)}
-                      className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium"
-                    >
-                      Xem kết quả
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      {history.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">Chưa có lịch sử làm bài.</p> : (
+        <div className="space-y-3">
+          {active.length > 0 && <div className="text-xs font-bold text-gray-400 uppercase">Đang làm</div>}
+          {active.map(renderItem)}
+          {past.length > 0 && <div className="text-xs font-bold text-gray-400 uppercase pt-2">Lịch sử</div>}
+          {past.map(renderItem)}
+        </div>
+      )}
     </div>
   );
 }
@@ -180,21 +156,21 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span>{test.totalQuestions} câu</span>
               </div>
-              {(test.bestScore ?? 0) > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                  <span className="font-semibold text-amber-600">{test.bestScore}</span>
+              {test.userAttemptCount > 0 && (
+                <div className="flex items-center gap-1.5 text-gray-500">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Bạn đã làm: {test.userAttemptCount} lần</span>
                 </div>
               )}
-              {(test.totalAttempts ?? 0) > 0 && (
-                <Badge className="bg-blue-50 text-blue-600 border-0 text-xs font-medium rounded-full px-2.5">
-                  <RotateCcw className="h-3 w-3 mr-1" />
-                  {test.totalAttempts}
-                </Badge>
+              {test.bestScore > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                  <span className="font-semibold text-amber-600">Điểm cao nhất: {test.bestScore}</span>
+                </div>
               )}
-              {test.hasInProgress && (
+              {(test.activeExamAttempt || test.activePracticeAttempt) && (
                 <Badge className="bg-amber-50 text-amber-700 border-0 text-xs font-medium rounded-full px-2.5">
-                  Đang làm
+                  Đang làm dở
                 </Badge>
               )}
             </div>
@@ -216,11 +192,13 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               bookId={bookId}
               testId={test.id}
               testTitle={`Test ${test.testNo} - ${test.title}`}
-              defaultTab="mock"
+              defaultTab="exam"
+              activeExamAttempt={test.activeExamAttempt}
+              activePracticeAttempt={test.activePracticeAttempt}
               trigger={
                 <Button size="sm" className="rounded-full bg-[#2B59FF] hover:bg-blue-600 px-5 gap-1.5">
                   <Play className="h-3.5 w-3.5" />
-                  Thi thử
+                  {test.activeExamAttempt ? "Tiếp tục thi" : "Thi thử"}
                 </Button>
               }
             />
@@ -229,10 +207,12 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               testId={test.id}
               testTitle={`Test ${test.testNo} - ${test.title}`}
               defaultTab="practice"
+              activeExamAttempt={test.activeExamAttempt}
+              activePracticeAttempt={test.activePracticeAttempt}
               trigger={
                 <Button size="sm" variant="outline" className="rounded-full px-5 border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-800 gap-1.5">
                   <Pencil className="h-3.5 w-3.5" />
-                  Luyện tập
+                  {test.activePracticeAttempt ? "Tiếp tục luyện tập" : "Luyện tập"}
                 </Button>
               }
             />
