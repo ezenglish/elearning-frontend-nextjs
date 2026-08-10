@@ -65,4 +65,8 @@ export const practiceTestService = {
     const response = await api.get(`/exam-tests/${testId}/history`);
     return response.data;
   },
+
+  deleteAttemptHistory: async (attemptId: string): Promise<void> => {
+    await api.delete(`/exam-attempts/${attemptId}`);
+  },
 };

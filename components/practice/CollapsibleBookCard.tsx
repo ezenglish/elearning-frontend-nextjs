@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ExamBookWithTests, ExamTestInBook, TestHistoryItem } from "@/types/practice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, HelpCircle, Trophy, ChevronDown, ChevronRight, RotateCcw, History, X, CheckCircle, Timer, ArrowRight, BookOpen, Play, Pencil } from "lucide-react";
+import { Clock, HelpCircle, Trophy, ChevronDown, ChevronRight, RotateCcw, History, X, CheckCircle, Timer, ArrowRight, BookOpen, Play, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { TestModeModal } from "@/components/practice/TestModeModal";
 import { practiceTestService } from "@/services/practice-test.service";
 import { STUDENT_ROUTES } from "@/constants/routes";
@@ -63,8 +64,29 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
   bookId: string;
   testId: string;
 }) {
-  const active = history.filter((item) => item.status === "in_progress");
-  const past = history.filter((item) => item.status !== "in_progress");
+  const [items, setItems] = useState(history);
+  const [deletingItem, setDeletingItem] = useState<TestHistoryItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const active = items.filter((item) => item.status === "in_progress");
+  const past = items.filter((item) => item.status !== "in_progress");
+
+  const confirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await practiceTestService.deleteAttemptHistory(deletingItem.attempt_id);
+      setItems((prev) => prev.filter((item) => item.attempt_id !== deletingItem.attempt_id));
+      setDeletingItem(null);
+    } catch (err) {
+      console.error("Failed to delete attempt history:", err);
+      setError("Không thể xóa lịch sử làm bài. Vui lòng thử lại.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const renderItem = (item: TestHistoryItem) => (
     <div key={item.attempt_id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80">
       <div className="flex items-start justify-between gap-3">
@@ -84,11 +106,20 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
           )}
           {(item.submitted_at || item.started_at) && <div className="text-xs text-gray-400">Cập nhật: {formatDateTime(item.submitted_at || item.started_at!)}</div>}
         </div>
-        {item.status === "in_progress" ? (
-          <Link href={item.mode === "practice" ? STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-[#2B59FF] hover:text-blue-700 font-medium">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
-        ) : item.status === "completed" ? (
-          <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {item.status === "in_progress" ? (
+            <Link href={item.mode === "practice" ? STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-[#2B59FF] hover:text-blue-700 font-medium">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
+          ) : (
+            <>
+              {(item.status === "completed" || item.status === "auto_submitted") && (
+                <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
+              )}
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => setDeletingItem(item)}>
+                <Trash2 className="h-3.5 w-3.5 mr-1" />Xóa
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -99,7 +130,7 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
         <h4 className="font-semibold text-gray-700 flex items-center gap-2"><History className="h-4 w-4 text-[#2B59FF]" />Lịch sử làm bài</h4>
         <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full hover:bg-gray-200/50" onClick={onClose}><X className="h-4 w-4 text-gray-400" /></Button>
       </div>
-      {history.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">Chưa có lịch sử làm bài.</p> : (
+      {items.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">Chưa có lịch sử làm bài.</p> : (
         <div className="space-y-3">
           {active.length > 0 && <div className="text-xs font-bold text-gray-400 uppercase">Đang làm</div>}
           {active.map(renderItem)}
@@ -107,6 +138,19 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
           {past.map(renderItem)}
         </div>
       )}
+      <Dialog open={!!deletingItem} onOpenChange={(open) => { if (!open) { setDeletingItem(null); setError(null); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogTitle>Xóa lịch sử làm bài</DialogTitle>
+          <DialogDescription>Bạn có chắc muốn xóa lịch sử làm bài này? Nếu xóa, kết quả của lần làm bài này sẽ không còn hiển thị trong lịch sử.</DialogDescription>
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDeletingItem(null); setError(null); }} disabled={deleting}>Hủy</Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={deleting} className="bg-red-600 hover:bg-red-700 text-white">
+              {deleting && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Xóa
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
