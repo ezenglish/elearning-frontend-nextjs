@@ -8,6 +8,25 @@ export interface ExamBook {
   total_tests: number;
 }
 
+export interface ExamTestInBook {
+  id: string;
+  title: string;
+  testNo: number;
+  durationMinutes: number;
+  totalQuestions: number;
+  bestScore: number;
+  totalAttempts: number;
+  hasInProgress: boolean;
+}
+
+export interface ExamBookWithTests {
+  id: string;
+  title: string;
+  publisher?: string;
+  totalTests: number;
+  tests: ExamTestInBook[];
+}
+
 export interface ExamTest {
   id: string;
   title: string;

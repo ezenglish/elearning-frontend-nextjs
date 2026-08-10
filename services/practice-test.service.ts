@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import { AttemptMode, ExamBook, ExamTest, PracticeAttempt, PracticeQuestion, PracticeReview } from "@/types/practice";
+import { AttemptMode, ExamBook, ExamBookWithTests, ExamTest, PracticeAttempt, PracticeQuestion, PracticeReview } from "@/types/practice";
 
 interface CreateAttemptPayload {
   testId: string;
@@ -9,6 +9,11 @@ interface CreateAttemptPayload {
 export const practiceTestService = {
   getBooks: async (): Promise<ExamBook[]> => {
     const response = await api.get("/exam-books");
+    return response.data;
+  },
+
+  getBooksWithTests: async (): Promise<ExamBookWithTests[]> => {
+    const response = await api.get("/exam-books/with-tests");
     return response.data;
   },
 
