@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 export default function Footer() {
   const pathname = usePathname();
 
-  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice) - sẽ có footer riêng
-  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/");
+    // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có footer riêng
+  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
   
   // Không render Footer nếu đang ở trang làm bài kiểm tra
   if (isOnPracticeTest) {

@@ -16,8 +16,11 @@ export interface QuestionGroupResponse {
   group_id: string;
   title: string | null;
   passage_text: string | null;
+  passage_title?: string | null;
   image_url: string | null;
   audio_url: string | null;
+  transcript?: string | null;
+  instructions?: string | null;
   questions: QuestionResponse[];
 }
 

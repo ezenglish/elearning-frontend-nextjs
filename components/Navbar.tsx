@@ -59,8 +59,8 @@ export default function Navbar() {
   // Ẩn navlinks landing page khi đang ở trang dashboard
   const isOnDashboard = pathname?.startsWith("/dashboard");
 
-  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice) - sẽ có header riêng
-  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/");
+    // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có header riêng
+  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
   const shouldHideNavbar = isOnPracticeTest;
 
   const dashboardHref = useMemo(() => {

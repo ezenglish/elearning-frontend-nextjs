@@ -113,6 +113,45 @@ export interface PracticeReview {
   answers?: Record<string, string>;
 }
 
+export interface PracticeResult {
+  attempt_id: string;
+  test_id: string;
+  status: string;
+  submitted_at?: string;
+  score: number;
+  listening: {
+    score: number;
+    correct: number;
+    wrong: number;
+    skipped: number;
+    total: number;
+  };
+  reading: {
+    score: number;
+    correct: number;
+    wrong: number;
+    skipped: number;
+    total: number;
+  };
+  total: {
+    correct: number;
+    wrong: number;
+    skipped: number;
+    total: number;
+    accuracy: number;
+  };
+  parts: Array<{
+    part: number;
+    section: 'listening' | 'reading';
+    correct: number;
+    wrong: number;
+    skipped: number;
+    total: number;
+    accuracy: number;
+  }>;
+}
+
+
 export interface TestHistoryItem {
   attempt_id: string;
   mode: string;

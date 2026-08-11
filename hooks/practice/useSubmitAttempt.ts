@@ -9,8 +9,10 @@ export function useSubmitAttempt() {
     setLoading(true);
     try {
       await practiceTestService.submitAttempt(attemptId);
+      return true;
     } catch {
       // ponytail: add toast on fail
+      return false;
     } finally {
       setLoading(false);
     }

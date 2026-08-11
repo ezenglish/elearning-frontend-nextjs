@@ -199,8 +199,10 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
 
   const handleSubmit = async () => {
     if (attemptId) {
-      await submit(attemptId);
-      router.push(STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, attemptId));
+      const success = await submit(attemptId);
+      if (success) {
+        router.push(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
+      }
     }
   };
 

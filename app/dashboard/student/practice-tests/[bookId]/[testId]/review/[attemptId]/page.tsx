@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, use, useMemo, useRef, useCallback, useEffect } from "react";
 import { useExamTest } from "@/hooks/practice/useExamTest";
-import { ExamHeader } from "@/components/exam-test/ExamHeader";
-import { PartNavigation } from "@/components/exam-test/PartNavigation";
-import { QuestionGroup } from "@/components/exam-test/QuestionGroup";
+import { TestHeader } from "@/components/exam-test/TestHeader";
+import { QuestionNavigatorDrawer } from "@/components/exam-test/QuestionNavigatorDrawer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { STUDENT_ROUTES } from "@/constants/routes";
@@ -17,95 +16,226 @@ export default function ReviewSessionPage(props: {
 }) {
   const params = use(props.params);
   const router = useRouter();
-  
-  // Use review mode which sends attemptId to backend for validation and full data (is_correct, explanation)
-  const { meta, fullTest, loading, error } = useExamTest(params.testId, params.attemptId, "review");
-  const [activePartNo, setActivePartNo] = useState<number>(1);
-  
-  // Get user's answers from the attempt
+    const { meta, fullTest, loading, error } = useExamTest(params.testId, params.attemptId, "review");
   const { data: attempt, loading: loadingAttempt, error: attemptError } = useReview(params.attemptId);
-
-  useEffect(() => {
-    if (meta?.parts && meta.parts.length > 0 && activePartNo === 1) {
-      setActivePartNo(meta.parts[0].part_no);
-    }
-  }, [meta]);
+  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
+  const [activeGroupIndex, setActiveGroupIndex] = useState(0);
+  
+  // State for resizable panel width
+  const [rightPanelWidth, setRightPanelWidth] = useState(420);
+  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  
+  // State for transcript visibility (persists across questions)
+  const [showTranscript, setShowTranscript] = useState(false);
 
   const isLoading = loading || loadingAttempt;
   const combinedError = error || attemptError;
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <div className="space-y-4 text-center">
-          <Skeleton className="mx-auto h-8 w-64 bg-gray-200" />
-          <Skeleton className="mx-auto h-4 w-96 bg-gray-200" />
-        </div>
-      </div>
-    );
-  }
+  // Handle drag for resizable panel
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  }, []);
 
-  if (combinedError || !meta || !fullTest || !attempt) {
-    return (
-      <div className="flex h-[400px] flex-col items-center justify-center gap-4 bg-gray-50">
-        <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="text-red-500 font-medium">{combinedError ?? "Failed to load review data."}</p>
-        <Button onClick={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))} variant="outline">
-          Back to Tests
-        </Button>
-      </div>
-    );
-  }
+    const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDragging || !containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const newWidth = containerRect.right - e.clientX;
+    // Min width: 250px, Max width: 800px
+    const clampedWidth = Math.max(250, Math.min(800, newWidth));
+    setRightPanelWidth(clampedWidth);
+  }, [isDragging]);
 
-  const activePart = fullTest.parts.find((p) => p.part_no === activePartNo) || fullTest.parts[0];
-  
-  // Convert attempt answers to Record format expected by UI components
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  // Add/remove event listeners for drag
+  useEffect(() => {
+    if (isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    }
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDragging, handleMouseMove, handleMouseUp]);
+
+  const allGroups = useMemo(() => {
+    if (!fullTest) return [];
+    return fullTest.parts.flatMap((part) => part.groups.map((group) => ({ ...group, partNo: part.part_no })));
+  }, [fullTest]);
+
+  const questionNumberMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    let counter = 1;
+    fullTest?.parts.forEach((part) => {
+      part.groups.forEach((group) => {
+        group.questions.forEach((q) => { map[q.question_id] = counter++; });
+      });
+    });
+    return map;
+  }, [fullTest]);
+
+  const activeGroup = allGroups[activeGroupIndex];
   const userAnswers: Record<string, string> = {};
-  if (attempt.answers) {
-    Object.assign(userAnswers, attempt.answers);
-  }
+  if (attempt?.answers) Object.assign(userAnswers, attempt.answers);
+
+  const stats = useMemo(() => {
+    if (!fullTest) return { correct: 0, wrong: 0, unanswered: 0 };
+    let correct = 0, wrong = 0, unanswered = 0;
+    fullTest.parts.forEach((part) => {
+      part.groups.forEach((group) => {
+        group.questions.forEach((q) => {
+          const userAnswer = userAnswers[q.question_id];
+          if (!userAnswer) unanswered++;
+          else {
+            const correctOption = q.options.find((o) => o.is_correct);
+            if (userAnswer === correctOption?.option_id) correct++; else wrong++;
+          }
+        });
+      });
+    });
+    return { correct, wrong, unanswered };
+  }, [fullTest, userAnswers]);
+
+  const handleQuestionClick = (questionId: string) => {
+    const idx = allGroups.findIndex((g) => g.questions.some((q) => q.question_id === questionId));
+    if (idx !== -1) setActiveGroupIndex(idx);
+  };
+
+  if (isLoading) return <LoadingSkeleton />;
+  if (combinedError || !meta || !fullTest || !attempt) return <ErrorState error={combinedError} onBack={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))} />;
 
   return (
     <div className="flex flex-col h-screen bg-gray-100">
-      <ExamHeader 
-        meta={meta} 
-        mode="review" 
-      />
-      
-      <div className="bg-white border-b px-4 py-2 flex items-center justify-between">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))}
-          className="text-gray-600"
+            <TestHeader meta={meta} mode="review" onOpenNavigator={() => setIsNavigatorOpen(true)} correctCount={stats.correct} wrongCount={stats.wrong} unansweredCount={stats.unanswered} backRoute={STUDENT_ROUTES.PRACTICE_HOME} currentQuestion={activeGroup ? questionNumberMap[activeGroup.questions[0]?.question_id] : undefined} />
+      <div ref={containerRef} className="flex-1 flex overflow-hidden">
+                <div className="flex-1 overflow-y-auto p-6">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
+        {/* Resize Handle */}
+        <div 
+          className={`w-1.5 bg-gray-200 hover:bg-blue-400 cursor-col-resize flex items-center justify-center transition-colors ${isDragging ? 'bg-blue-500' : ''}`}
+          onMouseDown={handleMouseDown}
         >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Tests
-        </Button>
-        <div className="text-sm font-medium">
-          <span className="text-blue-600 mr-4">Score: {attempt.score || 0}</span>
-          <span className="text-green-600 mr-4">Correct: {attempt.correctAnswers || 0}</span>
+          <GripVertical className="w-3 h-3 text-gray-400" />
+        </div>
+        <QuestionPanel width={rightPanelWidth} activeGroup={activeGroup} questionNumberMap={questionNumberMap} userAnswers={userAnswers} activeGroupIndex={activeGroupIndex} totalGroups={allGroups.length} onPrevious={() => setActiveGroupIndex(i => Math.max(0, i - 1))} onNext={() => setActiveGroupIndex(i => Math.min(allGroups.length - 1, i + 1))} />
+      </div>
+      <QuestionNavigatorDrawer isOpen={isNavigatorOpen} onClose={() => setIsNavigatorOpen(false)} parts={fullTest.parts} currentQuestionId={activeGroup?.questions[0]?.question_id} userAnswers={userAnswers} onQuestionClick={handleQuestionClick} mode="review" />
+    </div>
+  );
+}
+
+function LoadingSkeleton() {
+  return <div className="flex h-screen items-center justify-center bg-gray-100"><div className="space-y-4 text-center"><Skeleton className="mx-auto h-8 w-64" /><Skeleton className="mx-auto h-4 w-96" /></div></div>;
+}
+
+function ErrorState({ error, onBack }: { error: string | null; onBack: () => void }) {
+  return <div className="flex h-screen flex-col items-center justify-center gap-4 bg-gray-100"><AlertCircle className="h-12 w-12 text-red-500" /><p className="text-red-500 font-medium">{error ?? "Failed to load"}</p><Button onClick={onBack} variant="outline">Back</Button></div>;
+}
+
+function QuestionContextSection({ group, currentPartNo, showTranscript, onToggleTranscript }: { group: any; currentPartNo: number; showTranscript: boolean; onToggleTranscript: () => void }) {
+  return (
+    <div className="max-w-4xl mx-auto">
+      <div className="mb-4"><span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">Part {currentPartNo}</span></div>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        {(group.title || group.instructions) && (
+          <div className="bg-slate-50 border-b border-gray-200 p-4">
+            {group.title && <h3 className="font-semibold text-gray-800">{group.title}</h3>}
+            {group.instructions && <p className="text-gray-600 text-sm mt-1">{group.instructions}</p>}
+          </div>
+        )}
+        <div className="p-5 space-y-6">
+          {group.audio_url && (
+            <div className="space-y-4">
+              <div className="bg-gray-50 rounded-lg p-3"><audio controls className="w-full h-10"><source src={group.audio_url} type="audio/mpeg" /></audio></div>
+              {group.transcript && (
+                <div className="border border-blue-100 rounded-lg overflow-hidden">
+                  <button
+                    onClick={onToggleTranscript}
+                    className="w-full p-3 bg-blue-50/50 hover:bg-blue-100 transition-colors text-blue-700 font-medium text-sm text-left flex items-center justify-between"
+                  >
+                    <span>Transcript</span>
+                    <span className="text-xs">{showTranscript ? '▲ Ẩn' : '▼ Hiện'}</span>
+                  </button>
+                  {showTranscript && (
+                    <div className="p-4 text-sm text-gray-700 whitespace-pre-wrap bg-white border-t border-blue-100" dangerouslySetInnerHTML={{ __html: group.transcript }} />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          {group.image_url && <div className="rounded-lg border border-gray-200 p-2 bg-gray-50 flex justify-center"><img src={group.image_url} alt="Context" className="max-w-full rounded-md object-contain max-h-[400px]" /></div>}
+          {(group.passage_title || group.passage_text) && (
+            <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+              {group.passage_title && <div className="bg-gray-50 px-4 py-3 border-b border-gray-200"><h4 className="font-semibold text-gray-800">{group.passage_title}</h4></div>}
+              {group.passage_text && <div className="p-5 prose prose-sm max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: group.passage_text }} />}
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  );
+}
 
-      <PartNavigation 
-        parts={meta.parts} 
-        activePartNo={activePart.part_no} 
-        onSelectPart={setActivePartNo} 
-      />
+function QuestionPanel({ width, activeGroup, questionNumberMap, userAnswers, activeGroupIndex, totalGroups, onPrevious, onNext }: any) {
+  return (
+    <div style={{ width: `${width}px` }} className="border-l border-gray-200 bg-white flex flex-col overflow-hidden">
+      <div className="px-5 py-4 border-b border-gray-200 bg-gray-50">
+        <h3 className="font-semibold text-gray-900">Câu hỏi</h3>
+        {activeGroup && <p className="text-sm text-gray-500 mt-1">{activeGroup.questions.length} câu hỏi</p>}
+      </div>
+      <div className="flex-1 overflow-y-auto p-5">
+        {activeGroup && activeGroup.questions.map((question: any) => <QuestionCard key={question.question_id} question={question} questionNumberMap={questionNumberMap} userAnswers={userAnswers} />)}
+      </div>
+      <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
+        <Button variant="outline" onClick={onPrevious} disabled={activeGroupIndex === 0} className="flex items-center gap-2"><ChevronLeft className="h-4 w-4" />Trước</Button>
+        <span className="text-sm text-gray-500">{activeGroupIndex + 1} / {totalGroups}</span>
+        <Button variant="outline" onClick={onNext} disabled={activeGroupIndex === totalGroups - 1} className="flex items-center gap-2">Tiếp<ChevronRight className="h-4 w-4" /></Button>
+      </div>
+    </div>
+  );
+}
 
-      <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto">
-          {activePart && activePart.groups.map((group) => (
-              <QuestionGroup
-                key={group.group_id}
-                group={group}
-                mode="review"
-                answers={userAnswers}
-              />
-            ))}
-        </div>
-      </main>
+function QuestionCard({ question, questionNumberMap, userAnswers }: any) {
+  const userAnswer = userAnswers[question.question_id];
+  const correctOption = question.options.find((o: any) => o.is_correct);
+  const isCorrect = userAnswer && userAnswer === correctOption?.option_id;
+  const isAnswered = !!userAnswer;
+
+  return (
+    <div className="bg-white border rounded-xl p-5 shadow-sm mb-4">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-sm font-semibold text-gray-500">Câu {questionNumberMap[question.question_id]}</span>
+        {!isAnswered ? <span className="px-2 py-0.5 rounded text-xs font-semibold text-gray-500 bg-gray-100">Chưa trả lời</span> : isCorrect ? <span className="px-2 py-0.5 rounded text-xs font-semibold text-green-600 bg-green-50 border border-green-200">Đúng</span> : <span className="px-2 py-0.5 rounded text-xs font-semibold text-red-600 bg-red-50 border border-red-200">Sai</span>}
+      </div>
+      {question.question_text && <p className="text-base text-gray-900 font-medium mb-4">{question.question_text}</p>}
+      <div className="space-y-2">
+        {question.options.map((option: any, idx: number) => {
+          const letter = String.fromCharCode(65 + idx);
+          const isSelected = userAnswer === option.option_id;
+          const isCorrectOpt = option.is_correct;
+          let optClass = "border p-3 rounded-lg flex items-center gap-3 ";
+          if (isCorrectOpt) optClass += "border-green-500 bg-green-50/50 text-green-900";
+          else if (isSelected && !isCorrectOpt) optClass += "border-red-500 bg-red-50/50 text-red-900";
+          else optClass += "border-gray-200 text-gray-700 bg-white opacity-80";
+          return (
+            <div key={option.option_id} className={optClass}>
+              <span className="font-semibold text-gray-900">({letter})</span>
+              <span className="flex-1">{option.option_text}</span>
+              {isCorrectOpt && <span className="text-green-600 text-xs font-medium">✓ Đáp án đúng</span>}
+              {isSelected && !isCorrectOpt && <span className="text-red-500 text-xs font-medium">✕ Bạn chọn</span>}
+            </div>
+          );
+        })}
+      </div>
+      {question.explanation && <details className="mt-4 pt-4 border-t border-gray-100"><summary className="cursor-pointer text-sm font-medium text-purple-700">Giải thích chi tiết</summary><div className="mt-3 p-4 bg-purple-50/50 border border-purple-100 rounded-lg text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: question.explanation }} /></details>}
     </div>
   );
 }
