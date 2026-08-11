@@ -70,6 +70,8 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
     if (mode === "parts" && selectedMockParts.length === 0) return;
     
     try {
+      // Only resume if the existing attempt is actually in_progress.
+      // Completed/auto_submitted attempts are terminal - do NOT reuse them.
       const active = activeExamAttempt?.status === "in_progress" ? activeExamAttempt : null;
       if (active) {
         let url = STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, active.attemptId);

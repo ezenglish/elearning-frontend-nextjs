@@ -48,8 +48,11 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const partsParam = searchParams.get("parts");
   const partParam = searchParams.get("part"); // Param part số ít - dùng để chỉ part hiện tại cần hiển thị
 
-  const { answers, selectAnswer } = useAnswer(attemptId);
+  const [isSubmittingExam, setIsSubmittingExam] = useState(false);
   const { submit, loading: submitting } = useSubmitAttempt();
+  const isSubmitting = submitting || isSubmittingExam;
+  const { answers, selectAnswer, waitForPendingAnswers, saveError, clearSaveError } = useAnswer(attemptId, isSubmitting);
+  const submitGuardRef = useRef(false);
 
   const [timeLeft, setTimeLeft] = useState(7200);
   const [isMuted, setIsMuted] = useState(false);
@@ -163,6 +166,40 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     }, 2000);
   };
 
+  const handleSubmit = async () => {
+    if (submitting || submitGuardRef.current || isSubmittingExam) return;
+    if (!attemptId) return;
+    submitGuardRef.current = true;
+    setIsSubmittingExam(true);
+    clearSaveError();
+    try {
+      // Wait for all pending answer PATCH requests before submitting
+      // This will throw if any answer save failed
+      await waitForPendingAnswers();
+      const success = await submit(attemptId);
+      if (success) {
+        router.push(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
+      } else {
+        // Submit failed (e.g., network error or attempt already completed)
+        // The submit button is re-enabled by submitting state in useSubmitAttempt
+      }
+    } catch {
+      // Error is already set in saveError state by waitForPendingAnswers
+      // Submit is NOT called - user can retry
+    } finally {
+      submitGuardRef.current = false;
+      setIsSubmittingExam(false);
+    }
+  };
+
+  // Auto-submit when timer reaches 0 (uses same handler as manual submit)
+  useEffect(() => {
+    if (timeLeft === 0 && attemptId) {
+      handleSubmit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: trigger only on timeLeft change
+  }, [timeLeft]);
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50">
@@ -197,15 +234,6 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const answeredCount = Object.keys(answers).length;
   const instructionText = activeGroup?.part_no ? getInstruction(activeGroup.part_no) : "";
 
-  const handleSubmit = async () => {
-    if (attemptId) {
-      const success = await submit(attemptId);
-      if (success) {
-        router.push(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
-      }
-    }
-  };
-
   return (
     <div className="flex flex-col h-screen bg-white font-sans text-[15px]">
       {/* Header */}
@@ -231,12 +259,19 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
             <Clock className="w-4 h-4" />
             {formatTime(timeLeft)}
           </div>
-          <Button onClick={handleSubmit} disabled={submitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5">
+          <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
             <Send className="w-3.5 h-3.5" />
             Nộp bài 
           </Button>
         </div>
       </header>
+
+      {/* Error Banner for failed answer saves */}
+      {saveError && (
+        <div className="bg-red-500 text-white px-4 py-2 text-center text-sm font-medium">
+          {saveError}
+        </div>
+      )}
 
       {/* Main Content: Split Pane */}
       <div className="flex flex-1 overflow-hidden bg-[#F8F9FA]">
@@ -291,7 +326,9 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                       return (
                         <label 
                           key={opt.option_id} 
-                          className={`flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition-colors ${checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white'}`}
+                          className={`flex items-center gap-3 p-3.5 border rounded-xl transition-colors ${
+                            isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                          } ${checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white'}`}
                         >
                           <div className={`w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${checked ? 'border-2 border-[#3B82F6]' : 'border border-gray-300'}`}>
                             {checked && <div className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" />}
@@ -302,6 +339,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                             name={q.question_id}
                             className="hidden" 
                             checked={checked} 
+                            disabled={isSubmitting}
                             onChange={() => selectAnswer(q.question_id, opt.option_id)}
                           />
                           <span className={`text-[15px] ${checked ? 'text-gray-900' : 'text-gray-700'}`}>
