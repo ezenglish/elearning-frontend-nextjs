@@ -165,4 +165,5 @@ export interface TestHistoryItem {
   time_spent_seconds?: number;
   started_at?: string;
   submitted_at?: string;
+  selected_parts?: number[] | null;
 }

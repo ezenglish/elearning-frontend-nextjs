@@ -48,6 +48,41 @@ function getModeLabel(mode: string): string {
   }
 }
 
+// Fixed TOEIC part question counts (verified against assignment schema).
+// Used to render history scope without an extra backend round-trip.
+const PART_QUESTION_COUNTS: Record<number, number> = {
+  1: 6,
+  2: 25,
+  3: 39,
+  4: 30,
+  5: 30,
+  6: 16,
+  7: 54,
+};
+const FULL_PARTS = [1, 2, 3, 4, 5, 6, 7];
+
+function totalQuestionsForParts(parts: number[] | null | undefined): number {
+  const effective = parts && parts.length > 0 ? parts : FULL_PARTS;
+  let total = 0;
+  for (const p of effective) total += PART_QUESTION_COUNTS[p] ?? 0;
+  return total;
+}
+
+function getAttemptScopeLabel(selectedParts: number[] | null | undefined): string {
+  const parts = selectedParts && selectedParts.length > 0 ? [...selectedParts].sort((a, b) => a - b) : FULL_PARTS;
+  const isFull = parts.length === FULL_PARTS.length && FULL_PARTS.every((p) => parts.includes(p));
+  if (isFull) return "Full Test";
+  const isListening = parts.length === 4 && [1, 2, 3, 4].every((p) => parts.includes(p));
+  if (isListening) return "Thi Listening";
+  const isReading = parts.length === 3 && [5, 6, 7].every((p) => parts.includes(p));
+  if (isReading) return "Thi Reading";
+  return `Thi Part ${parts.join(", ")}`;
+}
+
+function isExamMode(mode: string): boolean {
+  return mode === "exam" || mode === "mock";
+}
+
 function getStatusLabel(status: string): string {
   switch (status) {
     case "in_progress": return "Đang làm";
@@ -95,11 +130,14 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
             <Badge className={`text-xs font-medium rounded-full px-3 ${item.status === "completed" || item.status === "auto_submitted" ? "bg-emerald-50 text-emerald-700 border-0" : item.status === "abandoned" ? "bg-gray-50 text-gray-600 border-0" : "bg-amber-50 text-amber-700 border-0"}`}>
               {getStatusLabel(item.status)}
             </Badge>
-            <span className="text-xs text-gray-400">{getModeLabel(item.mode)}</span>
+            <span className="text-xs text-gray-400">{isExamMode(item.mode) ? getAttemptScopeLabel(item.selected_parts) : getModeLabel(item.mode)}</span>
           </div>
           {(item.status === "completed" || item.status === "auto_submitted") && (
             <div className="flex items-center gap-4 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5"><CheckCircle className="h-3.5 w-3.5 text-emerald-500" />{item.total_correct ?? 0}/{(item.total_correct ?? 0) + (item.total_wrong ?? 0) + (item.total_skipped ?? 0)} đúng</span>
+              {isExamMode(item.mode) && (
+                <span className="flex items-center gap-1.5"><HelpCircle className="h-3.5 w-3.5 text-gray-400" />{item.total_correct ?? 0}/{totalQuestionsForParts(item.selected_parts)} câu</span>
+              )}
+              <span className="flex items-center gap-1.5"><CheckCircle className="h-3.5 w-3.5 text-emerald-500" />{item.total_correct ?? 0} đúng</span>
               {item.score !== undefined && item.score !== null && <span className="flex items-center gap-1.5 font-semibold text-amber-600"><Trophy className="h-3.5 w-3.5 text-amber-500" />{item.score} điểm</span>}
               {item.time_spent_seconds && <span className="flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-gray-400" />{formatDuration(item.time_spent_seconds)}</span>}
             </div>
