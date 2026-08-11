@@ -68,22 +68,16 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
 
   const handleStartMock = async (mode: "full" | "listening" | "reading" | "parts") => {
     if (mode === "parts" && selectedMockParts.length === 0) return;
+    const parts = mode === "listening" ? [1, 2, 3, 4]
+      : mode === "reading" ? [5, 6, 7]
+      : mode === "parts" ? selectedMockParts
+      : TOEIC_PARTS.map((p) => p.id);
     
     try {
       // Only resume if the existing attempt is actually in_progress.
       // Completed/auto_submitted attempts are terminal - do NOT reuse them.
       const active = activeExamAttempt?.status === "in_progress" ? activeExamAttempt : null;
-      if (active) {
-        let url = STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, active.attemptId);
-        if (mode === "listening") url += "?type=listening";
-        else if (mode === "reading") url += "?type=reading";
-        else if (mode === "parts") url += `?parts=${selectedMockParts.join(",")}`;
-        router.push(url);
-        setIsOpen(false);
-        return;
-      }
-
-      const attempt = await start(bookId, testId, "exam");
+      const attempt = await start(bookId, testId, "exam", active?.attemptId, parts);
       if (attempt && attempt.id) {
         let url = STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, attempt.id);
         if (mode === "listening") url += "?type=listening";
@@ -118,16 +112,7 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
     
     try {
       const active = activePracticeAttempt?.status === "in_progress" ? activePracticeAttempt : null;
-      if (active) {
-        const firstPart = Math.min(...selectedPracticeParts);
-        let url = STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, active.attemptId);
-        url += `?part=${firstPart}&parts=${selectedPracticeParts.join(",")}`;
-        router.push(url);
-        setIsOpen(false);
-        return;
-      }
-
-      const attempt = await start(bookId, testId, "practice");
+      const attempt = await start(bookId, testId, "practice", active?.attemptId, selectedPracticeParts);
       if (attempt && attempt.id) {
         // Lấy part đầu tiên được chọn để hiển thị trước
         const firstPart = Math.min(...selectedPracticeParts);

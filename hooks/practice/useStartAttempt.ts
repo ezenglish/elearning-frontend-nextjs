@@ -9,11 +9,11 @@ export function useStartAttempt() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const start = async (bookId: string, testId: string, mode: AttemptMode, restartAttemptId?: string) => {
+  const start = async (bookId: string, testId: string, mode: AttemptMode, restartAttemptId?: string, selectedParts?: number[]) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await practiceTestService.createAttempt({ testId, mode, restartAttemptId });
+      const result = await practiceTestService.createAttempt({ testId, mode, restartAttemptId, selectedParts });
       return {
         id: result.attemptId,
         resumed: result.resumed ?? false,
