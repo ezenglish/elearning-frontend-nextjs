@@ -61,6 +61,15 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const [showQuestionPanel, setShowQuestionPanel] = useState(false);
 
   useEffect(() => {
+    // Read duration from query param first (passed from modal)
+    const durParam = searchParams.get("duration");
+    if (durParam) {
+      const dur = parseInt(durParam, 10);
+      if (!isNaN(dur) && dur > 0) {
+        setTimeLeft(dur * 60);
+        return;
+      }
+    }
     if (type === "listening") {
       setTimeLeft(45 * 60);
     } else if (type === "reading") {
@@ -68,7 +77,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     } else if (meta?.duration_minutes) {
       setTimeLeft(meta.duration_minutes * 60);
     }
-  }, [meta, type]);
+  }, [meta, type, searchParams]);
 
   useEffect(() => {
     const timer = setInterval(() => {

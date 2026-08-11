@@ -9,16 +9,17 @@ export function useStartAttempt() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const start = async (bookId: string, testId: string, mode: AttemptMode, restartAttemptId?: string, selectedParts?: number[]) => {
+  const start = async (bookId: string, testId: string, mode: AttemptMode, restartAttemptId?: string, selectedParts?: number[], durationMinutes?: number) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await practiceTestService.createAttempt({ testId, mode, restartAttemptId, selectedParts });
+      const result = await practiceTestService.createAttempt({ testId, mode, restartAttemptId, selectedParts, durationMinutes });
       return {
         id: result.attemptId,
         resumed: result.resumed ?? false,
         mode: result.mode,
         startedAt: result.started_at,
+        durationMinutes: result.durationMinutes,
       };
     } catch (err: any) {
       const message = err?.response?.data?.message || "Không thể bắt đầu bài thi. Vui lòng thử lại.";

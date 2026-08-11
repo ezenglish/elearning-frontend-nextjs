@@ -8,16 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FileText, Headphones, BookOpen, Target, Play, Circle, CheckCircle2, Loader2 } from "lucide-react";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
-
-const TOEIC_PARTS = [
-  { id: 1, label: "Part 1", count: 6, section: "LISTENING" },
-  { id: 2, label: "Part 2", count: 25, section: "LISTENING" },
-  { id: 3, label: "Part 3", count: 39, section: "LISTENING" },
-  { id: 4, label: "Part 4", count: 30, section: "LISTENING" },
-  { id: 5, label: "Part 5", count: 30, section: "READING" },
-  { id: 6, label: "Part 6", count: 16, section: "READING" },
-  { id: 7, label: "Part 7", count: 54, section: "READING" },
-];
+import { FULL_TEST_DURATION, LISTENING_DURATION, READING_DURATION, TOEIC_PARTS, partQuestionCount, partDuration } from "@/constants/exam-duration";
 
 interface TestModeModalProps {
   bookId: string;
@@ -46,11 +37,23 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
   const [isOpen, setIsOpen] = useState(false);
   const { start, loading: starting } = useStartAttempt();
 
+  const [customMockDuration, setCustomMockDuration] = useState<number>(25);
   const toggleMockPart = (id: number) => {
     setSelectedMockParts((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
     );
   };
+
+  const [customPracticeDuration, setCustomPracticeDuration] = useState<number>(75);
+
+  // Update default custom duration when selected parts change
+  React.useEffect(() => {
+    setCustomMockDuration(partDuration(selectedMockParts));
+  }, [selectedMockParts]);
+
+  React.useEffect(() => {
+    setCustomPracticeDuration(partDuration(selectedPracticeParts));
+  }, [selectedPracticeParts]);
 
   const togglePracticePart = (id: number) => {
     setSelectedPracticeParts((prev) =>
@@ -72,18 +75,26 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
       : mode === "reading" ? [5, 6, 7]
       : mode === "parts" ? selectedMockParts
       : TOEIC_PARTS.map((p) => p.id);
-    
+
+    // Determine duration: parts allows custom; others use default
+    let duration: number | undefined;
+    if (mode === "full") duration = FULL_TEST_DURATION;
+    else if (mode === "listening") duration = LISTENING_DURATION;
+    else if (mode === "reading") duration = READING_DURATION;
+    else if (mode === "parts") duration = customMockDuration;
+
     try {
-      // Only resume if the existing attempt is actually in_progress.
-      // Completed/auto_submitted attempts are terminal - do NOT reuse them.
       const active = activeExamAttempt?.status === "in_progress" ? activeExamAttempt : null;
-      const attempt = await start(bookId, testId, "exam", active?.attemptId, parts);
+      const attempt = await start(bookId, testId, "exam", active?.attemptId, parts, duration);
       if (attempt && attempt.id) {
         let url = STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, attempt.id);
-        if (mode === "listening") url += "?type=listening";
-        else if (mode === "reading") url += "?type=reading";
-        else if (mode === "parts") url += `?parts=${selectedMockParts.join(",")}`;
-        
+        const params = new URLSearchParams();
+        if (mode === "listening") params.set("type", "listening");
+        else if (mode === "reading") params.set("type", "reading");
+        else if (mode === "parts") params.set("parts", selectedMockParts.join(","));
+        if (duration !== undefined) params.set("duration", String(duration));
+        const queryString = params.toString();
+        if (queryString) url += `?${queryString}`;
         router.push(url);
         setIsOpen(false);
       }
@@ -109,16 +120,19 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
 
   const handleStartPractice = async () => {
     if (selectedPracticeParts.length === 0) return;
-    
+
     try {
       const active = activePracticeAttempt?.status === "in_progress" ? activePracticeAttempt : null;
-      const attempt = await start(bookId, testId, "practice", active?.attemptId, selectedPracticeParts);
+      const attempt = await start(bookId, testId, "practice", active?.attemptId, selectedPracticeParts, customPracticeDuration);
       if (attempt && attempt.id) {
-        // Lấy part đầu tiên được chọn để hiển thị trước
         const firstPart = Math.min(...selectedPracticeParts);
         let url = STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, attempt.id);
-        url += `?part=${firstPart}&parts=${selectedPracticeParts.join(",")}`;
-        
+        const params = new URLSearchParams();
+        params.set("part", String(firstPart));
+        params.set("parts", selectedPracticeParts.join(","));
+        if (customPracticeDuration !== undefined) params.set("duration", String(customPracticeDuration));
+        url += `?${params.toString()}`;
+
         router.push(url);
         setIsOpen(false);
       }
@@ -232,6 +246,22 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                   {starting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2 fill-current" />} {activeExamAttempt?.status === "in_progress" ? "Tiếp tục" : "Bắt đầu"}
                 </Button>
               </div>
+
+              {/* Summary + Custom duration */}
+              {selectedMockParts.length > 0 && (
+                <div className="mt-4 p-4 bg-blue-50/30 border border-[#00a8f3]/30 rounded-lg">
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700 mb-3">
+                    <span><strong>Part:</strong> {selectedMockParts.sort((a,b)=>a-b).join(", ")}</span>
+                    <span><strong>Tổng câu:</strong> {partQuestionCount(selectedMockParts)}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700">Thời gian làm bài:</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setCustomMockDuration(d => Math.max(1, d - 5))}>-</Button>
+                    <span className="font-mono font-semibold min-w-[80px] text-center">{customMockDuration} phút</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setCustomMockDuration(d => Math.min(120, d + 5))}>+</Button>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-6">
                 <div>

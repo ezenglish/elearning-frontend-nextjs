@@ -68,6 +68,7 @@ export interface PracticeAttempt {
   mode?: AttemptMode;
   status?: string;
   started_at?: string | Date;
+  durationMinutes?: number;
 }
 
 export interface QuestionOption {

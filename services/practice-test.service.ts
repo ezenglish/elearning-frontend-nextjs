@@ -6,6 +6,7 @@ interface CreateAttemptPayload {
   mode: AttemptMode;
   restartAttemptId?: string;
   selectedParts?: number[];
+  durationMinutes?: number;
 }
 
 export const practiceTestService = {
@@ -35,6 +36,7 @@ export const practiceTestService = {
       mode: payload.mode,
       restart_attempt_id: payload.restartAttemptId,
       selected_parts: payload.selectedParts,
+      duration_minutes: payload.durationMinutes,
     });
     return {
       attemptId: response.data.attempt_id,
@@ -42,6 +44,7 @@ export const practiceTestService = {
       mode: response.data.mode,
       status: response.data.status,
       started_at: response.data.started_at,
+      durationMinutes: response.data.duration_minutes,
     };
   },
 
