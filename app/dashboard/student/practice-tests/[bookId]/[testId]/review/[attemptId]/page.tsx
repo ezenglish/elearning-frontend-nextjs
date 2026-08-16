@@ -21,8 +21,8 @@ export default function ReviewSessionPage(props: {
   const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   
-  // State for resizable panel width
-  const [rightPanelWidth, setRightPanelWidth] = useState(420);
+  // Split ratio: percentage of container width for the RIGHT panel (default 50%)
+  const [rightPanelPercent, setRightPanelPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   
@@ -41,10 +41,9 @@ export default function ReviewSessionPage(props: {
     const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!isDragging || !containerRef.current) return;
     const containerRect = containerRef.current.getBoundingClientRect();
-    const newWidth = containerRect.right - e.clientX;
-    // Min width: 250px, Max width: 800px
-    const clampedWidth = Math.max(250, Math.min(800, newWidth));
-    setRightPanelWidth(clampedWidth);
+    const newPercent = ((containerRect.right - e.clientX) / containerRect.width) * 100;
+    // Clamp between 15% and 85%
+    setRightPanelPercent(Math.max(15, Math.min(85, newPercent)));
   }, [isDragging]);
 
   const handleMouseUp = useCallback(() => {
@@ -117,7 +116,7 @@ export default function ReviewSessionPage(props: {
     <div className="flex flex-col h-screen bg-gray-100">
             <TestHeader meta={meta} mode="review" onOpenNavigator={() => setIsNavigatorOpen(true)} correctCount={stats.correct} wrongCount={stats.wrong} unansweredCount={stats.unanswered} backRoute={STUDENT_ROUTES.PRACTICE_HOME} currentQuestion={activeGroup ? questionNumberMap[activeGroup.questions[0]?.question_id] : undefined} />
       <div ref={containerRef} className="flex-1 flex overflow-hidden">
-                <div className="flex-1 overflow-y-auto p-6">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
+                <div style={{ width: `${100 - rightPanelPercent}%` }} className="overflow-y-auto p-6 shrink-0">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
         {/* Resize Handle */}
         <div 
           className={`w-1.5 bg-gray-200 hover:bg-blue-400 cursor-col-resize flex items-center justify-center transition-colors ${isDragging ? 'bg-blue-500' : ''}`}
@@ -125,7 +124,7 @@ export default function ReviewSessionPage(props: {
         >
           <GripVertical className="w-3 h-3 text-gray-400" />
         </div>
-        <QuestionPanel width={rightPanelWidth} activeGroup={activeGroup} questionNumberMap={questionNumberMap} userAnswers={userAnswers} activeGroupIndex={activeGroupIndex} totalGroups={allGroups.length} onPrevious={() => setActiveGroupIndex(i => Math.max(0, i - 1))} onNext={() => setActiveGroupIndex(i => Math.min(allGroups.length - 1, i + 1))} />
+        <QuestionPanel widthPercent={rightPanelPercent} activeGroup={activeGroup} questionNumberMap={questionNumberMap} userAnswers={userAnswers} activeGroupIndex={activeGroupIndex} totalGroups={allGroups.length} onPrevious={() => setActiveGroupIndex(i => Math.max(0, i - 1))} onNext={() => setActiveGroupIndex(i => Math.min(allGroups.length - 1, i + 1))} />
       </div>
       <QuestionNavigatorDrawer isOpen={isNavigatorOpen} onClose={() => setIsNavigatorOpen(false)} parts={fullTest.parts} currentQuestionId={activeGroup?.questions[0]?.question_id} userAnswers={userAnswers} onQuestionClick={handleQuestionClick} mode="review" />
     </div>
@@ -184,9 +183,9 @@ function QuestionContextSection({ group, currentPartNo, showTranscript, onToggle
   );
 }
 
-function QuestionPanel({ width, activeGroup, questionNumberMap, userAnswers, activeGroupIndex, totalGroups, onPrevious, onNext }: any) {
+function QuestionPanel({ widthPercent, activeGroup, questionNumberMap, userAnswers, activeGroupIndex, totalGroups, onPrevious, onNext }: any) {
   return (
-    <div style={{ width: `${width}px` }} className="border-l border-gray-200 bg-white flex flex-col overflow-hidden">
+    <div style={{ width: `${widthPercent}%` }} className="border-l border-gray-200 bg-white flex flex-col overflow-hidden shrink-0">
       <div className="px-5 py-4 border-b border-gray-200 bg-gray-50">
         <h3 className="font-semibold text-gray-900">Câu hỏi</h3>
         {activeGroup && <p className="text-sm text-gray-500 mt-1">{activeGroup.questions.length} câu hỏi</p>}
