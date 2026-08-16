@@ -113,7 +113,7 @@ export default function ReviewSessionPage(props: {
   if (combinedError || !meta || !fullTest || !attempt) return <ErrorState error={combinedError} onBack={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))} />;
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
+    <div className="flex flex-col h-screen bg-gray-100 font-sans">
             <TestHeader meta={meta} mode="review" onOpenNavigator={() => setIsNavigatorOpen(true)} correctCount={stats.correct} wrongCount={stats.wrong} unansweredCount={stats.unanswered} backRoute={STUDENT_ROUTES.PRACTICE_HOME} currentQuestion={activeGroup ? questionNumberMap[activeGroup.questions[0]?.question_id] : undefined} />
       <div ref={containerRef} className="flex-1 flex overflow-hidden">
                 <div style={{ width: `${100 - rightPanelPercent}%` }} className="overflow-y-auto p-6 shrink-0">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
@@ -174,7 +174,7 @@ function QuestionContextSection({ group, currentPartNo, showTranscript, onToggle
           {(group.passage_title || group.passage_text) && (
             <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
               {group.passage_title && <div className="bg-gray-50 px-4 py-3 border-b border-gray-200"><h4 className="font-semibold text-gray-800">{group.passage_title}</h4></div>}
-              {group.passage_text && <div className="p-5 prose prose-sm max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: group.passage_text }} />}
+              {group.passage_text && <div className="p-5 prose prose-sm max-w-none text-gray-700 font-normal leading-relaxed" dangerouslySetInnerHTML={{ __html: group.passage_text }} />}
             </div>
           )}
         </div>
@@ -214,7 +214,7 @@ function QuestionCard({ question, questionNumberMap, userAnswers }: any) {
         <span className="text-sm font-semibold text-gray-500">Câu {questionNumberMap[question.question_id]}</span>
         {!isAnswered ? <span className="px-2 py-0.5 rounded text-xs font-semibold text-gray-500 bg-gray-100">Chưa trả lời</span> : isCorrect ? <span className="px-2 py-0.5 rounded text-xs font-semibold text-green-600 bg-green-50 border border-green-200">Đúng</span> : <span className="px-2 py-0.5 rounded text-xs font-semibold text-red-600 bg-red-50 border border-red-200">Sai</span>}
       </div>
-      {question.question_text && <p className="text-base text-gray-900 font-medium mb-4">{question.question_text}</p>}
+      {question.question_text && <p className="text-base text-gray-900 font-normal mb-4 leading-snug">{question.question_text}</p>}
       <div className="space-y-2">
         {question.options.map((option: any, idx: number) => {
           const letter = String.fromCharCode(65 + idx);
@@ -227,14 +227,14 @@ function QuestionCard({ question, questionNumberMap, userAnswers }: any) {
           return (
             <div key={option.option_id} className={optClass}>
               <span className="font-semibold text-gray-900">({letter})</span>
-              <span className="flex-1">{option.option_text}</span>
+              <span className="flex-1 font-normal text-gray-800">{option.option_text}</span>
               {isCorrectOpt && <span className="text-green-600 text-xs font-medium">✓ Đáp án đúng</span>}
               {isSelected && !isCorrectOpt && <span className="text-red-500 text-xs font-medium">✕ Bạn chọn</span>}
             </div>
           );
         })}
       </div>
-      {question.explanation && <details className="mt-4 pt-4 border-t border-gray-100"><summary className="cursor-pointer text-sm font-medium text-purple-700">Giải thích chi tiết</summary><div className="mt-3 p-4 bg-purple-50/50 border border-purple-100 rounded-lg text-sm text-gray-800" dangerouslySetInnerHTML={{ __html: question.explanation }} /></details>}
+      {question.explanation && <details className="mt-4 pt-4 border-t border-gray-100"><summary className="cursor-pointer text-sm font-medium text-purple-700">Giải thích chi tiết</summary><div className="mt-3 p-4 bg-purple-50/50 border border-purple-100 rounded-lg text-sm text-gray-800 font-normal leading-relaxed" dangerouslySetInnerHTML={{ __html: question.explanation }} /></details>}
     </div>
   );
 }
