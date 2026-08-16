@@ -38,7 +38,7 @@ const getInstruction = (partNo: number) => {
 };
 
 export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestClientProps) {
-    const { meta, fullTest, loading, error } = useExamTest(testId, undefined, "exam");
+    const { meta, fullTest, loading, error } = useExamTest(testId, undefined, mode === "practice" ? "practice" : "exam");
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
@@ -59,6 +59,11 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const [showQuestionPanel, setShowQuestionPanel] = useState(false);
+  const [showScript, setShowScript] = useState(false);
+
+  useEffect(() => {
+    setShowScript(false);
+  }, [activeGroupIndex]);
 
   useEffect(() => {
     // Read duration from query param first (passed from modal)
@@ -162,6 +167,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   }, [isMuted]);
 
   useEffect(() => {
+    if (mode === "practice") return; // practice: no autoplay, user controls audio manually
     if (audioRef.current && allGroups[activeGroupIndex]?.audio_url) {
       audioRef.current.play().catch(e => console.log("Autoplay prevented:", e));
     }
@@ -307,6 +313,41 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
               dangerouslySetInnerHTML={{ __html: activeGroup.passage_text }}
             />
           )}
+
+          {mode === "practice" && activeGroup?.part_no && activeGroup.part_no <= 4 && activeGroup?.audio_url && (
+            <div className="mt-6 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+              <div className="flex items-center gap-2 px-4 pt-4 pb-2 text-gray-700 font-medium text-sm">
+                <Volume2 className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                Audio
+              </div>
+              <div className="px-4 pb-4">
+                <audio
+                  controls
+                  src={activeGroup.audio_url}
+                  className="w-full h-10 outline-none"
+                  preload="metadata"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode === "practice" && activeGroup?.transcript && (
+            <div className="mt-6 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+              <button
+                onClick={() => setShowScript(!showScript)}
+                className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors text-left font-medium text-gray-800"
+              >
+                <span>📝 Script</span>
+                <span className="text-sm text-blue-600 font-semibold">{showScript ? "Ẩn ▲" : "Hiện ▼"}</span>
+              </button>
+              {showScript && (
+                <div 
+                  className="p-5 text-sm text-gray-700 whitespace-pre-wrap border-t border-gray-200 bg-white leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: activeGroup.transcript }}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Pane (Questions) */}
@@ -317,27 +358,60 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
               const qNum = getQuestionNumber(q.question_id);
               const isSelected = answers[q.question_id];
               const hideQuestionText = activeGroup?.part_no === 1 || activeGroup?.part_no === 2;
+              const correctOption = q.options.find(o => o.is_correct);
+              const isAnswered = !!isSelected;
+              const isCorrect = isAnswered && isSelected === correctOption?.option_id;
               
               return (
                 <div key={q.question_id} className="space-y-4">
-                  <p className="font-medium text-gray-900 leading-snug">
-                    {qNum}. {!hideQuestionText && q.question_text ? q.question_text : ""}
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-medium text-gray-900 leading-snug">
+                      {qNum}. {!hideQuestionText && q.question_text ? q.question_text : ""}
+                    </p>
+                    {mode === "practice" && isAnswered && (
+                      <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
+                        isCorrect ? "text-green-700 bg-green-100 border border-green-300" : "text-red-700 bg-red-100 border border-red-300"
+                      }`}>
+                        {isCorrect ? "✓ Đúng" : "✗ Sai"}
+                      </span>
+                    )}
+                  </div>
+
+                  {mode === "practice" && isAnswered && !isCorrect && correctOption && (
+                    <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-900">
+                      <span className="font-semibold">Đáp án đúng: </span>
+                      <span>({correctOption.option_label || '?'}) {correctOption.option_text}</span>
+                    </div>
+                  )}
+
                   <div className="space-y-2.5">
                     {q.options.map((opt, index) => {
-                      // Logic for Part 1 & Part 2 display rules
-                      if (activeGroup?.part_no === 2 && index > 2) return null; // Only A, B, C for Part 2
+                      if (activeGroup?.part_no === 2 && index > 2) return null;
 
                       const hideText = activeGroup?.part_no === 1 || activeGroup?.part_no === 2;
                       const checked = isSelected === opt.option_id;
-                      const label = opt.option_label || String.fromCharCode(65 + index); // Fallback to A, B, C, D
+                      const label = opt.option_label || String.fromCharCode(65 + index);
+
+                      let borderBgClass = checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white';
+                      let textClass = checked ? 'text-gray-900' : 'text-gray-700';
+                      if (mode === "practice" && isAnswered) {
+                        if (opt.is_correct) {
+                          borderBgClass = 'border-green-500 bg-green-50';
+                          textClass = 'text-green-900 font-medium';
+                        } else if (checked && !opt.is_correct) {
+                          borderBgClass = 'border-red-500 bg-red-50';
+                          textClass = 'text-red-900';
+                        } else {
+                          borderBgClass = 'border-gray-200 bg-white opacity-60';
+                        }
+                      }
 
                       return (
                         <label 
                           key={opt.option_id} 
                           className={`flex items-center gap-3 p-3.5 border rounded-xl transition-colors ${
                             isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                          } ${checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white'}`}
+                          } ${borderBgClass}`}
                         >
                           <div className={`w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${checked ? 'border-2 border-[#3B82F6]' : 'border border-gray-300'}`}>
                             {checked && <div className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" />}
@@ -351,7 +425,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                             disabled={isSubmitting}
                             onChange={() => selectAnswer(q.question_id, opt.option_id)}
                           />
-                          <span className={`text-[15px] ${checked ? 'text-gray-900' : 'text-gray-700'}`}>
+                          <span className={`text-[15px] ${textClass}`}>
                             {hideText ? `(${label})` : `(${label}) ${opt.option_text}`}
                           </span>
                         </label>
@@ -489,7 +563,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         />
       )}
       
-      {activeGroup?.audio_url && (
+      {mode !== "practice" && activeGroup?.audio_url && (
         <audio 
           ref={audioRef}
           src={activeGroup.audio_url} 

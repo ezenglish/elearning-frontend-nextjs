@@ -12,6 +12,11 @@ export const examTestApi = {
     return response.data;
   },
 
+  getFullTestPracticeMode: async (testId: string): Promise<FullTestResponse> => {
+    const response = await api.get(`/exam-tests/${testId}/full?mode=practice`);
+    return response.data;
+  },
+
   getFullTestReviewMode: async (testId: string, attemptId: string): Promise<FullTestResponse> => {
     const response = await api.get(`/exam-tests/${testId}/full?mode=review&attemptId=${attemptId}`);
     return response.data;

@@ -5,7 +5,7 @@ import { FullTestResponse, TestMetaResponse } from "@/types/exam-test";
 export function useExamTest(
   testId: string,
   attemptId?: string | null,
-  forceMode?: "exam" | "review",
+  forceMode?: "exam" | "review" | "practice",
   metaOnly: boolean = false
 ) {
   const [meta, setMeta] = useState<TestMetaResponse | null>(null);
@@ -31,6 +31,9 @@ export function useExamTest(
               console.error("forceMode is required when fetching full test");
            } else if (forceMode === "review" && attemptId) {
              const fullTestData = await examTestApi.getFullTestReviewMode(testId, attemptId);
+             if (mounted) setFullTest(fullTestData);
+           } else if (forceMode === "practice") {
+             const fullTestData = await examTestApi.getFullTestPracticeMode(testId);
              if (mounted) setFullTest(fullTestData);
            } else if (forceMode === "exam") {
              const fullTestData = await examTestApi.getFullTestExamMode(testId);
