@@ -56,8 +56,8 @@ export default function ResultPage(props: {
           <p className="text-gray-500 mb-6">{meta?.title || "Test Result"}</p>
           
           <div className="inline-block border-[6px] border-[#3B82F6] rounded-full p-8 w-48 h-48 flex items-center justify-center flex-col">
-            <span className="text-5xl font-black text-gray-900">{result.score}</span>
-            <span className="text-gray-500 font-medium">/ 990</span>
+            <span className="text-5xl font-black text-gray-900">{result.score !== null ? result.score : "—"}</span>
+            <span className="text-gray-500 font-medium">{result.score !== null ? "/ 990" : "Chưa quy đổi"}</span>
           </div>
           
           <div className="mt-6 flex items-center justify-center gap-4 text-sm text-gray-600">
@@ -83,7 +83,7 @@ export default function ResultPage(props: {
                 <p className="text-sm text-gray-500">{result.listening.correct}/{result.listening.total} câu</p>
               </div>
             </div>
-            <div className="text-3xl font-black text-[#3B82F6]">{result.listening.score}</div>
+            <div className="text-3xl font-black text-[#3B82F6]">{result.listening.score !== null ? result.listening.score : "—"}</div>
           </div>
           
           <div className="bg-white rounded-xl shadow-sm border p-6 flex items-center justify-between">
@@ -96,7 +96,7 @@ export default function ResultPage(props: {
                 <p className="text-sm text-gray-500">{result.reading.correct}/{result.reading.total} câu</p>
               </div>
             </div>
-            <div className="text-3xl font-black text-[#22C55E]">{result.reading.score}</div>
+            <div className="text-3xl font-black text-[#22C55E]">{result.reading.score !== null ? result.reading.score : "—"}</div>
           </div>
         </div>
 

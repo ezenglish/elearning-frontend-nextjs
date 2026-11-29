@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { sessionService } from "@/services/session.service";
 import type { CreateCourseSessionRequest } from "@/types/session.type";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
 
 type SessionCreateFormProps = {
   courseId: string;
@@ -28,7 +31,7 @@ function getApiErrorMessage(error: unknown): string {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900";
 
 const emptyForm = (courseId: string): CreateCourseSessionRequest => ({
   courseId,
@@ -129,7 +132,7 @@ export default function SessionCreateForm({
               <label htmlFor="session-title" className="block text-sm font-medium text-slate-700">
                 Tiêu đề buổi học
               </label>
-              <input
+              <Input
                 id="session-title"
                 className={inputClass}
                 value={form.title}
@@ -167,7 +170,7 @@ export default function SessionCreateForm({
               <label htmlFor="order-index" className="block text-sm font-medium text-slate-700">
                 Thứ tự
               </label>
-              <input
+              <Input
                 id="order-index"
                 type="number"
                 min={0}
@@ -189,20 +192,21 @@ export default function SessionCreateForm({
           ) : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
-            <button
+            <Button
               type="submit"
               disabled={isSubmitting}
               className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Đang tạo..." : "Tạo buổi học"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
               className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
             >
               Hủy
-            </button>
+            </Button>
           </div>
         </form>
       </div>

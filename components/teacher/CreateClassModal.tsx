@@ -4,6 +4,9 @@ import { useState, useEffect } from "react";
 import { classService } from "@/services/class";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import axios from "axios";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
 
 interface CreateClassModalProps {
   isOpen: boolean;
@@ -96,15 +99,18 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900">Tạo lớp học mới</h2>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="h-9 w-9 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
             </svg>
-          </button>
+          </Button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -113,13 +119,13 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
               <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Tên lớp học <span className="text-red-500">*</span>
               </label>
-              <input
+              <Input
                 type="text"
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="VD: TOEIC 0-550 K12"
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="rounded-xl"
                 disabled={loading}
               />
             </div>
@@ -163,13 +169,13 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
                 <label htmlFor="maxStudents" className="mb-1.5 block text-sm font-medium text-slate-700">
                   Số lượng HV tối đa <span className="text-red-500">*</span>
                 </label>
-                <input
+                <Input
                   type="number"
                   id="maxStudents"
                   value={maxStudents}
                   onChange={(e) => setMaxStudents(parseInt(e.target.value) || 0)}
                   min="1"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="rounded-xl"
                   disabled={loading}
                 />
               </div>
@@ -179,21 +185,22 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
           </div>
 
           <div className="flex justify-end gap-3 mt-6">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+              className="rounded-xl border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
               disabled={loading}
             >
               Hủy
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700 disabled:opacity-50"
               disabled={loading}
             >
               {loading ? "Đang tạo..." : "Tạo lớp học"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

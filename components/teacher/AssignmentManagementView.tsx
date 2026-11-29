@@ -8,6 +8,8 @@ import { assignmentService } from "@/services/assignment.service";
 import { sessionService } from "@/services/session.service";
 import type { SessionAssignment } from "@/types/assignment.type";
 import type { CourseSession } from "@/types/session.type";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import AssignmentFormModal from "./assignment/AssignmentFormModal";
 import CollapsibleSection from "./assignment/CollapsibleSection";
 import PartsPanel from "./assignment/PartsPanel";
@@ -281,43 +283,50 @@ export default function AssignmentManagementView({
                 onToggle={() => toggleExpanded(assignment.id)}
                 badge={
                   <>
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[assignment.status] ?? STATUS_BADGE.draft}`}
+                    <Badge
+                      variant="outline"
+                      className={`font-medium border ${STATUS_BADGE[assignment.status] ?? STATUS_BADGE.draft}`}
                     >
                       {STATUS_LABEL[assignment.status] ?? assignment.status}
-                    </span>
-                    <span className="inline-flex rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                    </Badge>
+                    <Badge variant="outline" className="font-medium border border-blue-100 bg-blue-50 text-blue-700">
                       {getAssignmentTypeLabel(assignment.assignment_type)}
-                    </span>
+                    </Badge>
                   </>
                 }
                 actions={
                   <>
-                    <button
+                    <Button
                       type="button"
-                      className={BTN_GHOST}
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
                       onClick={() => openEdit(assignment)}
                     >
                       Sửa
-                    </button>
+                    </Button>
                     {!isPublished ? (
-                      <button
+                      <Button
                         type="button"
-                        className={BTN_GHOST}
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
                         onClick={() => handlePublish(assignment)}
                         disabled={isPublishing}
                       >
                         {isPublishing ? "Đang xuất bản..." : "Xuất bản"}
-                      </button>
+                      </Button>
                     ) : null}
-                    <button
+                    <Button
                       type="button"
-                      className={BTN_DANGER}
+                      variant="destructive"
+                      size="sm"
+                      className="h-7 px-2.5 text-xs font-semibold"
                       onClick={() => handleDelete(assignment)}
                       disabled={isDeleting}
                     >
                       {isDeleting ? "Đang xóa..." : "Xóa"}
-                    </button>
+                    </Button>
                   </>
                 }
               >

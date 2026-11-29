@@ -119,16 +119,16 @@ export interface PracticeResult {
   test_id: string;
   status: string;
   submitted_at?: string;
-  score: number;
+  score: number | null;
   listening: {
-    score: number;
+    score: number | null;
     correct: number;
     wrong: number;
     skipped: number;
     total: number;
   };
   reading: {
-    score: number;
+    score: number | null;
     correct: number;
     wrong: number;
     skipped: number;

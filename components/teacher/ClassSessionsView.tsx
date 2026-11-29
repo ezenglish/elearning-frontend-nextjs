@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { Badge } from "@/components/ui/badge";
 import { classService } from "@/services/class";
 import { ClassSessionItem, SessionStatus, SessionType } from "@/types/class";
 import GenerateScheduleModal from "./GenerateScheduleModal";
@@ -60,9 +61,9 @@ function StatusBadge({ status }: { status: SessionStatus }) {
   const { bg, text, label } = config[status] || config.SCHEDULED;
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${bg} ${text}`}>
+    <Badge variant="outline" className={`font-medium ${bg} ${text} border-transparent`}>
       {label}
-    </span>
+    </Badge>
   );
 }
 
