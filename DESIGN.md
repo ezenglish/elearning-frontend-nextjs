@@ -1,5 +1,9 @@
 # Design System Inspired by Meta (Store)
 
+> **Document Status:** Reference & Inspirational Benchmark (Meta Store "Dolly" Design Language).  
+> **Production Design System:** For active production design tokens, components, and Tailwind classes in `elearning-frontend`, refer to the canonical source: [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md).  
+> Central Architecture Index: [Central Architecture](../../eze-ai-workspace/architecture/README.md)
+
 ## 1. Visual Theme & Atmosphere
 
 The Meta Store is a product-forward retail experience built to sell hardware — Quest VR headsets, Ray-Ban Meta smart glasses, and accessories. The design walks a tightrope between consumer electronics showroom and lifestyle editorial, deploying cinematic product photography against expansive white canvas to create a gallery-like sense of aspiration. Every design decision serves the merchandise: generous negative space frames hero product shots like museum pieces, while alternating light and dark surface sections create a visual rhythm that mimics the experience of walking through a physical retail space.
