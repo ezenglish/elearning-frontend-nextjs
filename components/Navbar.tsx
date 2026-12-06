@@ -56,12 +56,13 @@ export default function Navbar() {
   const userLabel = displayName(user);
   const roles = extractRoles(user);
 
-  // Ẩn navlinks landing page khi đang ở trang dashboard
-  const isOnDashboard = pathname?.startsWith("/dashboard");
+  // Ẩn Global Navbar khi đang ở trang dashboard hoặc teacher
+  const isDashboardRoute =
+    pathname?.startsWith("/dashboard") || pathname?.startsWith("/teacher");
 
-    // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có header riêng
+  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có header riêng
   const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
-  const shouldHideNavbar = isOnPracticeTest;
+  const shouldHideNavbar = isOnPracticeTest || isDashboardRoute;
 
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
@@ -109,7 +110,7 @@ export default function Navbar() {
         </Link>
 
         {/* Chỉ hiển thị navlinks landing khi KHÔNG ở dashboard */}
-        {!isOnDashboard && (
+        {!isDashboardRoute && (
           <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
             {navLinks.map((link) => (
               <Link
@@ -124,7 +125,7 @@ export default function Navbar() {
         )}
 
         {/* Khi ở dashboard và đã đăng nhập: hiển thị breadcrumb nhỏ */}
-        {isOnDashboard && isAuthed && (
+        {isDashboardRoute && isAuthed && (
           <div className="hidden items-center gap-2 text-xs text-slate-400 lg:flex">
             <span>Dashboard</span>
             <span>›</span>
@@ -157,7 +158,7 @@ export default function Navbar() {
           ) : (
             <>
               {/* Notification bell — chỉ hiển thị khi ở dashboard */}
-              {isOnDashboard && (
+              {isDashboardRoute && (
                 <button
                   type="button"
                   className="relative hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-500 transition hover:border-blue-300 hover:text-blue-600 sm:inline-flex"

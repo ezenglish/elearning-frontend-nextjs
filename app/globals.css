@@ -1,35 +1,76 @@
 @import "tailwindcss";
 
 :root {
-  /* === EdTech Design System — Color Tokens === */
+  /* === EZE EdTech Design System — Color Tokens === */
   --color-primary: #2B6BF3;
   --color-primary-hover: #1F5AE0;
   --color-primary-light: #EBF1FE;
+  --color-primary-ring: rgba(43, 107, 243, 0.25);
+  --color-secondary: #64748B;
+  --color-secondary-light: #F1F5F9;
   --color-blue: #2B6BF3;
   --color-blue-light: #EBF1FE;
   --color-orange: #F59E0B;
   --color-orange-light: #FEF3C7;
 
-  /* Surfaces */
+  /* Surfaces & Backgrounds */
   --background: #F8F9FA;
-  --foreground: #1F2937;
+  --foreground: #0F172A;
+  --color-sidebar: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
   --color-card: #FFFFFF;
   --color-border: #E5E7EB;
+  --color-border-subtle: #F1F5F9;
 
-  /* Typography */
-  --color-heading: #1F2937;
-  --color-body: #6B7280;
-  --color-muted: #9CA3AF;
+  /* Typography Hierarchy */
+  --color-heading: #0F172A;
+  --color-body: #475569;
+  --color-muted: #64748B;
+  --color-subtle: #94A3B8;
 
   /* Semantic */
   --color-success: #16A34A;
   --color-danger: #EF4444;
   --color-warning: #F59E0B;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 2px 12px -4px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
+  --shadow-shell: 0 8px 30px -12px rgba(15, 23, 42, 0.12);
+
+  /* Spacing */
+  --spacing-sidebar: 18rem;
+  --spacing-shell-gap: 1.5rem;
+  --spacing-card-pad: 1.5rem;
+
+  /* Navigation & Focus States */
+  --nav-active-bg: #2B6BF3;
+  --nav-active-text: #FFFFFF;
+  --nav-hover-bg: #F1F5F9;
+  --nav-hover-text: #0F172A;
+  --nav-text: #475569;
+  --nav-icon: #94A3B8;
+  --focus-ring: 0 0 0 3px rgba(43, 107, 243, 0.25);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-light: var(--color-primary-light);
+  --color-secondary: var(--color-secondary);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
   --font-sans: var(--font-inter), var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
@@ -84,6 +125,23 @@ body {
 
   .dashboard-table-wrap {
     @apply w-full overflow-x-auto;
+  }
+
+  /* ── Navigation & Focus primitives ── */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6BF3] focus-visible:ring-offset-2;
+  }
+
+  .nav-item-base {
+    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B6BF3] focus-visible:ring-offset-1;
+  }
+
+  .nav-item-active {
+    @apply bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] shadow-sm shadow-[#2B6BF3]/25;
+  }
+
+  .nav-item-inactive {
+    @apply text-[var(--nav-text)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)];
   }
 
   /* ── Hover lift animation ── */

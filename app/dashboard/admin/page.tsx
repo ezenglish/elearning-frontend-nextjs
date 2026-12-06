@@ -1,15 +1,6 @@
 import DashboardLayout from "@/components/dashboard/Layout";
-import type { SidebarItem } from "@/components/dashboard/Sidebar";
 import StatCard from "@/components/dashboard/StatCard";
-
-const sidebarItems: SidebarItem[] = [
-  { label: "Tổng quan", href: "/dashboard/admin" },
-  { label: "Người dùng", href: "/dashboard/admin#nguoi-dung" },
-  { label: "Khóa học", href: "/dashboard/admin#khoa-hoc" },
-  { label: "Doanh thu", href: "/dashboard/admin#doanh-thu" },
-  { label: "Đơn hàng", href: "/dashboard/admin#don-hang" },
-  { label: "Cài đặt hệ thống", href: "/dashboard/admin#cai-dat" },
-];
+import { ADMIN_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 
 export default function AdminDashboardPage() {
   return (
@@ -18,7 +9,7 @@ export default function AdminDashboardPage() {
       roleLabel="Quản trị viên"
       title="Trung tâm quản trị"
       subtitle="Theo dõi hệ thống, người dùng và hiệu suất nền tảng."
-      sidebarItems={sidebarItems}
+      sidebarItems={ADMIN_SIDEBAR_ITEMS}
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Người dùng" value="12.480" hint="+120 hôm nay" />

@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { storage } from "@/lib/storage";
 
@@ -49,30 +50,47 @@ function formatDateTime(date: Date): { date: string; time: string } {
 type DashboardHeaderProps = {
   title: string;
   subtitle?: string;
+  onOpenMobileMenu?: () => void;
+  /** Retain compact account menu only when Sidebar is absent (focus layout) */
+  showAccountMenu?: boolean;
 };
 
-export default function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
+export default function DashboardHeader({
+  title,
+  subtitle,
+  onOpenMobileMenu,
+  showAccountMenu = false,
+}: DashboardHeaderProps) {
   const router = useRouter();
   const auth = useAuthSnapshot();
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState(() => new Date());
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Live clock
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
+    const id = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(id);
   }, []);
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click or Escape
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
+    const handlePointerDown = (e: MouseEvent) => {
       if (!dropdownRef.current?.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const displayName = getDisplayName(auth.user);
@@ -81,33 +99,121 @@ export default function DashboardHeader({ title, subtitle }: DashboardHeaderProp
   const { date, time } = formatDateTime(now);
 
   const onLogout = () => {
+    setDropdownOpen(false);
     storage.clearAll?.();
     router.replace("/login");
   };
 
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-4 shadow-sm">
-      {/* Left: greeting + title */}
-      <div>
-        <p className="text-xs font-semibold text-slate-400 tracking-wide">
-          {greeting} 👋
-        </p>
-        <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
-        )}
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-4 shadow-[var(--shadow-sm)] sm:px-6">
+      {/* Left: mobile menu trigger + greeting + title */}
+      <div className="flex min-w-0 items-start gap-3">
+        {onOpenMobileMenu ? (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Mở menu điều hướng"
+            className="focus-ring mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] lg:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        ) : null}
+
+        <div className="min-w-0">
+          <p className="text-xs font-semibold tracking-wide text-[var(--color-muted)]">
+            {greeting}
+          </p>
+          <h1 className="mt-0.5 truncate text-xl font-bold tracking-tight text-[var(--color-heading)] sm:text-2xl">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="mt-0.5 text-sm text-[var(--color-body)]">{subtitle}</p>
+          ) : null}
+        </div>
       </div>
 
-      {/* Right: date/time + actions */}
+      {/* Right: live clock/date + optional account menu (focus layout only) */}
       <div className="flex items-center gap-3">
-        {/* Live clock + date */}
         <div className="hidden flex-col items-end text-right sm:flex">
-          <span className="text-lg font-bold tabular-nums text-slate-900">{time}</span>
-          <span className="text-xs text-slate-400">{date}</span>
+          <span
+            suppressHydrationWarning
+            className="text-lg font-bold tabular-nums text-[var(--color-heading)]"
+          >
+            {time}
+          </span>
+          <span suppressHydrationWarning className="text-xs text-[var(--color-muted)]">
+            {date}
+          </span>
         </div>
 
+        {showAccountMenu ? (
+          <div ref={dropdownRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setDropdownOpen((prev) => !prev)}
+            aria-expanded={dropdownOpen}
+            aria-haspopup="menu"
+            aria-label="Menu tài khoản"
+            className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-subtle)]"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-xs font-bold text-white">
+              {initials}
+            </span>
+            <span className="hidden max-w-[140px] truncate md:inline">
+              {displayName || "Tài khoản"}
+            </span>
+            <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" />
+          </button>
+
+          {dropdownOpen ? (
+            <div
+              role="menu"
+              className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-1.5 shadow-[var(--shadow-card-hover)]"
+            >
+              {displayName ? (
+                <div className="border-b border-[var(--color-border-subtle)] px-3 py-2">
+                  <p className="truncate text-sm font-bold text-[var(--color-heading)]">
+                    {displayName}
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="py-1">
+                <Link
+                  href="/profile"
+                  role="menuitem"
+                  onClick={() => setDropdownOpen(false)}
+                  className="focus-ring flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-body)] transition hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)]"
+                >
+                  <User className="h-4 w-4 text-[var(--color-muted)]" />
+                  <span>Thông tin cá nhân</span>
+                </Link>
+                <Link
+                  href="/change-password"
+                  role="menuitem"
+                  onClick={() => setDropdownOpen(false)}
+                  className="focus-ring flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-body)] transition hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)]"
+                >
+                  <Settings className="h-4 w-4 text-[var(--color-muted)]" />
+                  <span>Đổi mật khẩu</span>
+                </Link>
+              </div>
+
+              <div className="border-t border-[var(--color-border-subtle)] pt-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={onLogout}
+                  className="focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
+          </div>
+        ) : null}
       </div>
     </header>
   );

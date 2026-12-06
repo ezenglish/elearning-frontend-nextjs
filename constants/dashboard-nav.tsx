@@ -89,23 +89,143 @@ function CardsIcon() {
 
 // ── Teacher ─────────────────────────────────────────────
 export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
-  { label: "Tổng quan", href: "/dashboard/teacher", icon: <HomeIcon /> },
-  { label: "Lịch giảng dạy", href: "/dashboard/teacher/schedule", icon: <CalendarIcon /> },
-  { label: "Lớp học", href: "/dashboard/teacher/classes", icon: <UsersIcon /> },
-  { label: "Học viên", href: "/dashboard/teacher/students", icon: <TrendingUpIcon /> },
-  { label: "Nội dung khóa học", href: "/dashboard/teacher/courses", icon: <LayersIcon /> },
-  { label: "Flashcards", href: "/dashboard/teacher/study-sets", icon: <CardsIcon /> },
-  { label: "Đề thi", href: "/teacher/exam-management/assignments", icon: <ClipboardIcon /> },
-  { label: "Sách đề thi", href: "/teacher/exam-management/books", icon: <BookOpenIcon /> },
+  {
+    label: "Tổng quan",
+    href: "/dashboard/teacher",
+    icon: <HomeIcon />,
+    group: "Chức năng",
+    exact: true,
+  },
+  {
+    label: "Lịch giảng dạy",
+    href: "/dashboard/teacher/schedule",
+    icon: <CalendarIcon />,
+    group: "Chức năng",
+  },
+  {
+    label: "Lớp học",
+    href: "/dashboard/teacher/classes",
+    icon: <UsersIcon />,
+    group: "Chức năng",
+  },
+  {
+    label: "Học viên",
+    href: "/dashboard/teacher/students",
+    icon: <TrendingUpIcon />,
+    group: "Chức năng",
+  },
+  {
+    label: "Nội dung khóa học",
+    href: "/dashboard/teacher/courses",
+    icon: <LayersIcon />,
+    group: "Chức năng",
+  },
+  {
+    label: "Flashcards",
+    href: "/dashboard/teacher/study-sets",
+    icon: <CardsIcon />,
+    group: "Chức năng",
+  },
+  {
+    label: "Ngân hàng đề thi",
+    href: "/teacher/exam-management/assignments",
+    icon: <ClipboardIcon />,
+    group: "Quản lý đề thi",
+  },
+  {
+    label: "Bộ đề thi",
+    href: "/teacher/exam-management/books",
+    icon: <BookOpenIcon />,
+    group: "Quản lý đề thi",
+  },
+  {
+    label: "Thống kê đề thi",
+    href: "/teacher/exam-management/statistics",
+    icon: <TrendingUpIcon />,
+    group: "Quản lý đề thi",
+  },
 ];
 
 // ── Student ─────────────────────────────────────────────
 export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
-  { label: "Tổng quan", href: "/dashboard/student", icon: <HomeIcon /> },
-  { label: "Lịch học", href: "/dashboard/student/schedule", icon: <CalendarIcon /> },
-  { label: "Lớp học của tôi", href: "/dashboard/student/my-courses", icon: <BookOpenIcon /> },
-  { label: "Flashcards", href: "/dashboard/student/flashcards", icon: <CardsIcon /> },
-  { label: "Luyện đề", href: "/dashboard/student/practice-tests", icon: <ClipboardIcon /> },
+  {
+    label: "Tổng quan",
+    href: "/dashboard/student",
+    icon: <HomeIcon />,
+    group: "Học tập",
+    exact: true,
+  },
+  {
+    label: "Lịch học",
+    href: "/dashboard/student/schedule",
+    icon: <CalendarIcon />,
+    group: "Học tập",
+  },
+  {
+    label: "Lớp học của tôi",
+    href: "/dashboard/student/my-courses",
+    icon: <BookOpenIcon />,
+    group: "Học tập",
+  },
+  {
+    label: "Flashcards",
+    href: "/dashboard/student/flashcards",
+    icon: <CardsIcon />,
+    group: "Học tập",
+  },
+  {
+    label: "Luyện đề",
+    href: "/dashboard/student/practice-tests",
+    icon: <ClipboardIcon />,
+    group: "Học tập",
+  },
+];
+
+// ── Admin ─────────────────────────────────────────────
+export const ADMIN_SIDEBAR_ITEMS: SidebarItem[] = [
+  {
+    label: "Tổng quan",
+    href: "/dashboard/admin",
+    icon: <HomeIcon />,
+    group: "Quản trị",
+    exact: true,
+  },
+  {
+    label: "Người dùng",
+    href: "/dashboard/admin#nguoi-dung",
+    icon: <UsersIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Khóa học",
+    href: "/dashboard/admin#khoa-hoc",
+    icon: <LayersIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Thống kê",
+    href: "/dashboard/admin#thong-ke",
+    icon: <TrendingUpIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Doanh thu",
+    href: "/dashboard/admin#doanh-thu",
+    icon: <TrendingUpIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Đơn hàng",
+    href: "/dashboard/admin#don-hang",
+    icon: <ClipboardIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Cài đặt hệ thống",
+    href: "/dashboard/admin#cai-dat",
+    icon: <AwardIcon />,
+    group: "Quản trị",
+  },
 ];
 
 export const SCHEDULE_ROUTES = {
