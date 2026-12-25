@@ -22,7 +22,7 @@ elearning-frontend/
 ├── app/                    # Next.js App Router (48 routes)
 │   ├── (auth routes)/      # login, register, forgot-password, reset-password
 │   ├── dashboard/          # student, teacher, admin portals
-│   ├── teacher/            # exam-management, homework authoring
+│   │   └── teacher/        # classes, courses, study-sets, exam-management, homework
 │   ├── layout.tsx          # Root layout
 │   └── page.tsx            # Landing page
 ├── components/             # Reusable UI & Domain Components

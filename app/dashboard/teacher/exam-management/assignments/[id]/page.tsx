@@ -274,7 +274,7 @@ export default function AssignmentDetailPage() {
     if (!confirm("Are you sure?")) return;
     try {
       await api.delete(`/teacher/exam-assignments/${id}`);
-      router.push("/teacher/exam-management/assignments");
+      router.push("/dashboard/teacher/exam-management/assignments");
     } catch (error) {
       console.error(error);
       alert("Failed to delete");
@@ -297,7 +297,7 @@ export default function AssignmentDetailPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-full hover:bg-white shrink-0">
-          <Link href="/teacher/exam-management/assignments">
+          <Link href="/dashboard/teacher/exam-management/assignments">
             <ArrowLeft className="h-5 w-5 text-gray-600" />
           </Link>
         </Button>

@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
         destination: "/dashboard/student/schedule",
         permanent: true,
       },
+      // Legacy teacher URLs → unified /dashboard/teacher/* structure
+      {
+        source: "/teacher/:path*",
+        destination: "/dashboard/teacher/:path*",
+        permanent: true,
+      },
     ];
   },
 };

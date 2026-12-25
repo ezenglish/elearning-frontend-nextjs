@@ -1,7 +1,7 @@
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 
-export default function TeacherLayout({
+export default function ExamManagementLayout({
   children,
 }: {
   children: React.ReactNode;

@@ -357,7 +357,7 @@ export default function ExamAssignmentsPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
                     <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
-                      <Link href={`/teacher/exam-management/assignments/${a.id}`}>
+                      <Link href={`/dashboard/teacher/exam-management/assignments/${a.id}`}>
                         <Eye className="mr-2 h-4 w-4" />
                         Xem chi tiết
                       </Link>
@@ -397,7 +397,7 @@ export default function ExamAssignmentsPage() {
 
               <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
                 <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
-                  <Link href={`/teacher/exam-management/assignments/${a.id}`}>Quản lý</Link>
+                  <Link href={`/dashboard/teacher/exam-management/assignments/${a.id}`}>Quản lý</Link>
                 </Button>
                 {getStatusBadge(a.status)}
               </div>

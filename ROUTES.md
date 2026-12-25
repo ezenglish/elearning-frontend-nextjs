@@ -28,8 +28,8 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
   - Courses: `/dashboard/teacher/courses`, `/dashboard/teacher/courses/create`, `/dashboard/teacher/courses/[courseId]`, `/sessions/[sessionId]/assignments`
   - Schedule: `/dashboard/teacher/schedule`, `/dashboard/teacher/schedule/[classId]`
   - Study Sets: `/dashboard/teacher/study-sets`, `/dashboard/teacher/study-sets/create`, `/dashboard/teacher/study-sets/[setId]`
-  - Exam Management: `/teacher/exam-management`, `/assignments`, `/assignments/[id]`, `/books`, `/books/[id]`, `/statistics`
-  - Homework: `/teacher/homework/create`
+  - Exam Management: `/dashboard/teacher/exam-management`, `/assignments`, `/assignments/[id]`, `/books`, `/books/[id]`, `/statistics`
+  - Homework: `/dashboard/teacher/homework/create`
 - **Admin (1):** `/dashboard/admin`
 
 ---
@@ -81,13 +81,13 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 | `/dashboard/teacher/study-sets` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard authoring dashboard |
 | `/dashboard/teacher/study-sets/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard set creator |
 | `/dashboard/teacher/study-sets/[setId]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard term manager |
-| `/teacher/exam-management` | Teacher | Teacher / Admin | `IMPLEMENTED` | TOEIC / Exam management hub |
-| `/teacher/exam-management/assignments` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment listings |
-| `/teacher/exam-management/assignments/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment configuration |
-| `/teacher/exam-management/books` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam books repository |
-| `/teacher/exam-management/books/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam book test manager |
-| `/teacher/exam-management/statistics` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam score distributions |
-| `/teacher/homework/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Assignment creator |
+| `/dashboard/teacher/exam-management` | Teacher | Teacher / Admin | `IMPLEMENTED` | TOEIC / Exam management hub |
+| `/dashboard/teacher/exam-management/assignments` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment listings |
+| `/dashboard/teacher/exam-management/assignments/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment configuration |
+| `/dashboard/teacher/exam-management/books` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam books repository |
+| `/dashboard/teacher/exam-management/books/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam book test manager |
+| `/dashboard/teacher/exam-management/statistics` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam score distributions |
+| `/dashboard/teacher/homework/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Assignment creator |
 | `/dashboard/admin` | Admin | Admin | `IMPLEMENTED` | System administration portal |
 | `/dashboard/[...slug]` | Fallback | Authenticated | `IMPLEMENTED` | Catch-all dynamic routing handler |
 
@@ -113,3 +113,5 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 - **Design System Compliance:** When building or modifying pages, adhere strictly to [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) (`.section-container`, `.section-spacing`, `.soft-card`).
 - **Authentication & Routing Guards:** Frontend uses client-side hooks (`useAuth`, `useRequireAuth`) and Axios auth interceptors to protect sensitive dashboard routes.
 - **Dynamic Routing Standards:** Dynamic segment parameters must match canonical backend identifier names (`classId`, `courseId`, `sessionId`, `setId`, `bookId`, `testId`, `attemptId`).
+- **URL Convention:** All role portals live under `/dashboard/<role>/...`. Legacy teacher URLs (`/teacher/*`, e.g. `/teacher/exam-management/books`) are permanently redirected to `/dashboard/teacher/*` via `next.config.ts`.
+- **API Independence:** Frontend route paths are unrelated to backend API paths. All Axios calls resolve against `NEXT_PUBLIC_API_URL` (`http://localhost:5000`), so renaming frontend routes does not change API requests or CORS behavior.

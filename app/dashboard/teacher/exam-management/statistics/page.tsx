@@ -469,7 +469,7 @@ export default function ExamStatisticsPage() {
                         </TableCell>
                         <TableCell className="text-right pr-6 py-4">
                           <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-lg hover:bg-blue-50 text-gray-400 hover:text-[#2B59FF]">
-                            {/* Dummy link until attempt detail route is ready, normally /teacher/exam-management/attempts/:id */}
+                            {/* Dummy link until attempt detail route is ready, normally /dashboard/teacher/exam-management/attempts/:id */}
                             <Link href={`#`}>
                               <Eye className="h-4 w-4" />
                             </Link>

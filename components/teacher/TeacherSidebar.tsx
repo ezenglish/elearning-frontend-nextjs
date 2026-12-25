@@ -26,17 +26,17 @@ const menuItems = [
     items: [
       {
         title: "Ngân hàng đề thi",
-        url: "/teacher/exam-management/assignments",
+        url: "/dashboard/teacher/exam-management/assignments",
         icon: FileText,
       },
       {
         title: "Bộ đề thi",
-        url: "/teacher/exam-management/books",
+        url: "/dashboard/teacher/exam-management/books",
         icon: Library,
       },
       {
         title: "Thống kê",
-        url: "/teacher/exam-management/statistics",
+        url: "/dashboard/teacher/exam-management/statistics",
         icon: TrendingUp,
       },
     ],

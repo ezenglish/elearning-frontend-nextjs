@@ -128,19 +128,19 @@ export const TEACHER_SIDEBAR_ITEMS: SidebarItem[] = [
   },
   {
     label: "Ngân hàng đề thi",
-    href: "/teacher/exam-management/assignments",
+    href: "/dashboard/teacher/exam-management/assignments",
     icon: <ClipboardIcon />,
     group: "Quản lý đề thi",
   },
   {
     label: "Bộ đề thi",
-    href: "/teacher/exam-management/books",
+    href: "/dashboard/teacher/exam-management/books",
     icon: <BookOpenIcon />,
     group: "Quản lý đề thi",
   },
   {
     label: "Thống kê đề thi",
-    href: "/teacher/exam-management/statistics",
+    href: "/dashboard/teacher/exam-management/statistics",
     icon: <TrendingUpIcon />,
     group: "Quản lý đề thi",
   },
