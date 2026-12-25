@@ -7,6 +7,8 @@ import { usePortalPosition, type PortalAlign } from "@/hooks/usePortalPosition";
 type DropdownMenuContextValue = {
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  onHoverEnter: () => void;
+  onHoverLeave: () => void;
   triggerRef: React.RefObject<HTMLElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
   menuId: string;
@@ -36,14 +38,29 @@ interface DropdownMenuProps {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Keeps the trigger and portaled content open while either is hovered. */
+  hover?: boolean;
 }
 
-function DropdownMenu({ children, open: controlledOpen, onOpenChange }: DropdownMenuProps) {
+function DropdownMenu({
+  children,
+  open: controlledOpen,
+  onOpenChange,
+  hover = false,
+}: DropdownMenuProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const triggerRef = React.useRef<HTMLElement | null>(null);
   const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = React.useRef<number | null>(null);
   const baseId = React.useId();
+
+  const clearCloseTimer = React.useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
 
   const setOpen = React.useCallback<React.Dispatch<React.SetStateAction<boolean>>>(
     (value) => {
@@ -57,16 +74,35 @@ function DropdownMenu({ children, open: controlledOpen, onOpenChange }: Dropdown
     [controlledOpen, onOpenChange, open]
   );
 
+  const onHoverEnter = React.useCallback(() => {
+    if (!hover) return;
+    clearCloseTimer();
+    setOpen(true);
+  }, [clearCloseTimer, hover, setOpen]);
+
+  const onHoverLeave = React.useCallback(() => {
+    if (!hover) return;
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setOpen(false);
+    }, 120);
+  }, [clearCloseTimer, hover, setOpen]);
+
+  React.useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
   const value = React.useMemo<DropdownMenuContextValue>(
     () => ({
       open,
       setOpen,
+      onHoverEnter,
+      onHoverLeave,
       triggerRef,
       contentRef,
       menuId: `${baseId}-menu`,
       triggerId: `${baseId}-trigger`,
     }),
-    [open, setOpen, baseId]
+    [open, setOpen, onHoverEnter, onHoverLeave, baseId]
   );
 
   return (
@@ -93,9 +129,19 @@ function DropdownMenuTrigger({
   children,
   asChild,
   onClick,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: DropdownMenuTriggerProps) {
-  const { open, setOpen, triggerRef, menuId, triggerId } = useDropdownMenu();
+  const {
+    open,
+    setOpen,
+    onHoverEnter,
+    onHoverLeave,
+    triggerRef,
+    menuId,
+    triggerId,
+  } = useDropdownMenu();
 
   if (asChild && React.isValidElement(children)) {
     const child = children as React.ReactElement<TriggerChildProps>;
@@ -108,6 +154,14 @@ function DropdownMenuTrigger({
       "aria-haspopup": "menu",
       "aria-expanded": open,
       "aria-controls": open ? menuId : undefined,
+      onPointerEnter: (event: React.PointerEvent<HTMLElement>) => {
+        childProps.onPointerEnter?.(event);
+        onHoverEnter();
+      },
+      onPointerLeave: (event: React.PointerEvent<HTMLElement>) => {
+        childProps.onPointerLeave?.(event);
+        onHoverLeave();
+      },
       onClick: (event: React.MouseEvent<HTMLElement>) => {
         childProps.onClick?.(event);
         if (event.defaultPrevented) return;
@@ -125,6 +179,14 @@ function DropdownMenuTrigger({
       aria-haspopup="menu"
       aria-expanded={open}
       aria-controls={open ? menuId : undefined}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        onHoverEnter();
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        onHoverLeave();
+      }}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -146,9 +208,19 @@ function DropdownMenuContent({
   children,
   style,
   onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: DropdownMenuContentProps) {
-  const { open, setOpen, triggerRef, contentRef, menuId } = useDropdownMenu();
+  const {
+    open,
+    setOpen,
+    onHoverEnter,
+    onHoverLeave,
+    triggerRef,
+    contentRef,
+    menuId,
+  } = useDropdownMenu();
   const [mounted, setMounted] = React.useState(false);
   const positionStyle = usePortalPosition({
     open: open && mounted,
@@ -235,6 +307,14 @@ function DropdownMenuContent({
       aria-orientation="vertical"
       style={{ ...positionStyle, ...style }}
       onKeyDown={handleMenuKeyDown}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        onHoverEnter();
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        onHoverLeave();
+      }}
       className={`fixed z-[120] min-w-[8rem] rounded-md border border-slate-200 bg-white p-1 text-slate-900 shadow-lg ${className}`}
     >
       {children}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,6 @@ export default function UserDropdown({
   onLogout,
   myCoursesHref,
 }: UserDropdownProps) {
-  const leaveTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -36,34 +35,17 @@ export default function UserDropdown({
 
     return () => {
       media.removeEventListener("change", update);
-      if (leaveTimerRef.current !== null) {
-        window.clearTimeout(leaveTimerRef.current);
-        leaveTimerRef.current = null;
-      }
     };
   }, []);
-
-  const onMouseEnter = () => {
-    if (!isDesktop) return;
-    if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
-    setOpen(true);
-  };
-
-  const onMouseLeave = () => {
-    if (!isDesktop) return;
-    leaveTimerRef.current = window.setTimeout(() => setOpen(false), 120);
-  };
 
   const itemClass =
     "rounded-xl px-3 py-2 font-medium text-slate-700 hover:bg-slate-100 focus:bg-slate-100";
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <div onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-        <DropdownMenuTrigger className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3]">
-          {userName || "Tài khoản"} <span className="ml-1">▼</span>
-        </DropdownMenuTrigger>
-      </div>
+    <DropdownMenu open={open} onOpenChange={setOpen} hover={isDesktop}>
+      <DropdownMenuTrigger className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3]">
+        {userName || "Tài khoản"} <span className="ml-1">▼</span>
+      </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
