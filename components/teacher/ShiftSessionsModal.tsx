@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CalendarClock } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 
@@ -15,6 +21,8 @@ interface ShiftSessionsModalProps {
   totalSessions: number;
 }
 
+type ShiftType = "days" | "hours";
+
 export default function ShiftSessionsModal({
   isOpen,
   onClose,
@@ -22,13 +30,82 @@ export default function ShiftSessionsModal({
   sessionInfo,
   totalSessions,
 }: ShiftSessionsModalProps) {
-  const [shiftType, setShiftType] = useState<"days" | "hours">("days");
+  const confirm = useConfirm();
+  const [shiftType, setShiftType] = useState<ShiftType>("days");
   const [days, setDays] = useState(7);
   const [hours, setHours] = useState(2);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setShiftType("days");
+      setDays(7);
+      setHours(2);
+      setTouched(false);
+      setIsClosing(false);
+      isConfirmingCloseRef.current = false;
+    }
+  }, [isOpen]);
+
+  const hasUnsavedChanges =
+    shiftType !== "days" || days !== 7 || hours !== 2;
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (
+      loading ||
+      isConfirmingCloseRef.current ||
+      closeTimerRef.current !== null
+    ) {
+      return;
+    }
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn có thay đổi chưa được lưu. Nếu đóng bây giờ, các thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges, loading]);
+
+  useFullscreenModal({ open: isOpen, onRequestClose: requestClose });
 
   const activeValue = shiftType === "days" ? days : hours;
   const validationError =
@@ -39,9 +116,10 @@ export default function ShiftSessionsModal({
       : "";
   const fieldError = touched ? validationError : "";
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setTouched(true);
-    if (validationError) return;
+    if (validationError || loading) return;
     setLoading(true);
     try {
       if (shiftType === "days") {
@@ -49,7 +127,7 @@ export default function ShiftSessionsModal({
       } else {
         await onShift({ hours });
       }
-      onClose();
+      closeWithAnimation();
     } catch (error) {
       console.error("Failed to shift sessions", error);
       notify.error(
@@ -60,149 +138,172 @@ export default function ShiftSessionsModal({
     }
   };
 
+  if (!isOpen) return null;
+
+  const subtitle = sessionInfo
+    ? `Từ Buổi ${sessionInfo.orderIndex} trở đi (${totalSessions} buổi)`
+    : undefined;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-xl font-bold text-slate-900">Dời toàn bộ lịch</h2>
-        {sessionInfo && (
-          <p className="mb-4 text-sm text-slate-500">
-            Từ Buổi {sessionInfo.orderIndex} trở đi ({totalSessions} buổi)
-          </p>
-        )}
-
-        <div className="space-y-4">
-          {/* Shift Type Toggle */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShiftType("days")}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                shiftType === "days"
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              Theo ngày
-            </button>
-            <button
-              onClick={() => setShiftType("hours")}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                shiftType === "hours"
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              Theo giờ
-            </button>
-          </div>
-
-          {/* Days Input */}
-          {shiftType === "days" && (
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Số ngày dời
-              </label>
-              <div className="flex items-center gap-3">
+    <FullscreenModal
+      title="Dời toàn bộ lịch"
+      subtitle={subtitle}
+      icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+              <div className="flex gap-2">
                 <button
-                  onClick={() => setDays((d) => Math.max(1, d - 1))}
-                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
-                >
-                  -
-                </button>
-                <input
-                  type="number"
-                  value={days}
-                  onChange={(e) => {
-                    setTouched(true);
-                    setDays(parseInt(e.target.value) || 0);
-                  }}
-                  min={1}
-                  aria-invalid={Boolean(fieldError) || undefined}
-                  className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
-                    fieldError
-                      ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
-                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                  type="button"
+                  onClick={() => setShiftType("days")}
+                  className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                    shiftType === "days"
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
-                />
-                <button
-                  onClick={() => setDays((d) => d + 1)}
-                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                  disabled={loading}
                 >
-                  +
+                  Theo ngày
                 </button>
-                <span className="text-sm text-slate-500">ngày</span>
-              </div>
-              <p className="mt-1 min-h-4 text-xs text-red-500">
-                {shiftType === "days" ? fieldError : ""}
-              </p>
-            </div>
-          )}
-
-          {/* Hours Input */}
-          {shiftType === "hours" && (
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Số giờ dời
-              </label>
-              <div className="flex items-center gap-3">
                 <button
-                  onClick={() => setHours((h) => Math.max(1, h - 1))}
-                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
-                >
-                  -
-                </button>
-                <input
-                  type="number"
-                  value={hours}
-                  onChange={(e) => {
-                    setTouched(true);
-                    setHours(parseInt(e.target.value) || 0);
-                  }}
-                  min={1}
-                  aria-invalid={Boolean(fieldError) || undefined}
-                  className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
-                    fieldError
-                      ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
-                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                  type="button"
+                  onClick={() => setShiftType("hours")}
+                  className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                    shiftType === "hours"
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
-                />
-                <button
-                  onClick={() => setHours((h) => h + 1)}
-                  className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                  disabled={loading}
                 >
-                  +
+                  Theo giờ
                 </button>
-                <span className="text-sm text-slate-500">giờ</span>
               </div>
-              <p className="mt-1 min-h-4 text-xs text-red-500">
-                {shiftType === "hours" ? fieldError : ""}
-              </p>
-            </div>
-          )}
 
-          {/* Warning */}
-          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-            ⚠️ Toàn bộ {totalSessions} buổi từ Buổi {sessionInfo?.orderIndex} trở đi sẽ được dời lịch.
+              {shiftType === "days" ? (
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Số ngày dời
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setDays((d) => Math.max(1, d - 1))}
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      disabled={loading}
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      value={days}
+                      onChange={(e) => {
+                        setTouched(true);
+                        setDays(parseInt(e.target.value) || 0);
+                      }}
+                      min={1}
+                      aria-invalid={Boolean(fieldError) || undefined}
+                      className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
+                        fieldError
+                          ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
+                          : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                      }`}
+                      disabled={loading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDays((d) => d + 1)}
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      disabled={loading}
+                    >
+                      +
+                    </button>
+                    <span className="text-sm text-slate-500">ngày</span>
+                  </div>
+                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                    {fieldError}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Số giờ dời
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setHours((h) => Math.max(1, h - 1))}
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      disabled={loading}
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      value={hours}
+                      onChange={(e) => {
+                        setTouched(true);
+                        setHours(parseInt(e.target.value) || 0);
+                      }}
+                      min={1}
+                      aria-invalid={Boolean(fieldError) || undefined}
+                      className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
+                        fieldError
+                          ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
+                          : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                      }`}
+                      disabled={loading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setHours((h) => h + 1)}
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      disabled={loading}
+                    >
+                      +
+                    </button>
+                    <span className="text-sm text-slate-500">giờ</span>
+                  </div>
+                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                    {fieldError}
+                  </p>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+                ⚠️ Toàn bộ {totalSessions} buổi từ Buổi {sessionInfo?.orderIndex} trở đi sẽ được dời lịch.
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            Hủy
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {loading ? "Đang xử lý..." : "Dời lịch"}
-          </button>
+        <div className="shrink-0 border-t border-slate-200 bg-white">
+          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={requestClose}
+              disabled={loading}
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Đang xử lý..." : "Dời lịch"}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      </form>
+    </FullscreenModal>
   );
 }

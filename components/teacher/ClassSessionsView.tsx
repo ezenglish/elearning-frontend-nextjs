@@ -1,13 +1,28 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
-import { ClassSessionItem, SessionStatus, SessionType } from "@/types/class";
+import {
+  ClassSessionItem,
+  CreateExtraSessionParams,
+  GenerateScheduleParams,
+  RescheduleParams,
+  SessionStatus,
+  SessionType,
+  ShiftSessionsParams,
+} from "@/types/class";
 import GenerateScheduleModal from "./GenerateScheduleModal";
 import ExtraSessionModal from "./ExtraSessionModal";
 import RescheduleModal from "./RescheduleModal";
@@ -160,98 +175,52 @@ function SessionMenu({
   onShift: () => void;
   onDelete: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   const isCompleted = session.status === "COMPLETED";
   const isCancelled = session.status === "CANCELLED";
+  const itemClass =
+    "w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50";
 
   return (
-    <div className="relative" ref={menuRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Mở thao tác buổi học"
         className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
       >
         <ThreeDotIcon />
-      </button>
+      </DropdownMenuTrigger>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full z-10 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-          <button
-            onClick={() => {
-              setIsOpen(false);
-              onEdit();
-            }}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-          >
-            ✏️ Chỉnh sửa
-          </button>
-          
-          {!isCompleted && !isCancelled && (
-            <>
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  onReschedule();
-                }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-              >
-                📅 Đổi lịch
-              </button>
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  onComplete();
-                }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-              >
-                ✅ Đánh dấu hoàn thành
-              </button>
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  onCancel();
-                }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-              >
-                ❌ Hủy buổi
-              </button>
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  onShift();
-                }}
-                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-              >
-                ⏩ Dời các buổi sau
-              </button>
-            </>
-          )}
+      <DropdownMenuContent align="end" className="w-48 rounded-lg p-1">
+        <DropdownMenuItem className={itemClass} onClick={onEdit}>
+          ✏️ Chỉnh sửa
+        </DropdownMenuItem>
 
-          <hr className="my-1 border-slate-100" />
-          
-          <button
-            onClick={() => {
-              setIsOpen(false);
-              onDelete();
-            }}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-          >
-            🗑️ Xóa buổi
-          </button>
-        </div>
-      )}
-    </div>
+        {!isCompleted && !isCancelled && (
+          <>
+            <DropdownMenuItem className={itemClass} onClick={onReschedule}>
+              📅 Đổi lịch
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} onClick={onComplete}>
+              ✅ Đánh dấu hoàn thành
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} onClick={onCancel}>
+              ❌ Hủy buổi
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} onClick={onShift}>
+              ⏩ Dời các buổi sau
+            </DropdownMenuItem>
+          </>
+        )}
+
+        <DropdownMenuSeparator className="my-1 border-slate-100 bg-slate-100" />
+
+        <DropdownMenuItem
+          className="w-full rounded-lg px-4 py-2 text-red-600 hover:bg-red-50 focus:bg-red-50 focus:text-red-700"
+          onClick={onDelete}
+        >
+          🗑️ Xóa buổi
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -266,7 +235,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const [sessions, setSessions] = useState<ClassSessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [showAddDropdown, setShowAddDropdown] = useState(false);
 
   // Modal states
   const [showGenerateModal, setShowGenerateModal] = useState(false);
@@ -279,7 +247,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   // Selected session for actions
   const [selectedSession, setSelectedSession] = useState<ClassSessionItem | null>(null);
 
-  const fetchSessions = async () => {
+  const fetchSessions = useCallback(async () => {
     try {
       setLoading(true);
       setLoadError("");
@@ -297,11 +265,11 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     } finally {
       setLoading(false);
     }
-  };
+  }, [classId]);
 
   useEffect(() => {
     fetchSessions();
-  }, [classId]);
+  }, [fetchSessions]);
 
   const notifyScheduleChange = (title: string, message: string) => {
     addNotification({
@@ -313,7 +281,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Generate Schedule
-  const handleGenerateSchedule = async (data: any) => {
+  const handleGenerateSchedule = async (data: GenerateScheduleParams) => {
     await classService.generateSchedule(classId, data);
     notify.success("Sinh lịch học thành công.");
     addNotification({
@@ -326,7 +294,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Create Extra Session
-  const handleCreateExtraSession = async (data: any) => {
+  const handleCreateExtraSession = async (data: CreateExtraSessionParams) => {
     await classService.createExtraSession(classId, data);
     notify.success("Đã tạo buổi bổ sung.");
     notifyScheduleChange(
@@ -337,7 +305,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Reschedule Session
-  const handleReschedule = async (data: any) => {
+  const handleReschedule = async (data: RescheduleParams) => {
     if (!selectedSession) return;
     await classService.rescheduleSession(selectedSession.sessionId, data);
     notify.success("Đổi lịch buổi học thành công.");
@@ -380,7 +348,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Shift Sessions
-  const handleShift = async (data: any) => {
+  const handleShift = async (data: ShiftSessionsParams) => {
     if (!selectedSession) return;
     await classService.shiftFutureSessions(selectedSession.sessionId, data);
     notify.success(
@@ -394,7 +362,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Update Session
-  const handleUpdateSession = async (data: any) => {
+  const handleUpdateSession = async (data: {
+    sessionDate?: string;
+    startTime?: string;
+    endTime?: string;
+    room?: string;
+    meetingUrl?: string;
+  }) => {
     if (!selectedSession) return;
     await classService.updateSession(selectedSession.sessionId, data);
     notify.success("Cập nhật buổi học thành công.");
@@ -548,39 +522,28 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
           </div>
 
           {/* Add Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowAddDropdown(!showAddDropdown)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
-            >
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700">
               <PlusIcon />
               Thêm
               <ChevronDownIcon />
-            </button>
+            </DropdownMenuTrigger>
 
-            {showAddDropdown && (
-              <div className="absolute right-0 top-full z-10 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                <button
-                  onClick={() => {
-                    setShowAddDropdown(false);
-                    handleRegenerate();
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                >
-                  🔄 Generate lại lịch
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAddDropdown(false);
-                    setShowExtraModal(true);
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                >
-                  ⭐ Thêm buổi bổ sung
-                </button>
-              </div>
-            )}
-          </div>
+            <DropdownMenuContent align="end" className="w-48 rounded-lg p-1">
+              <DropdownMenuItem
+                className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
+                onClick={handleRegenerate}
+              >
+                🔄 Generate lại lịch
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
+                onClick={() => setShowExtraModal(true)}
+              >
+                ⭐ Thêm buổi bổ sung
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Table */}

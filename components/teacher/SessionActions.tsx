@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { sessionService } from "@/services/session.service";
 import type { CourseSession } from "@/types/session.type";
 import SessionEditModal from "./SessionEditModal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { addNotification } from "@/lib/notifications";
@@ -40,22 +46,7 @@ export default function SessionActions({
 }: SessionActionsProps) {
   const confirm = useConfirm();
   const [isDeleting, setIsDeleting] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [menuOpen]);
 
   const handleDelete = async () => {
     const confirmed = await confirm({
@@ -68,7 +59,6 @@ export default function SessionActions({
     if (!confirmed) return;
 
     setIsDeleting(true);
-    setMenuOpen(false);
     try {
       await sessionService.delete(courseId, session.id);
       notify.success("Đã xóa buổi học.");
@@ -89,12 +79,10 @@ export default function SessionActions({
   };
 
   const handleManageAssignments = () => {
-    setMenuOpen(false);
     onManageAssignments?.();
   };
 
   const openEdit = () => {
-    setMenuOpen(false);
     setEditOpen(true);
   };
 
@@ -123,37 +111,31 @@ export default function SessionActions({
   return (
     <>
       {compact ? (
-      <div className="flex items-center gap-2">
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger
               className={actionButtonClass()}
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
+              aria-label="Mở thao tác buổi học"
             >
               Thao tác
-            </button>
-            {menuOpen ? (
-              <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                {menuItems.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    disabled={item.disabled}
-                    onClick={item.onClick}
-                    className={`block w-full px-3 py-2 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                      item.danger
-                        ? "text-red-700 hover:bg-red-50"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 rounded-xl p-1">
+              {menuItems.map((item) => (
+                <DropdownMenuItem
+                  key={item.label}
+                  disabled={item.disabled}
+                  onClick={item.onClick}
+                  className={`w-full rounded-lg px-3 py-2 text-sm ${
+                    item.danger
+                      ? "text-red-700 hover:bg-red-50 focus:bg-red-50"
+                      : "text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
+                  }`}
+                >
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ) : (
         <div className="flex flex-wrap gap-1.5">

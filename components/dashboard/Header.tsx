@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { storage } from "@/lib/storage";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 function getDisplayName(user: unknown): string {
   if (!user || typeof user !== "object") return "";
@@ -65,33 +72,11 @@ export default function DashboardHeader({
   const router = useRouter();
   const auth = useAuthSnapshot();
   const [now, setNow] = useState(() => new Date());
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Live clock
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(id);
-  }, []);
-
-  // Close dropdown on outside click or Escape
-  useEffect(() => {
-    const handlePointerDown = (e: MouseEvent) => {
-      if (!dropdownRef.current?.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
   }, []);
 
   const displayName = getDisplayName(auth.user);
@@ -100,7 +85,6 @@ export default function DashboardHeader({
   const { date, time } = formatDateTime(now);
 
   const onLogout = () => {
-    setDropdownOpen(false);
     storage.clearAll?.();
     router.replace("/login");
   };
@@ -150,28 +134,23 @@ export default function DashboardHeader({
         </div>
 
         {showAccountMenu ? (
-          <div ref={dropdownRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setDropdownOpen((prev) => !prev)}
-            aria-expanded={dropdownOpen}
-            aria-haspopup="menu"
-            aria-label="Menu tài khoản"
-            className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-subtle)]"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-xs font-bold text-white">
-              {initials}
-            </span>
-            <span className="hidden max-w-[140px] truncate md:inline">
-              {displayName || "Tài khoản"}
-            </span>
-            <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" />
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Menu tài khoản"
+              className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-subtle)]"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-xs font-bold text-white">
+                {initials}
+              </span>
+              <span className="hidden max-w-[140px] truncate md:inline">
+                {displayName || "Tài khoản"}
+              </span>
+              <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" />
+            </DropdownMenuTrigger>
 
-          {dropdownOpen ? (
-            <div
-              role="menu"
-              className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-1.5 shadow-[var(--shadow-card-hover)]"
+            <DropdownMenuContent
+              align="end"
+              className="w-56 rounded-2xl border-[var(--color-border)] bg-[var(--color-card)] p-1.5 text-[var(--color-heading)] shadow-[var(--shadow-card-hover)]"
             >
               {displayName ? (
                 <div className="border-b border-[var(--color-border-subtle)] px-3 py-2">
@@ -182,40 +161,38 @@ export default function DashboardHeader({
               ) : null}
 
               <div className="py-1">
-                <Link
-                  href="/profile"
-                  role="menuitem"
-                  onClick={() => setDropdownOpen(false)}
-                  className="focus-ring flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-body)] transition hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)]"
+                <DropdownMenuItem
+                  asChild
+                  className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
                 >
-                  <User className="h-4 w-4 text-[var(--color-muted)]" />
-                  <span>Thông tin cá nhân</span>
-                </Link>
-                <Link
-                  href="/change-password"
-                  role="menuitem"
-                  onClick={() => setDropdownOpen(false)}
-                  className="focus-ring flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-body)] transition hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)]"
+                  <Link href="/profile">
+                    <User className="h-4 w-4 text-[var(--color-muted)]" />
+                    <span>Thông tin cá nhân</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  asChild
+                  className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
                 >
-                  <Settings className="h-4 w-4 text-[var(--color-muted)]" />
-                  <span>Đổi mật khẩu</span>
-                </Link>
+                  <Link href="/change-password">
+                    <Settings className="h-4 w-4 text-[var(--color-muted)]" />
+                    <span>Đổi mật khẩu</span>
+                  </Link>
+                </DropdownMenuItem>
               </div>
 
-              <div className="border-t border-[var(--color-border-subtle)] pt-1">
-                <button
-                  type="button"
-                  role="menuitem"
+              <DropdownMenuSeparator className="border-[var(--color-border-subtle)] bg-[var(--color-border-subtle)]" />
+              <div className="pt-1">
+                <DropdownMenuItem
                   onClick={onLogout}
-                  className="focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                  className="w-full rounded-xl px-3 py-2.5 font-semibold text-red-600 hover:bg-red-50 focus:bg-red-50"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Đăng xuất</span>
-                </button>
+                </DropdownMenuItem>
               </div>
-            </div>
-          ) : null}
-          </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
     </header>

@@ -1,6 +1,7 @@
 "use client";
 
 import { X, CheckCircle, XCircle, MinusCircle } from "lucide-react";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { PartResponse } from "@/types/exam-test";
 
 interface QuestionNavigatorDrawerProps {
@@ -22,6 +23,12 @@ export function QuestionNavigatorDrawer({
   onQuestionClick,
   mode,
 }: QuestionNavigatorDrawerProps) {
+  useFullscreenModal({
+    open: isOpen,
+    onRequestClose: onClose,
+    syncHistory: false,
+  });
+
   if (!isOpen) return null;
 
   // Build a flat map of question IDs to their sequential numbers
@@ -52,12 +59,18 @@ export function QuestionNavigatorDrawer({
       />
 
       {/* Drawer */}
-      <div className="fixed right-0 top-0 h-full w-80 bg-white shadow-2xl z-50 flex flex-col animate-slide-in-right">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Danh sách câu hỏi"
+        className="fixed right-0 top-0 h-full w-80 bg-white shadow-2xl z-50 flex flex-col animate-slide-in-right"
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
           <h3 className="font-semibold text-gray-900">Danh sách câu hỏi</h3>
           <button
             onClick={onClose}
+            aria-label="Đóng danh sách câu hỏi"
             className="p-1.5 hover:bg-gray-200 rounded-lg transition-colors"
           >
             <X className="h-5 w-5 text-gray-500" />

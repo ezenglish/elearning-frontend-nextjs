@@ -102,7 +102,14 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<AssignmentQuestion | null>(null);
   const [editForm, setEditForm] = useState<QuestionForm>(EMPTY_QUESTION);
+  const [initialEditForm, setInitialEditForm] = useState<QuestionForm>(EMPTY_QUESTION);
   const [editSubmitting, setEditSubmitting] = useState(false);
+  const editHasUnsavedChanges =
+    editForm.questionText !== initialEditForm.questionText ||
+    editForm.explanation !== initialEditForm.explanation ||
+    editForm.questionType !== initialEditForm.questionType ||
+    editForm.score !== initialEditForm.score ||
+    editForm.orderIndex !== initialEditForm.orderIndex;
   const [editTouched, setEditTouched] = useState<Partial<Record<QuestionField, boolean>>>({});
   const [editServerErrors, setEditServerErrors] = useState<
     Partial<Record<QuestionField, string>>
@@ -229,14 +236,16 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
   };
 
   const openEdit = (question: AssignmentQuestion) => {
-    setEditingQuestion(question);
-    setEditForm({
+    const nextForm = {
       questionText: question.question_text,
       explanation: question.explanation ?? "",
       questionType: question.question_type,
       score: question.score,
       orderIndex: question.order_index,
-    });
+    };
+    setEditingQuestion(question);
+    setEditForm(nextForm);
+    setInitialEditForm(nextForm);
     setEditTouched({});
     setEditServerErrors({});
     setEditModalOpen(true);
@@ -519,6 +528,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
         onClose={() => setEditModalOpen(false)}
         onSubmit={handleEditSubmit}
         isSubmitting={editSubmitting}
+        isDirty={editHasUnsavedChanges}
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">

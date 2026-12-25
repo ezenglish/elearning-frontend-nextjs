@@ -59,6 +59,21 @@ export default function AssignmentFormModal({
   const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const isEditing = Boolean(assignment);
+  const initialForm = useMemo<FormState>(
+    () =>
+      assignment
+        ? {
+            title: assignment.title,
+            description: assignment.description,
+            assignmentType: assignment.assignment_type ?? "toeic_listening",
+          }
+        : DEFAULT_FORM,
+    [assignment]
+  );
+  const hasUnsavedChanges =
+    form.title !== initialForm.title ||
+    form.description !== initialForm.description ||
+    form.assignmentType !== initialForm.assignmentType;
 
   const validationErrors = useMemo(() => {
     const next: Partial<Record<FieldKey, string>> = {};
@@ -141,6 +156,7 @@ export default function AssignmentFormModal({
       onSubmit={handleSubmit}
       isSubmitting={submitting}
       submitLabel={isEditing ? "Cập nhật" : "Tạo Assignment"}
+      isDirty={hasUnsavedChanges}
     >
       <div>
         <label className="block text-sm font-medium text-slate-700">

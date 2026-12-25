@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BookPlus } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
@@ -8,7 +14,6 @@ import { sessionService } from "@/services/session.service";
 import type { CreateCourseSessionRequest } from "@/types/session.type";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
 
 type SessionCreateFormProps = {
   courseId: string;
@@ -36,9 +41,7 @@ const emptyForm = (courseId: string): CreateCourseSessionRequest => ({
 function mapServerFieldErrors(raw: Record<string, string>) {
   const mapped: Partial<Record<FieldKey, string>> = {};
   for (const [key, message] of Object.entries(raw)) {
-    const field = (
-      key === "orderIndex" ? "order_index" : key
-    ) as FieldKey;
+    const field = (key === "orderIndex" ? "order_index" : key) as FieldKey;
     if (field === "title" || field === "description" || field === "order_index") {
       mapped[field] = message;
     }
@@ -52,28 +55,38 @@ export default function SessionCreateForm({
   onClose,
   onSuccess,
 }: SessionCreateFormProps) {
-  const [form, setForm] = useState<CreateCourseSessionRequest>(() => emptyForm(courseId));
+  const confirm = useConfirm();
+  const [form, setForm] = useState<CreateCourseSessionRequest>(() =>
+    emptyForm(courseId)
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
-  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [serverErrors, setServerErrors] = useState<
+    Partial<Record<FieldKey, string>>
+  >({});
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setForm(emptyForm(courseId));
-    setServerErrors({});
-    setTouched({});
-  }, [open, courseId]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
     };
+  }, []);
 
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
+  useEffect(() => {
+    if (open) {
+      setForm(emptyForm(courseId));
+      setServerErrors({});
+      setTouched({});
+    } else {
+      setIsClosing(false);
+      isConfirmingCloseRef.current = false;
+    }
+  }, [open, courseId]);
 
   const errors = useMemo(() => {
     const next: Partial<Record<FieldKey, string>> = {};
@@ -82,6 +95,55 @@ export default function SessionCreateForm({
     if (form.order_index < 0) next.order_index = "Thứ tự không hợp lệ.";
     return next;
   }, [form]);
+
+  const hasUnsavedChanges =
+    form.title.trim() !== "" ||
+    form.description.trim() !== "" ||
+    form.order_index !== 0;
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (
+      isSubmitting ||
+      isConfirmingCloseRef.current ||
+      closeTimerRef.current !== null
+    ) {
+      return;
+    }
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn có thông tin buổi học chưa được lưu. Nếu đóng bây giờ, các thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges, isSubmitting]);
+
+  useFullscreenModal({ open, onRequestClose: requestClose });
 
   const updateField = <K extends keyof CreateCourseSessionRequest>(
     key: K,
@@ -113,7 +175,7 @@ export default function SessionCreateForm({
       order_index: true,
     });
 
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0 || isSubmitting) return;
 
     setServerErrors({});
     setIsSubmitting(true);
@@ -128,7 +190,7 @@ export default function SessionCreateForm({
         href: `/dashboard/teacher/courses/${courseId}`,
       });
       onSuccess();
-      onClose();
+      closeWithAnimation();
     } catch (error: unknown) {
       const mapped = mapServerFieldErrors(getApiFieldErrors(error));
       if (Object.keys(mapped).length > 0) {
@@ -146,84 +208,113 @@ export default function SessionCreateForm({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden
-      />
+    <FullscreenModal
+      title="Thêm buổi học"
+      subtitle="Điền thông tin buổi học mới cho khóa học này."
+      icon={<BookPlus className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <form
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onSubmit={onSubmit}
+        noValidate
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+              <div>
+                <label
+                  htmlFor="session-title"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Tiêu đề buổi học
+                </label>
+                <Input
+                  id="session-title"
+                  className={fieldClass("title")}
+                  value={form.title}
+                  onChange={(e) => updateField("title", e.target.value)}
+                  onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+                  aria-invalid={Boolean(fieldError("title")) || undefined}
+                  placeholder="Buổi 1 TOEIC Vocabulary"
+                  disabled={isSubmitting}
+                />
+                {fieldError("title") ? (
+                  <p className="mt-1 text-xs text-red-600">{fieldError("title")}</p>
+                ) : null}
+              </div>
 
-      <div className="relative z-10 w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-          <h2 className="text-lg font-bold text-slate-900">Thêm buổi học</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Điền thông tin buổi học mới cho khóa học này.
-          </p>
-        </div>
+              <div>
+                <label
+                  htmlFor="session-description"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Mô tả / nội dung
+                </label>
+                <textarea
+                  id="session-description"
+                  rows={3}
+                  className={fieldClass("description")}
+                  value={form.description}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, description: true }))
+                  }
+                  aria-invalid={Boolean(fieldError("description")) || undefined}
+                  placeholder="100 từ vựng chủ đề Office"
+                  disabled={isSubmitting}
+                />
+                {fieldError("description") ? (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldError("description")}
+                  </p>
+                ) : null}
+              </div>
 
-        <form className="max-h-[calc(100vh-8rem)] overflow-y-auto px-5 py-5 sm:px-6" onSubmit={onSubmit} noValidate>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label htmlFor="session-title" className="block text-sm font-medium text-slate-700">
-                Tiêu đề buổi học
-              </label>
-              <Input
-                id="session-title"
-                className={fieldClass("title")}
-                value={form.title}
-                onChange={(e) => updateField("title", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
-                aria-invalid={Boolean(fieldError("title")) || undefined}
-                placeholder="Buổi 1 TOEIC Vocabulary"
-              />
-              {fieldError("title") ? (
-                <p className="mt-1 text-xs text-red-600">{fieldError("title")}</p>
-              ) : null}
-            </div>
-
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="session-description"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Mô tả / nội dung
-              </label>
-              <textarea
-                id="session-description"
-                rows={3}
-                className={fieldClass("description")}
-                value={form.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
-                aria-invalid={Boolean(fieldError("description")) || undefined}
-                placeholder="100 từ vựng chủ đề Office"
-              />
-              {fieldError("description") ? (
-                <p className="mt-1 text-xs text-red-600">{fieldError("description")}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label htmlFor="order-index" className="block text-sm font-medium text-slate-700">
-                Thứ tự
-              </label>
-              <Input
-                id="order-index"
-                type="number"
-                min={0}
-                className={fieldClass("order_index")}
-                value={form.order_index}
-                onChange={(e) => updateField("order_index", Number(e.target.value) || 0)}
-                onBlur={() => setTouched((prev) => ({ ...prev, order_index: true }))}
-                aria-invalid={Boolean(fieldError("order_index")) || undefined}
-              />
-              {fieldError("order_index") ? (
-                <p className="mt-1 text-xs text-red-600">{fieldError("order_index")}</p>
-              ) : null}
+              <div className="sm:max-w-[50%]">
+                <label
+                  htmlFor="order-index"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Thứ tự
+                </label>
+                <Input
+                  id="order-index"
+                  type="number"
+                  min={0}
+                  className={fieldClass("order_index")}
+                  value={form.order_index}
+                  onChange={(e) =>
+                    updateField("order_index", Number(e.target.value) || 0)
+                  }
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, order_index: true }))
+                  }
+                  aria-invalid={Boolean(fieldError("order_index")) || undefined}
+                  disabled={isSubmitting}
+                />
+                {fieldError("order_index") ? (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldError("order_index")}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+        <div className="shrink-0 border-t border-slate-200 bg-white">
+          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={requestClose}
+              disabled={isSubmitting}
+              className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 disabled:opacity-50"
+            >
+              Hủy
+            </Button>
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -231,17 +322,9 @@ export default function SessionCreateForm({
             >
               {isSubmitting ? "Đang tạo..." : "Tạo buổi học"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-            >
-              Hủy
-            </Button>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </FullscreenModal>
   );
 }

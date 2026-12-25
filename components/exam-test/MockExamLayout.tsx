@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { TestMetaResponse, FullTestResponse } from "@/types/exam-test";
 import { ExamTopBar } from "./ExamTopBar";
 import { QuestionCard } from "./QuestionCard";
@@ -15,6 +16,52 @@ interface MockExamLayoutProps {
   onSelectPart: (partNo: number) => void;
 }
 
+type MobileNavProps = {
+  open: boolean;
+  meta: TestMetaResponse;
+  activePartNo: number;
+  onSelectPart: (partNo: number) => void;
+  onClose: () => void;
+};
+
+function MobileNav({
+  open,
+  meta,
+  activePartNo,
+  onSelectPart,
+  onClose,
+}: MobileNavProps) {
+  return (
+    <div
+      role="dialog"
+      aria-modal={open ? true : undefined}
+      aria-label="Điều hướng bài thi"
+      aria-hidden={!open}
+      className={`fixed inset-0 z-50 transform ${open ? "translate-x-0" : "pointer-events-none -translate-x-full"} transition-transform duration-200 ease-in-out lg:hidden`}
+    >
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="absolute bottom-0 left-0 top-0 flex w-3/4 max-w-sm flex-col bg-white shadow-xl">
+        <div className="border-b p-4 text-lg font-bold">Navigation</div>
+        <div className="space-y-2 overflow-y-auto p-4">
+          {meta.parts.map((part) => (
+            <Button
+              key={part.part_no}
+              variant={activePartNo === part.part_no ? "default" : "outline"}
+              className="w-full justify-start"
+              onClick={() => {
+                onSelectPart(part.part_no);
+                onClose();
+              }}
+            >
+              Part {part.part_no}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MockExamLayout({
   meta,
   fullTest,
@@ -27,6 +74,11 @@ export function MockExamLayout({
 }: MockExamLayoutProps) {
   const [isMuted, setIsMuted] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  useFullscreenModal({
+    open: mobileNavOpen,
+    onRequestClose: () => setMobileNavOpen(false),
+    syncHistory: false,
+  });
 
   const activePart = fullTest.parts.find((p) => p.part_no === activePartNo) || fullTest.parts[0];
   const answeredCount = Object.keys(answers).length;
@@ -34,30 +86,6 @@ export function MockExamLayout({
   const handleSelectOption = (questionId: string, optionId: string) => {
     onSelectOption(questionId, optionId);
   };
-
-  const MobileNav = () => (
-    <div className={`fixed inset-0 z-50 transform ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-200 ease-in-out lg:hidden`}>
-      <div className="absolute inset-0 bg-black/50" onClick={() => setMobileNavOpen(false)} />
-      <div className="absolute left-0 top-0 bottom-0 w-3/4 max-w-sm bg-white shadow-xl flex flex-col">
-        <div className="p-4 border-b font-bold text-lg">Navigation</div>
-        <div className="p-4 space-y-2 overflow-y-auto">
-          {meta.parts.map((part) => (
-            <Button
-              key={part.part_no}
-              variant={activePartNo === part.part_no ? "default" : "outline"}
-              className="w-full justify-start"
-              onClick={() => {
-                onSelectPart(part.part_no);
-                setMobileNavOpen(false);
-              }}
-            >
-              Part {part.part_no}
-            </Button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-[#F8FAFC]">
@@ -73,7 +101,13 @@ export function MockExamLayout({
         onOpenMobileNav={() => setMobileNavOpen(true)}
       />
 
-      <MobileNav />
+      <MobileNav
+        open={mobileNavOpen}
+        meta={meta}
+        activePartNo={activePartNo}
+        onSelectPart={onSelectPart}
+        onClose={() => setMobileNavOpen(false)}
+      />
 
       {/* Part Navigation Desktop */}
       <div className="hidden lg:flex border-b bg-white px-4 py-2 gap-2 overflow-x-auto shadow-sm z-0 items-center">

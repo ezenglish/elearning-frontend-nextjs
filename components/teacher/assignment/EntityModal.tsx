@@ -1,15 +1,28 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { BTN_PRIMARY, BTN_SECONDARY } from "./shared";
 
 type EntityModalProps = {
   open: boolean;
   title: string;
+  subtitle?: string;
   onClose: () => void;
   onSubmit: () => void;
   isSubmitting?: boolean;
   submitLabel?: string;
+  isDirty?: boolean;
   children: ReactNode;
   error?: string;
 };
@@ -17,64 +30,131 @@ type EntityModalProps = {
 export default function EntityModal({
   open,
   title,
+  subtitle,
   onClose,
   onSubmit,
   isSubmitting = false,
   submitLabel = "Lưu",
+  isDirty = false,
   children,
   error,
 }: EntityModalProps) {
+  const confirm = useConfirm();
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (!open) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
     };
+  }, []);
 
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
+  useEffect(() => {
+    if (!open) {
+      setIsClosing(false);
+      isConfirmingCloseRef.current = false;
+    }
+  }, [open]);
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (
+      isSubmitting ||
+      isConfirmingCloseRef.current ||
+      closeTimerRef.current !== null
+    ) {
+      return;
+    }
+
+    if (!isDirty) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn có thay đổi chưa được lưu. Nếu đóng bây giờ, các thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, isDirty, isSubmitting]);
+
+  useFullscreenModal({ open, onRequestClose: requestClose });
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden
-      />
+    <FullscreenModal
+      title={title}
+      subtitle={subtitle}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="soft-card rounded-2xl border border-slate-200 p-6">
+              {error ? (
+                <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {error}
+                </p>
+              ) : null}
 
-      <div className="relative z-10 flex w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+              <div className="space-y-4">{children}</div>
+            </div>
+          </div>
         </div>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSubmit();
-          }}
-          className="max-h-[calc(100vh-10rem)] overflow-y-auto px-5 py-5 sm:px-6"
-        >
-          {error ? (
-            <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="space-y-4">{children}</div>
-
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={onClose} className={BTN_SECONDARY} disabled={isSubmitting}>
+        <div className="shrink-0 border-t border-slate-200 bg-white">
+          <div className="mx-auto flex w-full max-w-3xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={requestClose}
+              className={BTN_SECONDARY}
+              disabled={isSubmitting}
+            >
               Hủy
             </button>
-            <button type="submit" className={BTN_PRIMARY} disabled={isSubmitting}>
+            <button
+              type="submit"
+              className={BTN_PRIMARY}
+              disabled={isSubmitting}
+            >
               {isSubmitting ? "Đang lưu..." : submitLabel}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </FullscreenModal>
   );
 }

@@ -66,8 +66,13 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AssignmentPart | null>(null);
   const [form, setForm] = useState<PartForm>(EMPTY_PART);
+  const [initialForm, setInitialForm] = useState<PartForm>(EMPTY_PART);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<PartField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const hasUnsavedChanges =
+    form.title !== initialForm.title ||
+    form.description !== initialForm.description ||
+    form.orderIndex !== initialForm.orderIndex;
 
   const loadParts = useCallback(async () => {
     setLoading(true);
@@ -89,19 +94,23 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
   }, [loadParts]);
 
   const openCreate = () => {
+    const nextForm = { ...EMPTY_PART, orderIndex: nextOrderIndex(parts) };
     setEditing(null);
-    setForm({ ...EMPTY_PART, orderIndex: nextOrderIndex(parts) });
+    setForm(nextForm);
+    setInitialForm(nextForm);
     setFieldErrors({});
     setModalOpen(true);
   };
 
   const openEdit = (part: AssignmentPart) => {
-    setEditing(part);
-    setForm({
+    const nextForm = {
       title: part.title,
       description: part.description ?? "",
       orderIndex: part.order_index,
-    });
+    };
+    setEditing(part);
+    setForm(nextForm);
+    setInitialForm(nextForm);
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -244,6 +253,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
         onClose={() => setModalOpen(false)}
         onSubmit={handleSubmit}
         isSubmitting={submitting}
+        isDirty={hasUnsavedChanges}
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">

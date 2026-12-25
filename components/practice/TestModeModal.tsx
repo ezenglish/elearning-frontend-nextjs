@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import FullscreenModal from "@/components/ui/FullscreenModal";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -39,6 +40,8 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
   const [selectedMockParts, setSelectedMockParts] = useState<number[]>([]);
   const [selectedPracticeParts, setSelectedPracticeParts] = useState<number[]>(TOEIC_PARTS.map((p) => p.id));
   const [isOpen, setIsOpen] = useState(false);
+  const closeModal = React.useCallback(() => setIsOpen(false), []);
+  useFullscreenModal({ open: isOpen, onRequestClose: closeModal });
   const { start, loading: starting } = useStartAttempt();
 
   const [customMockDuration, setCustomMockDuration] = useState<number>(25);
@@ -165,33 +168,59 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
     }
   };
 
+  const triggerElement = React.isValidElement(trigger)
+    ? (trigger as React.ReactElement<{
+        onClick?: (event: React.MouseEvent) => void;
+      }>)
+    : null;
+
+  const triggerNode = triggerElement ? (
+    React.cloneElement(triggerElement, {
+      onClick: (event: React.MouseEvent) => {
+        triggerElement.props.onClick?.(event);
+        if (!event.defaultPrevented) setIsOpen(true);
+      },
+    })
+  ) : trigger ? (
+    <span onClick={() => setIsOpen(true)}>{trigger}</span>
+  ) : (
+    <Button onClick={() => setIsOpen(true)}>Thi thử</Button>
+  );
+
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        {trigger || <Button>Thi thử</Button>}
-      </DialogTrigger>
-      <DialogContent className="!max-w-[627px] !w-[627px] !h-[521px] !flex flex-col !p-0 !gap-0 overflow-hidden bg-gray-50/50 sm:rounded-2xl border-none">
-        <div className="p-6 bg-white border-b shrink-0">
-          <DialogTitle className="text-xl font-bold">Chọn chế độ</DialogTitle>
-          <p className="text-sm text-gray-500 mt-1">{testTitle}</p>
-        </div>
+    <>
+      {triggerNode}
+      {isOpen ? (
+        <FullscreenModal
+          title="Chọn chế độ"
+          subtitle={testTitle}
+          icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+          onClose={closeModal}
+        >
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-gray-50/50">
+            <Tabs
+              defaultValue={defaultTab}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="shrink-0 border-b border-gray-200 bg-white px-4 pt-4 sm:px-6 lg:px-8">
+                <div className="mx-auto w-full max-w-5xl">
+                  <TabsList className="grid h-12 w-full max-w-md grid-cols-2 rounded-lg bg-gray-100/80 p-1">
+                    <TabsTrigger value="exam" className="rounded-md text-base data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                      <FileText className="mr-2 h-4 w-4" />
+                      Luyện thi
+                    </TabsTrigger>
+                    <TabsTrigger value="practice" className="rounded-md text-base data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                      <Target className="mr-2 h-4 w-4" />
+                      Luyện tập
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
+              </div>
 
-        <Tabs defaultValue={defaultTab} className="w-full flex-1 flex flex-col min-h-0">
-          <div className="px-6 pt-4 bg-white shrink-0">
-            <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100/80 rounded-lg p-1">
-              <TabsTrigger value="exam" className="text-base rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                <FileText className="w-4 h-4 mr-2" />
-                Luyện thi
-              </TabsTrigger>
-              <TabsTrigger value="practice" className="text-base rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm">
-                <Target className="w-4 h-4 mr-2" />
-                Luyện tập
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="exam" className="p-6 m-0 space-y-6 flex-1 overflow-y-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+                  <TabsContent value="exam" className="m-0 space-y-6">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {/* Full Test */}
               <div className="border rounded-xl p-5 bg-white shadow-sm flex flex-col hover:border-[#00a8f3] transition-colors">
                 <div className="flex items-center gap-3 mb-3">
@@ -335,9 +364,9 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                 </div>
               </div>
             </div>
-          </TabsContent>
+                  </TabsContent>
 
-          <TabsContent value="practice" className="p-6 m-0 space-y-6 flex-1 overflow-y-auto">
+                  <TabsContent value="practice" className="m-0 space-y-6">
             <div className="bg-[#f0f7ff] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-2 border border-blue-100">
               <span className="font-semibold text-blue-700 text-sm whitespace-nowrap">Chế độ Luyện tập:</span>
               <span className="text-blue-600 text-sm">Xem đáp án và giải thích ngay sau mỗi câu/nhóm câu hỏi.</span>
@@ -428,9 +457,13 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
                 </div>
               </div>
             </div>
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+                  </TabsContent>
+                </div>
+              </div>
+            </Tabs>
+          </div>
+        </FullscreenModal>
+      ) : null}
+    </>
   );
 }

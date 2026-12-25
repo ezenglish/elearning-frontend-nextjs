@@ -1,6 +1,7 @@
 "use client";
 
 import type { ScheduleLesson } from "@/constants/schedule";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import HomeworkStatus from "./HomeworkStatus";
 import LessonBadge from "./LessonBadge";
 
@@ -11,6 +12,11 @@ type ScheduleDrawerProps = {
 
 export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps) {
   const isOpen = lesson !== null;
+  useFullscreenModal({
+    open: isOpen,
+    onRequestClose: onClose,
+    syncHistory: false,
+  });
 
   return (
     <>
@@ -27,6 +33,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!isOpen}
+        aria-modal={isOpen ? true : undefined}
         role="dialog"
         aria-label="Chi tiết buổi học"
       >

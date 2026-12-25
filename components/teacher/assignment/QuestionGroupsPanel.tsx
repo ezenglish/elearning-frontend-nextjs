@@ -81,8 +81,14 @@ export default function QuestionGroupsPanel({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<QuestionGroup | null>(null);
   const [form, setForm] = useState<GroupForm>(EMPTY_GROUP);
+  const [initialForm, setInitialForm] = useState<GroupForm>(EMPTY_GROUP);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<GroupField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const hasUnsavedChanges =
+    form.title !== initialForm.title ||
+    form.instructions !== initialForm.instructions ||
+    form.audioUrl !== initialForm.audioUrl ||
+    form.orderIndex !== initialForm.orderIndex;
 
   const loadGroups = useCallback(async () => {
     setLoading(true);
@@ -110,20 +116,24 @@ export default function QuestionGroupsPanel({
   };
 
   const openCreate = () => {
+    const nextForm = { ...EMPTY_GROUP, orderIndex: nextOrderIndex(groups) };
     setEditing(null);
-    setForm({ ...EMPTY_GROUP, orderIndex: nextOrderIndex(groups) });
+    setForm(nextForm);
+    setInitialForm(nextForm);
     setFieldErrors({});
     setModalOpen(true);
   };
 
   const openEdit = (group: QuestionGroup) => {
-    setEditing(group);
-    setForm({
+    const nextForm = {
       title: group.title,
       instructions: group.instructions,
       audioUrl: group.audio_url ?? "",
       orderIndex: group.order_index,
-    });
+    };
+    setEditing(group);
+    setForm(nextForm);
+    setInitialForm(nextForm);
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -269,6 +279,7 @@ export default function QuestionGroupsPanel({
         onClose={() => setModalOpen(false)}
         onSubmit={handleSubmit}
         isSubmitting={submitting}
+        isDirty={hasUnsavedChanges}
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">

@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 
@@ -20,17 +26,84 @@ export default function CancelSessionModal({
   onCancel,
   sessionInfo,
 }: CancelSessionModalProps) {
+  const confirm = useConfirm();
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
 
-  const handleSubmit = async () => {
+  useEffect(() => {
+    if (!isOpen) {
+      setReason("");
+      setIsClosing(false);
+      isConfirmingCloseRef.current = false;
+    }
+  }, [isOpen]);
+
+  const hasUnsavedChanges = reason.trim().length > 0;
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (
+      loading ||
+      isConfirmingCloseRef.current ||
+      closeTimerRef.current !== null
+    ) {
+      return;
+    }
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn đã nhập lý do hủy buổi học. Nếu đóng bây giờ, nội dung sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges, loading]);
+
+  useFullscreenModal({ open: isOpen, onRequestClose: requestClose });
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
     setLoading(true);
     try {
       await onCancel();
       setReason("");
-      onClose();
+      closeWithAnimation();
     } catch (error) {
       console.error("Failed to cancel session", error);
       notify.error(
@@ -41,56 +114,75 @@ export default function CancelSessionModal({
     }
   };
 
+  if (!isOpen) return null;
+
+  const subtitle = sessionInfo
+    ? `Buổi ${sessionInfo.orderIndex}${
+        sessionInfo.lessonPlanTitle ? ` - ${sessionInfo.lessonPlanTitle}` : ""
+      }`
+    : undefined;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h2 className="mb-2 text-xl font-bold text-slate-900">Hủy buổi học</h2>
-        {sessionInfo && (
-          <p className="mb-4 text-sm text-slate-500">
-            Buổi {sessionInfo.orderIndex}
-            {sessionInfo.lessonPlanTitle && ` - ${sessionInfo.lessonPlanTitle}`}
-          </p>
-        )}
+    <FullscreenModal
+      title="Hủy buổi học"
+      subtitle={subtitle}
+      icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                ⚠️ Buổi học sẽ bị hủy và không thể khôi phục.
+              </div>
 
-        <div className="space-y-4">
-          {/* Reason */}
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Lý do
-            </label>
-            <input
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Ví dụ: Nghỉ lễ"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Warning */}
-          <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            ⚠️ Buổi học sẽ bị hủy và không thể khôi phục.
+              <div>
+                <label
+                  htmlFor="cancel-session-reason"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Lý do
+                </label>
+                <input
+                  id="cancel-session-reason"
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Ví dụ: Nghỉ lễ"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  disabled={loading}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            Không hủy
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-          >
-            {loading ? "Đang xử lý..." : "Xác nhận hủy"}
-          </button>
+        <div className="shrink-0 border-t border-slate-200 bg-white">
+          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={requestClose}
+              disabled={loading}
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+            >
+              Không hủy
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="rounded-xl bg-red-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-red-500/30 transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Đang xử lý..." : "Xác nhận hủy"}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      </form>
+    </FullscreenModal>
   );
 }
