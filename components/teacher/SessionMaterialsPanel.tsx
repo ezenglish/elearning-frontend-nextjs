@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FolderOpen } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { materialService } from "@/services/material.service";
@@ -45,7 +50,63 @@ export default function SessionMaterialsPanel({
   const [nameError, setNameError] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const editingMaterial = editingId
+    ? materials.find((material) => material.id === editingId)
+    : undefined;
+  const hasUnsavedChanges = Boolean(
+    editingMaterial && editingName.trim() !== editingMaterial.name
+  );
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (isConfirmingCloseRef.current || closeTimerRef.current !== null) return;
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description: "Tên tài liệu bạn đang chỉnh sửa chưa được lưu. Nếu đóng bây giờ, thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges]);
+
+  useFullscreenModal({ open, onRequestClose: requestClose });
 
   const loadMaterials = useCallback(async (options?: { silent?: boolean }) => {
     if (!session) return;
@@ -77,17 +138,6 @@ export default function SessionMaterialsPanel({
     setEditingName("");
     setNameError("");
   }, [open, session, loadMaterials]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
 
   const uploadFiles = async (files: File[]) => {
     if (!session || files.length === 0) return;
@@ -193,31 +243,15 @@ export default function SessionMaterialsPanel({
   if (!open || !session) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden
-      />
-
-      <div className="relative z-10 flex w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-slate-900">Quản lý tài liệu</h2>
-              <p className="mt-1 text-sm text-slate-600">{getSessionLabel(session)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-
-        <div className="max-h-[calc(100vh-10rem)] overflow-y-auto px-5 py-5 sm:px-6">
+    <FullscreenModal
+      title="Quản lý tài liệu khóa học"
+      subtitle={getSessionLabel(session)}
+      icon={<FolderOpen className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
           <div
             onDragEnter={(e) => {
               e.preventDefault();
@@ -387,6 +421,6 @@ export default function SessionMaterialsPanel({
           </div>
         </div>
       </div>
-    </div>
+    </FullscreenModal>
   );
 }
