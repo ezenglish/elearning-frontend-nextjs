@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { examTestApi } from "@/services/exam-test.service";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { FullTestResponse, TestMetaResponse } from "@/types/exam-test";
 
 export function useExamTest(
@@ -40,10 +41,10 @@ export function useExamTest(
              if (mounted) setFullTest(fullTestData);
            }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (mounted) {
           console.error("Failed to fetch test data", err);
-          setError(err.response?.data?.message || err.message || "Đã xảy ra lỗi khi tải bài thi.");
+          setError(getApiErrorMessage(err, "Đã xảy ra lỗi khi tải bài thi. Vui lòng thử lại."));
         }
       } finally {
         if (mounted) {

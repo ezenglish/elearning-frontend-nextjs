@@ -3,6 +3,9 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { assignmentService } from "@/services/assignment.service";
 import type {
   AttemptData,
@@ -268,6 +271,18 @@ export default function HomeworkPage({ params }: PageProps) {
         setAssignment(full);
         document.title = `${full.title} | Easy English`;
 
+        const deadline = (full as FullAssignment & { deadline?: string | null })
+          .deadline;
+        if (deadline) {
+          addNotification({
+            category: "deadline",
+            title: "Nhắc nhở deadline bài tập",
+            message: `Bài tập "${full.title}" có hạn nộp: ${deadline}.`,
+            href: `/homework/${assignmentId}`,
+            dedupeKey: `deadline-reminder:${assignmentId}:${deadline}`,
+          });
+        }
+
         const qs = flattenQuestions(full);
         setQuestions(qs);
         setHistory(hist);
@@ -354,10 +369,9 @@ export default function HomeworkPage({ params }: PageProps) {
 
         setView("exam");
       } catch (err: unknown) {
-        const msg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data
-            ?.message ?? "Không thể tải bài tập. Vui lòng thử lại.";
-        setLoadError(msg);
+        setLoadError(
+          getApiErrorMessage(err, "Không thể tải bài tập. Vui lòng thử lại.")
+        );
         setView("error");
       }
     },
@@ -399,8 +413,11 @@ export default function HomeworkPage({ params }: PageProps) {
           savedOnServerRef.current.add(questionId);
         }
         setSaveBadge("saved");
-      } catch {
+      } catch (error) {
         setSaveBadge("error");
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu đáp án. Vui lòng thử lại.")
+        );
       } finally {
         saveBadgeTimerRef.current = setTimeout(
           () => setSaveBadge("idle"),
@@ -460,11 +477,11 @@ export default function HomeworkPage({ params }: PageProps) {
 
       setShowConfirm(false);
       setView("result");
+      notify.success("Nộp bài thành công.");
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Nộp bài thất bại. Vui lòng thử lại.";
-      setSubmitError(msg);
+      setSubmitError(
+        getApiErrorMessage(err, "Nộp bài thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -496,10 +513,9 @@ export default function HomeworkPage({ params }: PageProps) {
 
       setView("exam");
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Không thể tạo bài luyện. Vui lòng thử lại.";
-      alert(msg);
+      notify.error(
+        getApiErrorMessage(err, "Không thể tạo bài luyện. Vui lòng thử lại.")
+      );
     } finally {
       setIsRetrying(false);
     }

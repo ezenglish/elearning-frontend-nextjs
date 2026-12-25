@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface RescheduleModalProps {
   isOpen: boolean;
@@ -17,6 +19,15 @@ interface RescheduleModalProps {
   };
 }
 
+type FieldKey = "newDate" | "newStartTime" | "newEndTime";
+
+const BASE_INPUT_CLASS =
+  "w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-1";
+const NORMAL_INPUT_CLASS =
+  "border-slate-300 focus:border-blue-500 focus:ring-blue-500";
+const INVALID_INPUT_CLASS =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400";
+
 export default function RescheduleModal({
   isOpen,
   onClose,
@@ -28,14 +39,35 @@ export default function RescheduleModal({
   const [newEndTime, setNewEndTime] = useState("21:00");
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+
+  const errors = useMemo(() => {
+    const next: Partial<Record<FieldKey, string>> = {};
+    if (!newDate.trim()) next.newDate = "Vui lòng chọn ngày mới.";
+    if (!newStartTime.trim()) next.newStartTime = "Vui lòng chọn giờ bắt đầu.";
+    if (newEndTime.trim() && newStartTime.trim() && newEndTime <= newStartTime) {
+      next.newEndTime = "Giờ kết thúc phải sau giờ bắt đầu.";
+    }
+    return next;
+  }, [newDate, newStartTime, newEndTime]);
 
   if (!isOpen) return null;
 
+  const touch = (field: FieldKey) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const fieldError = (field: FieldKey) =>
+    touched[field] ? errors[field] ?? "" : "";
+
+  const inputClass = (field: FieldKey) =>
+    `${BASE_INPUT_CLASS} ${
+      fieldError(field) ? INVALID_INPUT_CLASS : NORMAL_INPUT_CLASS
+    }`;
+
   const handleSubmit = async () => {
-    if (!newDate || !newStartTime) {
-      alert("Vui lòng điền đầy đủ thông tin");
-      return;
-    }
+    setTouched({ newDate: true, newStartTime: true, newEndTime: true });
+    if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
     try {
@@ -50,10 +82,13 @@ export default function RescheduleModal({
       setNewStartTime("19:00");
       setNewEndTime("21:00");
       setReason("");
+      setTouched({});
       onClose();
     } catch (error) {
       console.error("Failed to reschedule session", error);
-      alert("Đổi lịch thất bại. Vui lòng thử lại.");
+      notify.error(
+        getApiErrorMessage(error, "Đổi lịch thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
@@ -61,7 +96,7 @@ export default function RescheduleModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <h2 className="mb-2 text-xl font-bold text-slate-900">Đổi lịch</h2>
         {sessionInfo && (
           <p className="mb-4 text-sm text-slate-500">
@@ -74,28 +109,38 @@ export default function RescheduleModal({
           {/* New Date */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Ngày mới
+              Ngày mới <span className="text-red-500">*</span>
             </label>
             <input
               type="date"
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              onBlur={() => touch("newDate")}
+              aria-invalid={Boolean(fieldError("newDate")) || undefined}
+              className={inputClass("newDate")}
             />
+            <p className="mt-1 min-h-4 text-xs text-red-500">
+              {fieldError("newDate")}
+            </p>
           </div>
 
           {/* Time */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Giờ mới
+                Giờ mới <span className="text-red-500">*</span>
               </label>
               <input
                 type="time"
                 value={newStartTime}
                 onChange={(e) => setNewStartTime(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                onBlur={() => touch("newStartTime")}
+                aria-invalid={Boolean(fieldError("newStartTime")) || undefined}
+                className={inputClass("newStartTime")}
               />
+              <p className="mt-1 min-h-4 text-xs text-red-500">
+                {fieldError("newStartTime")}
+              </p>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -105,8 +150,13 @@ export default function RescheduleModal({
                 type="time"
                 value={newEndTime}
                 onChange={(e) => setNewEndTime(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                onBlur={() => touch("newEndTime")}
+                aria-invalid={Boolean(fieldError("newEndTime")) || undefined}
+                className={inputClass("newEndTime")}
               />
+              <p className="mt-1 min-h-4 text-xs text-red-500">
+                {fieldError("newEndTime")}
+              </p>
             </div>
           </div>
 
@@ -120,7 +170,7 @@ export default function RescheduleModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ví dụ: Giảng viên bận"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
             />
           </div>
         </div>

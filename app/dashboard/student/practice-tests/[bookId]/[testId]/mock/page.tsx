@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { useExamTest } from "@/hooks/practice/useExamTest";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 export default function MockIntroPage(props: {
   params: Promise<{ bookId: string; testId: string }>;
@@ -32,9 +34,9 @@ export default function MockIntroPage(props: {
     return (
       <div className="flex h-screen items-center justify-center p-6">
         <div className="text-center text-red-500">
-          <p>{error || "Failed to load test info"}</p>
+          <p>{error || "Không thể tải thông tin bài kiểm tra."}</p>
           <Button onClick={() => window.location.reload()} variant="outline" className="mt-4">
-            Retry
+            Thử lại
           </Button>
         </div>
       </div>
@@ -49,7 +51,9 @@ export default function MockIntroPage(props: {
       }
     } catch (err) {
       console.error("Failed to start attempt:", err);
-      // Handle error gracefully if needed
+      notify.error(
+        getApiErrorMessage(err, "Không thể bắt đầu bài thi. Vui lòng thử lại.")
+      );
     }
   };
 

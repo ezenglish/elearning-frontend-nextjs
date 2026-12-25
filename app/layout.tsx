@@ -4,6 +4,8 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import GoogleProvider from "@/components/providers/GoogleProvider";
+import { ToastProvider } from "@/components/ui/toast";
+import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -38,13 +40,15 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <GoogleProvider>
-          <Navbar />
+          <ToastProvider>
+            <ConfirmProvider>
+              <Navbar />
 
-          <main className="flex-1">
-            {children}
-          </main>
+              <main className="flex-1">{children}</main>
 
-          <Footer />
+              <Footer />
+            </ConfirmProvider>
+          </ToastProvider>
         </GoogleProvider>
       </body>
     </html>

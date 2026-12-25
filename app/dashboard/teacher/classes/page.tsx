@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { classService } from "@/services/class";
 import { ClassItem } from "@/types/class";
 import CreateClassModal from "@/components/teacher/CreateClassModal";
@@ -31,22 +32,28 @@ function UsersIcon() {
 export default function TeacherClassesPage() {
   const [classes, setClasses] = useState<ClassItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const fetchClasses = async () => {
+  const fetchClasses = useCallback(async () => {
     try {
+      setLoading(true);
+      setLoadError("");
       const data = await classService.getTeacherClasses();
       setClasses(data);
     } catch (error) {
       console.error("Failed to fetch classes", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải danh sách lớp học. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchClasses();
-  }, []);
+  }, [fetchClasses]);
 
   return (
     <DashboardLayout
@@ -74,6 +81,20 @@ export default function TeacherClassesPage() {
 
       {loading ? (
         <div className="text-center py-12 text-slate-500">Đang tải danh sách lớp...</div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={fetchClasses}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
       ) : classes.length === 0 ? (
         <div className="text-center py-12 text-slate-500">Bạn chưa có lớp học nào.</div>
       ) : (

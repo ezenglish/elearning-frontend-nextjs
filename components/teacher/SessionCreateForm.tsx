@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { sessionService } from "@/services/session.service";
 import type { CreateCourseSessionRequest } from "@/types/session.type";
 import { Input } from "@/components/ui/input";
@@ -14,24 +17,14 @@ type SessionCreateFormProps = {
   onSuccess: () => void;
 };
 
-function getApiErrorMessage(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error &&
-    typeof (error as { response?: { data?: { message?: unknown } } }).response
-      ?.data?.message === "string"
-  ) {
-    return (
-      (error as { response?: { data?: { message?: string } } }).response
-        ?.data?.message ?? "Tạo buổi học thất bại"
-    );
-  }
-  return "Tạo buổi học thất bại";
-}
+type FieldKey = "title" | "description" | "order_index";
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900";
+const baseInputClass =
+  "mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition";
+const normalInputClass =
+  "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const invalidInputClass =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-400/20";
 
 const emptyForm = (courseId: string): CreateCourseSessionRequest => ({
   courseId,
@@ -39,6 +32,19 @@ const emptyForm = (courseId: string): CreateCourseSessionRequest => ({
   description: "",
   order_index: 0,
 });
+
+function mapServerFieldErrors(raw: Record<string, string>) {
+  const mapped: Partial<Record<FieldKey, string>> = {};
+  for (const [key, message] of Object.entries(raw)) {
+    const field = (
+      key === "orderIndex" ? "order_index" : key
+    ) as FieldKey;
+    if (field === "title" || field === "description" || field === "order_index") {
+      mapped[field] = message;
+    }
+  }
+  return mapped;
+}
 
 export default function SessionCreateForm({
   courseId,
@@ -48,13 +54,13 @@ export default function SessionCreateForm({
 }: SessionCreateFormProps) {
   const [form, setForm] = useState<CreateCourseSessionRequest>(() => emptyForm(courseId));
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
 
   useEffect(() => {
     if (!open) return;
     setForm(emptyForm(courseId));
-    setApiError("");
+    setServerErrors({});
     setTouched({});
   }, [open, courseId]);
 
@@ -70,7 +76,7 @@ export default function SessionCreateForm({
   }, [open, onClose]);
 
   const errors = useMemo(() => {
-    const next: Record<string, string> = {};
+    const next: Partial<Record<FieldKey, string>> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề buổi học.";
     if (!form.description.trim()) next.description = "Vui lòng nhập mô tả.";
     if (form.order_index < 0) next.order_index = "Thứ tự không hợp lệ.";
@@ -82,7 +88,22 @@ export default function SessionCreateForm({
     value: CreateCourseSessionRequest[K]
   ) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (key === "title" || key === "description" || key === "order_index") {
+      const field = key as FieldKey;
+      setServerErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
   };
+
+  const fieldError = (field: FieldKey) =>
+    serverErrors[field] || (touched[field] ? errors[field] ?? "" : "");
+
+  const fieldClass = (field: FieldKey) =>
+    `${baseInputClass} ${fieldError(field) ? invalidInputClass : normalInputClass}`;
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -94,15 +115,29 @@ export default function SessionCreateForm({
 
     if (Object.keys(errors).length > 0) return;
 
-    setApiError("");
+    setServerErrors({});
     setIsSubmitting(true);
 
     try {
       await sessionService.create(form);
+      notify.success("Đã thêm buổi học mới.");
+      addNotification({
+        category: "schedule",
+        title: "Buổi học mới",
+        message: `Buổi học "${form.title.trim()}" đã được thêm vào khóa học.`,
+        href: `/dashboard/teacher/courses/${courseId}`,
+      });
       onSuccess();
       onClose();
     } catch (error: unknown) {
-      setApiError(getApiErrorMessage(error));
+      const mapped = mapServerFieldErrors(getApiFieldErrors(error));
+      if (Object.keys(mapped).length > 0) {
+        setServerErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(error, "Tạo buổi học thất bại. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -134,14 +169,15 @@ export default function SessionCreateForm({
               </label>
               <Input
                 id="session-title"
-                className={inputClass}
+                className={fieldClass("title")}
                 value={form.title}
                 onChange={(e) => updateField("title", e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+                aria-invalid={Boolean(fieldError("title")) || undefined}
                 placeholder="Buổi 1 TOEIC Vocabulary"
               />
-              {touched.title && errors.title ? (
-                <p className="mt-1 text-xs text-red-600">{errors.title}</p>
+              {fieldError("title") ? (
+                <p className="mt-1 text-xs text-red-600">{fieldError("title")}</p>
               ) : null}
             </div>
 
@@ -155,14 +191,15 @@ export default function SessionCreateForm({
               <textarea
                 id="session-description"
                 rows={3}
-                className={inputClass}
+                className={fieldClass("description")}
                 value={form.description}
                 onChange={(e) => updateField("description", e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+                aria-invalid={Boolean(fieldError("description")) || undefined}
                 placeholder="100 từ vựng chủ đề Office"
               />
-              {touched.description && errors.description ? (
-                <p className="mt-1 text-xs text-red-600">{errors.description}</p>
+              {fieldError("description") ? (
+                <p className="mt-1 text-xs text-red-600">{fieldError("description")}</p>
               ) : null}
             </div>
 
@@ -174,22 +211,17 @@ export default function SessionCreateForm({
                 id="order-index"
                 type="number"
                 min={0}
-                className={inputClass}
+                className={fieldClass("order_index")}
                 value={form.order_index}
                 onChange={(e) => updateField("order_index", Number(e.target.value) || 0)}
                 onBlur={() => setTouched((prev) => ({ ...prev, order_index: true }))}
+                aria-invalid={Boolean(fieldError("order_index")) || undefined}
               />
-              {touched.order_index && errors.order_index ? (
-                <p className="mt-1 text-xs text-red-600">{errors.order_index}</p>
+              {fieldError("order_index") ? (
+                <p className="mt-1 text-xs text-red-600">{fieldError("order_index")}</p>
               ) : null}
             </div>
           </div>
-
-          {apiError ? (
-            <p className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {apiError}
-            </p>
-          ) : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
             <Button

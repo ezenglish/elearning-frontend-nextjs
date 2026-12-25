@@ -2,6 +2,10 @@
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import {
   Card,
   CardContent,
@@ -142,6 +146,11 @@ function CreateTestDialog({
       });
       onOpenChange(false);
       onCreated();
+      notify.success("Đã thêm test mới.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể thêm test. Vui lòng thử lại.")
+      );
     } finally {
       setSaving(false);
     }
@@ -239,6 +248,11 @@ function EditBookDialog({
       });
       onOpenChange(false);
       onSaved();
+      notify.success("Cập nhật bộ đề thành công.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật bộ đề. Vui lòng thử lại.")
+      );
     } finally {
       setSaving(false);
     }
@@ -314,6 +328,11 @@ function ChangeAssignmentDialog({
       await api.put(`/teacher/exam-tests/${testId}`, { assignment_id: assignmentId });
       onOpenChange(false);
       onSaved();
+      notify.success("Đã thay đổi đề thi cho test.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể thay đổi đề thi. Vui lòng thử lại.")
+      );
     } finally {
       setSaving(false);
     }
@@ -419,10 +438,10 @@ function ImportTestDialog({
       setResult({ ok: true, message: msg });
       onImported();
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Import thất bại";
-      setResult({ ok: false, message: typeof msg === "string" ? msg : JSON.stringify(msg) });
+      setResult({
+        ok: false,
+        message: getApiErrorMessage(err, "Import thất bại. Vui lòng thử lại."),
+      });
     } finally {
       setUploading(false);
     }
@@ -552,6 +571,7 @@ export default function BookDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const params = use(paramsPromise);
+  const confirm = useConfirm();
   const [createTestOpen, setCreateTestOpen] = useState(false);
   const [editBookOpen, setEditBookOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -560,10 +580,12 @@ export default function BookDetailPage({
   const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
   const [tests, setTests] = useState<ExamTest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [published, setPublished] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const [bookRes, testsRes, assignmentsRes] = await Promise.all([
         api.get(`/teacher/exam-books/${params.id}`),
@@ -575,6 +597,10 @@ export default function BookDetailPage({
       setPublished(nextBook.is_published);
       setTests(unwrap<ExamTest[]>(testsRes));
       setAssignments(unwrap<ExamAssignment[]>(assignmentsRes));
+    } catch (error) {
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải thông tin bộ đề. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
@@ -587,16 +613,45 @@ export default function BookDetailPage({
     setPublished(val);
     try {
       await api.patch(`/teacher/exam-books/${params.id}/publish`, { is_published: val });
-    } catch {
+      notify.success(
+        val ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp."
+      );
+      addNotification({
+        category: "course_status",
+        title: val ? "Bộ đề đã xuất bản" : "Bộ đề chuyển về bản nháp",
+        message: `Bộ đề "${book?.title ?? params.id}" đã được ${
+          val ? "xuất bản" : "chuyển về bản nháp"
+        }.`,
+        href: `/dashboard/teacher/exam-management/books/${params.id}`,
+      });
+    } catch (error) {
       setPublished(!val); // revert on error
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật trạng thái xuất bản. Vui lòng thử lại.")
+      );
     }
   }
 
   // Delete test
   async function handleDeleteTest(testId: string) {
-    if (!confirm("Delete this test?")) return;
-    await api.delete(`/teacher/exam-tests/${testId}`);
-    loadData();
+    const confirmed = await confirm({
+      title: "Xóa test?",
+      description:
+        "Bạn có chắc chắn muốn xóa test này? Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa test",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      await api.delete(`/teacher/exam-tests/${testId}`);
+      notify.success("Đã xóa test.");
+      await loadData();
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa test. Vui lòng thử lại.")
+      );
+    }
   }
 
   // Drag reorder (local only)
@@ -612,6 +667,23 @@ export default function BookDetailPage({
 
   return (
     <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
+      {/* Load error */}
+      {loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => loadData()}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : null}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-full hover:bg-white shrink-0">

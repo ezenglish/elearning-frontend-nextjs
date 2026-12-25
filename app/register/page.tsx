@@ -6,6 +6,8 @@ import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
 import SocialLogin from "@/components/auth/SocialLogin";
+import { notify } from "@/lib/notify";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 type RegisterForm = {
   fullName: string;
@@ -24,7 +26,6 @@ export default function RegisterPage() {
     acceptedTerms: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const errors = useMemo(() => {
@@ -56,11 +57,16 @@ export default function RegisterPage() {
     });
     if (Object.keys(errors).length > 0) return;
 
-    setApiError("");
     setIsSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      setApiError("Đăng ký demo thành công. Vui lòng xác minh email để tiếp tục.");
+      notify.success(
+        "Đăng ký demo thành công. Vui lòng xác minh email để tiếp tục."
+      );
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể tạo tài khoản. Vui lòng thử lại.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -152,8 +158,6 @@ export default function RegisterPage() {
               {touched.acceptedTerms ? errors.acceptedTerms : ""}
             </p>
           </div>
-
-          <p className="min-h-5 pt-1 text-xs text-blue-600">{apiError}</p>
 
           <button
             type="submit"

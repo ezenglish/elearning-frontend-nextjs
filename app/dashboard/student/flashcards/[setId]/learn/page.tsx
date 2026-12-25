@@ -4,6 +4,8 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { AnswerResult, Flashcard, LearnQuestion, StudySet } from "@/types/flashcard";
 
@@ -111,11 +113,14 @@ export default function LearnModePage({ params }: PageProps) {
   const [answeredCount, setAnsweredCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadLearnMode() {
       try {
         setIsLoading(true);
+        setLoadError("");
         const now = Date.now();
         startedAtRef.current = now;
         questionStartedAtRef.current = now;
@@ -131,13 +136,16 @@ export default function LearnModePage({ params }: PageProps) {
         setQuestion(start?.firstQuestion ?? fallbackCards[0]);
       } catch (error) {
         console.error("Failed to start learn mode", error);
+        setLoadError(
+          getApiErrorMessage(error, "Không thể tải chế độ học. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
     }
 
     loadLearnMode();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   const options = useMemo(() => getOptions(question, cards), [cards, question]);
   const totalQuestions = cards.length || (question ? 1 : 0);
@@ -175,6 +183,9 @@ export default function LearnModePage({ params }: PageProps) {
         }
       } catch (error) {
         console.error("Failed to submit learn answer", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu câu trả lời. Vui lòng thử lại.")
+        );
         const fallbackResult = {
           correct: answer === question.definition,
           explanation: getExplanation(question),
@@ -273,6 +284,20 @@ export default function LearnModePage({ params }: PageProps) {
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-[2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setRetryKey((key) => key + 1)}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
         </div>
       ) : !question ? (
         <div className="soft-card p-10 text-center">

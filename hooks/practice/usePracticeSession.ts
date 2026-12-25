@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { practiceTestService } from "@/services/practice-test.service";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { ExamTest, PracticePart, PracticeQuestion } from "@/types/practice";
 
 interface State {
@@ -62,8 +63,13 @@ export function usePracticeSession(testId: string, attemptId: string | null) {
         practiceTestService.getQuestions(testId),
       ]);
       setState({ test, questions, loading: false, error: null });
-    } catch {
-      setState({ test: null, questions: [], loading: false, error: "Không thể tải bài làm." });
+    } catch (err) {
+      setState({
+        test: null,
+        questions: [],
+        loading: false,
+        error: getApiErrorMessage(err, "Không thể tải bài làm. Vui lòng thử lại."),
+      });
     }
   }, [testId, attemptId]);
 

@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
 import { ClassSessionItem, SessionStatus, SessionType } from "@/types/class";
 import GenerateScheduleModal from "./GenerateScheduleModal";
@@ -258,8 +262,10 @@ interface ClassSessionsViewProps {
 }
 
 export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: ClassSessionsViewProps) {
+  const confirm = useConfirm();
   const [sessions, setSessions] = useState<ClassSessionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showAddDropdown, setShowAddDropdown] = useState(false);
 
   // Modal states
@@ -276,11 +282,18 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const fetchSessions = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const response = await classService.getSessions(classId);
       // Handle paginated response
       setSessions(response.data || response);
     } catch (error) {
       console.error("Failed to fetch sessions", error);
+      setLoadError(
+        getApiErrorMessage(
+          error,
+          "Không thể tải danh sách buổi học. Vui lòng thử lại."
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -290,15 +303,36 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     fetchSessions();
   }, [classId]);
 
+  const notifyScheduleChange = (title: string, message: string) => {
+    addNotification({
+      category: "session_update",
+      title,
+      message,
+      href: `/dashboard/teacher/classes/${classId}`,
+    });
+  };
+
   // Generate Schedule
   const handleGenerateSchedule = async (data: any) => {
     await classService.generateSchedule(classId, data);
+    notify.success("Sinh lịch học thành công.");
+    addNotification({
+      category: "schedule",
+      title: "Lịch học mới",
+      message: "Lịch học cho lớp đã được tạo. Học viên có thể xem lịch mới.",
+      href: `/dashboard/teacher/classes/${classId}`,
+    });
     fetchSessions();
   };
 
   // Create Extra Session
   const handleCreateExtraSession = async (data: any) => {
     await classService.createExtraSession(classId, data);
+    notify.success("Đã tạo buổi bổ sung.");
+    notifyScheduleChange(
+      "Buổi học bổ sung mới",
+      `Buổi bổ sung${data.title ? ` "${data.title}"` : ""} đã được thêm vào lịch lớp.`
+    );
     fetchSessions();
   };
 
@@ -306,20 +340,42 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const handleReschedule = async (data: any) => {
     if (!selectedSession) return;
     await classService.rescheduleSession(selectedSession.sessionId, data);
+    notify.success("Đổi lịch buổi học thành công.");
+    notifyScheduleChange(
+      "Buổi học đã được đổi lịch",
+      `Buổi ${selectedSession.orderIndex} đã được đổi sang ngày ${data.newDate} lúc ${data.newStartTime}.`
+    );
     fetchSessions();
   };
 
   // Complete Session
-  const handleComplete = async () => {
-    if (!selectedSession) return;
-    await classService.completeSession(selectedSession.sessionId);
-    fetchSessions();
+  const handleComplete = async (target?: ClassSessionItem) => {
+    const sessionToComplete = target ?? selectedSession;
+    if (!sessionToComplete) return;
+    try {
+      await classService.completeSession(sessionToComplete.sessionId);
+      notify.success("Đã đánh dấu buổi học hoàn thành.");
+      fetchSessions();
+    } catch (error) {
+      console.error("Failed to complete session", error);
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Không thể cập nhật trạng thái buổi học. Vui lòng thử lại."
+        )
+      );
+    }
   };
 
   // Cancel Session
   const handleCancel = async () => {
     if (!selectedSession) return;
     await classService.cancelSession(selectedSession.sessionId);
+    notify.success("Đã hủy buổi học.");
+    notifyScheduleChange(
+      "Buổi học đã bị hủy",
+      `Buổi ${selectedSession.orderIndex} đã được hủy.`
+    );
     fetchSessions();
   };
 
@@ -327,6 +383,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const handleShift = async (data: any) => {
     if (!selectedSession) return;
     await classService.shiftFutureSessions(selectedSession.sessionId, data);
+    notify.success(
+      data.days ? `Đã dời lịch ${data.days} ngày.` : `Đã dời lịch ${data.hours} giờ.`
+    );
+    notifyScheduleChange(
+      "Dời lịch các buổi học",
+      `Các buổi từ buổi ${selectedSession.orderIndex} trở đi đã được dời lịch.`
+    );
     fetchSessions();
   };
 
@@ -334,43 +397,83 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const handleUpdateSession = async (data: any) => {
     if (!selectedSession) return;
     await classService.updateSession(selectedSession.sessionId, data);
+    notify.success("Cập nhật buổi học thành công.");
+    notifyScheduleChange(
+      "Cập nhật buổi học",
+      `Buổi ${selectedSession.orderIndex} vừa được cập nhật thông tin.`
+    );
     fetchSessions();
   };
 
   // Delete Session
   const handleDelete = async (sessionId: string) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa buổi học này?")) return;
+    const target = sessions.find((session) => session.sessionId === sessionId);
+    const confirmed = await confirm({
+      title: "Xóa buổi học?",
+      description: `Bạn có chắc chắn muốn xóa ${
+        target ? `buổi ${target.orderIndex}` : "buổi học này"
+      }? Hành động này không thể hoàn tác.`,
+      confirmLabel: "Xóa buổi học",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await classService.deleteSession(sessionId);
       setSessions(sessions.filter((s) => s.sessionId !== sessionId));
+      notify.success("Đã xóa buổi học.");
+      notifyScheduleChange(
+        "Đã xóa buổi học",
+        target
+          ? `Buổi ${target.orderIndex} đã được xóa khỏi lịch lớp.`
+          : "Một buổi học đã được xóa khỏi lịch lớp."
+      );
     } catch (error) {
       console.error("Failed to delete session", error);
-      alert("Xóa buổi học thất bại.");
+      notify.error(
+        getApiErrorMessage(error, "Xóa buổi học thất bại. Vui lòng thử lại.")
+      );
     }
   };
 
   // Regenerate Schedule (with confirmation)
   const handleRegenerate = async () => {
-    const confirmMsg = `Bạn đã có ${sessions.length} Session.\n\nGenerate lại sẽ:\n⚠ Xóa toàn bộ Session chưa hoàn thành.\n\nBạn có chắc chắn muốn tiếp tục?`;
-    if (!window.confirm(confirmMsg)) return;
+    const confirmed = await confirm({
+      title: "Tạo lại toàn bộ lịch học?",
+      description: (
+        <>
+          Lớp hiện có <strong>{sessions.length} buổi học</strong>. Tạo lại lịch sẽ
+          xóa toàn bộ buổi học chưa hoàn thành và sinh lịch mới từ lộ trình. Thao
+          tác này không thể hoàn tác.
+        </>
+      ),
+      confirmLabel: "Xóa và tạo lại",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
 
     // Delete all non-completed sessions first, then generate
     try {
       setLoading(true);
       // Filter out completed sessions
-      const completedSessions = sessions.filter(s => s.status === "COMPLETED");
-      const toDelete = sessions.filter(s => s.status !== "COMPLETED");
-      
+      const toDelete = sessions.filter((s) => s.status !== "COMPLETED");
+
       // Delete non-completed sessions
       for (const session of toDelete) {
         await classService.deleteSession(session.sessionId);
       }
-      
+
       // Show generate modal
       setShowGenerateModal(true);
     } catch (error) {
       console.error("Failed to regenerate schedule", error);
-      alert("Generate lại lịch thất bại.");
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Tạo lại lịch học thất bại. Vui lòng thử lại."
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -378,6 +481,26 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
 
   if (loading) {
     return <div className="p-6 text-center text-sm text-slate-500">Đang tải danh sách buổi học...</div>;
+  }
+
+  if (loadError) {
+    return (
+      <section className="soft-card p-6">
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={fetchSessions}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      </section>
+    );
   }
 
   // Empty State - First time
@@ -507,7 +630,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                       }}
                       onComplete={() => {
                         setSelectedSession(session);
-                        handleComplete();
+                        handleComplete(session);
                       }}
                       onCancel={() => {
                         setSelectedSession(session);

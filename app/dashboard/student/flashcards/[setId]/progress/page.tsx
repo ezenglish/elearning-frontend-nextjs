@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
 import { StudyHistoryItem, StudySetProgress } from "@/types/flashcard";
 
@@ -31,26 +32,43 @@ export default function ProgressPage({ params }: PageProps) {
   const [history, setHistory] = useState<StudyHistoryItem[]>([]);
   const [filters, setFilters] = useState({ date: "", studySetId: setId, mode: "" });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadProgress() {
+      setIsLoading(true);
+      setLoadError("");
+      let progressError: unknown;
+      let historyError: unknown;
       try {
-        setIsLoading(true);
         const [progressData, historyData] = await Promise.all([
-          flashcardService.getStudySetProgress(setId).catch(() => undefined),
-          flashcardService.getStudyHistory({ studySetId: setId }).catch(() => []),
+          flashcardService.getStudySetProgress(setId).catch((err) => {
+            progressError = err;
+            return undefined;
+          }),
+          flashcardService.getStudyHistory({ studySetId: setId }).catch((err) => {
+            historyError = err;
+            return [];
+          }),
         ]);
         setProgress(progressData);
         setHistory(historyData);
-      } catch (error) {
-        console.error("Failed to load progress", error);
+        if (progressError || historyError) {
+          setLoadError(
+            getApiErrorMessage(
+              progressError ?? historyError,
+              "Không thể tải đầy đủ dữ liệu tiến độ. Vui lòng thử lại."
+            )
+          );
+        }
       } finally {
         setIsLoading(false);
       }
     }
 
     loadProgress();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   const filteredHistory = useMemo(
     () =>
@@ -77,6 +95,22 @@ export default function ProgressPage({ params }: PageProps) {
             <h1 className="mt-2 text-3xl font-black text-slate-900">Progress</h1>
             <p className="mt-1 text-sm text-slate-500">Thống kê học tập, biểu đồ và lịch sử học.</p>
           </div>
+
+          {loadError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => setRetryKey((key) => key + 1)}
+                className="shrink-0 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
             {[

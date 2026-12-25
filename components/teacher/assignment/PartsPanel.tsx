@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { assignmentService } from "@/services/assignment.service";
 import type { AssignmentPart } from "@/types/assignment.type";
 import CollapsibleSection from "./CollapsibleSection";
@@ -11,7 +13,6 @@ import { BTN_DANGER, BTN_GHOST, INPUT_CLASS, nextOrderIndex } from "./shared";
 
 type PartsPanelProps = {
   assignmentId: string;
-  onNotify: (message: string, type: "success" | "error") => void;
 };
 
 type PartForm = {
@@ -20,33 +21,68 @@ type PartForm = {
   orderIndex: number;
 };
 
+type PartField = "title" | "description" | "orderIndex";
+
 const EMPTY_PART: PartForm = {
   title: "",
   description: "",
   orderIndex: 0,
 };
 
-export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) {
+function validatePart(form: PartForm): Partial<Record<PartField, string>> {
+  const next: Partial<Record<PartField, string>> = {};
+  if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề Part.";
+  if (
+    !Number.isFinite(form.orderIndex) ||
+    !Number.isInteger(form.orderIndex) ||
+    form.orderIndex < 0
+  ) {
+    next.orderIndex = "Thứ tự phải là số nguyên không âm.";
+  }
+  return next;
+}
+
+function mapServerFieldErrors(raw: Record<string, string>) {
+  const mapped: Partial<Record<PartField, string>> = {};
+  for (const [key, message] of Object.entries(raw)) {
+    const field =
+      key === "order_index" ? "orderIndex" : (key as PartField);
+    if (field === "title" || field === "description" || field === "orderIndex") {
+      mapped[field] = message;
+    }
+  }
+  return mapped;
+}
+
+const invalidClass =
+  "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+
+export default function PartsPanel({ assignmentId }: PartsPanelProps) {
+  const confirm = useConfirm();
   const [parts, setParts] = useState<AssignmentPart[]>([]);
   const [expanded, setExpanded] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AssignmentPart | null>(null);
   const [form, setForm] = useState<PartForm>(EMPTY_PART);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<PartField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [modalError, setModalError] = useState("");
 
   const loadParts = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const data = await assignmentService.listParts(assignmentId);
       setParts(data);
-    } catch {
-      onNotify("Không thể tải danh sách Part.", "error");
+    } catch (error) {
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải danh sách Part. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
-  }, [assignmentId, onNotify]);
+  }, [assignmentId]);
 
   useEffect(() => {
     loadParts();
@@ -55,7 +91,7 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
   const openCreate = () => {
     setEditing(null);
     setForm({ ...EMPTY_PART, orderIndex: nextOrderIndex(parts) });
-    setModalError("");
+    setFieldErrors({});
     setModalOpen(true);
   };
 
@@ -66,21 +102,32 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
       description: part.description ?? "",
       orderIndex: part.order_index,
     });
-    setModalError("");
+    setFieldErrors({});
     setModalOpen(true);
   };
 
+  const updateField = <K extends PartField>(field: K, value: PartForm[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async () => {
-    if (!form.title.trim()) {
-      setModalError("Vui lòng nhập tiêu đề Part.");
+    const validation = validatePart(form);
+    if (Object.keys(validation).length > 0) {
+      setFieldErrors(validation);
       return;
     }
 
     setSubmitting(true);
-    setModalError("");
+    setFieldErrors({});
 
     const payload = {
-      title: form.title,
+      title: form.title.trim(),
       description: form.description.trim() || undefined,
       orderIndex: form.orderIndex,
     };
@@ -88,30 +135,43 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
     try {
       if (editing) {
         await assignmentService.updatePart(editing.id, payload);
-        onNotify("Đã cập nhật Part.", "success");
+        notify.success("Đã cập nhật Part.");
       } else {
         await assignmentService.createPart(assignmentId, payload);
-        onNotify("Đã thêm Part.", "success");
+        notify.success("Đã thêm Part.");
       }
       setModalOpen(false);
       await loadParts();
     } catch (error) {
-      setModalError(getApiErrorMessage(error, "Không thể lưu Part."));
+      const mapped = mapServerFieldErrors(getApiFieldErrors(error));
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors(mapped);
+      } else {
+        notify.error(getApiErrorMessage(error, "Không thể lưu Part. Vui lòng thử lại."));
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (part: AssignmentPart) => {
-    const confirmed = window.confirm(`Xóa "${part.title}" và toàn bộ nội dung bên trong?`);
+    const confirmed = await confirm({
+      title: "Xóa Part?",
+      description: `Xóa "${part.title}" và toàn bộ nội dung bên trong? Thao tác này không thể hoàn tác.`,
+      confirmLabel: "Xóa Part",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     try {
       await assignmentService.deletePart(part.id);
-      onNotify("Đã xóa Part.", "success");
+      notify.success("Đã xóa Part.");
       await loadParts();
-    } catch {
-      onNotify("Không thể xóa Part.", "error");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa Part. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -124,7 +184,7 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
         loading={loading}
-        isEmpty={!loading && parts.length === 0}
+        isEmpty={!loading && !loadError && parts.length === 0}
         emptyMessage="Chưa có Part nào. Thêm Part 1, Part 2..."
         actions={
           <button type="button" className={BTN_GHOST} onClick={openCreate}>
@@ -132,34 +192,50 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
           </button>
         }
       >
-        <div className="space-y-3">
-          {parts.map((part) => (
-            <div key={part.id} className="space-y-2">
-              <div className="flex flex-col gap-2 rounded-lg border border-blue-100 bg-white px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {part.title}
-                    <span className="ml-2 text-xs font-normal text-slate-400">
-                      #{part.order_index + 1}
-                    </span>
-                  </p>
-                  {part.description ? (
-                    <p className="mt-1 text-xs text-slate-600">{part.description}</p>
-                  ) : null}
+        {loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadParts}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {parts.map((part) => (
+              <div key={part.id} className="space-y-2">
+                <div className="flex flex-col gap-2 rounded-lg border border-blue-100 bg-white px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {part.title}
+                      <span className="ml-2 text-xs font-normal text-slate-400">
+                        #{part.order_index + 1}
+                      </span>
+                    </p>
+                    {part.description ? (
+                      <p className="mt-1 text-xs text-slate-600">{part.description}</p>
+                    ) : null}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button type="button" className={BTN_GHOST} onClick={() => openEdit(part)}>
+                      Sửa
+                    </button>
+                    <button type="button" className={BTN_DANGER} onClick={() => handleDelete(part)}>
+                      Xóa
+                    </button>
+                  </div>
                 </div>
-                <div className="flex gap-1.5">
-                  <button type="button" className={BTN_GHOST} onClick={() => openEdit(part)}>
-                    Sửa
-                  </button>
-                  <button type="button" className={BTN_DANGER} onClick={() => handleDelete(part)}>
-                    Xóa
-                  </button>
-                </div>
+                <QuestionGroupsPanel partId={part.id} partTitle={part.title} />
               </div>
-              <QuestionGroupsPanel partId={part.id} partTitle={part.title} onNotify={onNotify} />
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </CollapsibleSection>
 
       <EntityModal
@@ -168,26 +244,33 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
         onClose={() => setModalOpen(false)}
         onSubmit={handleSubmit}
         isSubmitting={submitting}
-        error={modalError}
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700">Tiêu đề</label>
+          <label className="block text-sm font-medium text-slate-700">
+            Tiêu đề <span className="text-red-500">*</span>
+          </label>
           <input
             type="text"
             value={form.title}
-            onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-            className={INPUT_CLASS}
+            onChange={(e) => updateField("title", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.title) || undefined}
+            className={`${INPUT_CLASS} ${fieldErrors.title ? invalidClass : ""}`}
             placeholder="Part 1 — Photographs"
           />
+          <p className="mt-1 min-h-4 text-xs text-red-500">{fieldErrors.title ?? ""}</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">Mô tả (tuỳ chọn)</label>
           <textarea
             value={form.description}
-            onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+            onChange={(e) => updateField("description", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.description) || undefined}
             rows={2}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} ${fieldErrors.description ? invalidClass : ""}`}
           />
+          <p className="mt-1 min-h-4 text-xs text-red-500">
+            {fieldErrors.description ?? ""}
+          </p>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">Thứ tự (orderIndex)</label>
@@ -196,10 +279,14 @@ export default function PartsPanel({ assignmentId, onNotify }: PartsPanelProps) 
             min={0}
             value={form.orderIndex}
             onChange={(e) =>
-              setForm((prev) => ({ ...prev, orderIndex: Number(e.target.value) || 0 }))
+              updateField("orderIndex", Number(e.target.value) || 0)
             }
-            className={INPUT_CLASS}
+            aria-invalid={Boolean(fieldErrors.orderIndex) || undefined}
+            className={`${INPUT_CLASS} ${fieldErrors.orderIndex ? invalidClass : ""}`}
           />
+          <p className="mt-1 min-h-4 text-xs text-red-500">
+            {fieldErrors.orderIndex ?? ""}
+          </p>
         </div>
       </EntityModal>
     </>

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import {
   Card,
   CardContent,
@@ -235,9 +238,11 @@ export default function AssignmentDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
+  const confirm = useConfirm();
 
   const [assignment, setAssignment] = useState<Record<string, any> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [editOpen, setEditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -250,12 +255,18 @@ export default function AssignmentDetailPage() {
       .then((res: Record<string, any>) => {
         if (!cancelled) {
           setAssignment((res.data as Record<string, any>)?.data ?? res.data);
+          setLoadError("");
           setLoading(false);
         }
       })
       .catch((err: unknown) => {
         console.error(err);
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoadError(
+            getApiErrorMessage(err, "Không thể tải thông tin đề kiểm tra. Vui lòng thử lại.")
+          );
+          setLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -267,17 +278,44 @@ export default function AssignmentDetailPage() {
   }
 
   if (!assignment) {
-    return <div className="p-8 text-center text-red-500">Assignment not found</div>;
+    return (
+      <div className="p-8">
+        <div
+          role="alert"
+          className="mx-auto flex max-w-xl flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError || "Không tìm thấy bài kiểm tra."}</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure?")) return;
+    const confirmed = await confirm({
+      title: "Xóa bài kiểm tra?",
+      description:
+        "Bạn có chắc chắn muốn xóa bài kiểm tra này? Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa bài kiểm tra",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await api.delete(`/teacher/exam-assignments/${id}`);
+      notify.success("Đã xóa bài kiểm tra.");
       router.push("/dashboard/teacher/exam-management/assignments");
     } catch (error) {
       console.error(error);
-      alert("Failed to delete");
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa bài kiểm tra. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -286,9 +324,12 @@ export default function AssignmentDetailPage() {
       await api.put(`/teacher/exam-assignments/${id}`, data);
       setAssignment((prev: Record<string, any> | null) => prev ? { ...prev, ...data } : null);
       setEditOpen(false);
+      notify.success("Cập nhật bài kiểm tra thành công.");
     } catch (err: unknown) {
       console.error(err);
-      alert("Failed to update");
+      notify.error(
+        getApiErrorMessage(err, "Không thể cập nhật bài kiểm tra. Vui lòng thử lại.")
+      );
     }
   };
 

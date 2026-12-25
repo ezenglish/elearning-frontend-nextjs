@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { assignmentService } from "@/services/assignment.service";
 import type { QuestionOption } from "@/types/assignment.type";
 
 type OptionsPanelProps = {
   questionId: string;
   questionIndex: number;
-  onNotify: (message: string, type: "success" | "error") => void;
   /** If true, the panel is expanded by default (e.g. newly created question) */
   defaultExpanded?: boolean;
 };
@@ -54,31 +54,34 @@ function optionsToRows(options: QuestionOption[]): Row[] {
 export default function OptionsPanel({
   questionId,
   questionIndex,
-  onNotify,
   defaultExpanded = false,
 }: OptionsPanelProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[]>(buildDefaultRows);
   const [dirty, setDirty] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const firstInputRef = useRef<HTMLInputElement>(null);
 
   const loadOptions = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const data = await assignmentService.listOptions(questionId);
       setRows(optionsToRows(data));
       setLoaded(true);
       setDirty(false);
-    } catch {
-      onNotify("Không thể tải đáp án.", "error");
+    } catch (error) {
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải đáp án. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
-  }, [questionId, onNotify]);
+  }, [questionId]);
 
   const handleToggle = () => {
     const next = !expanded;
@@ -99,35 +102,36 @@ export default function OptionsPanel({
     }
   }, [defaultExpanded, loaded, loadOptions]);
 
+  const hasCorrect = rows.some((r) => r.isCorrect);
+  const allEmpty = rows.every((r) => !r.optionText.trim());
+  const noCorrectError = saveAttempted && !hasCorrect;
+  const emptyAnswerError = saveAttempted && allEmpty;
+
   const updateRow = (index: number, patch: Partial<Row>) => {
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
     setDirty(true);
-    setSaveError("");
   };
 
   const selectCorrect = (index: number) => {
     setRows((prev) => prev.map((r, i) => ({ ...r, isCorrect: i === index })));
     setDirty(true);
-    setSaveError("");
   };
 
   const handleSave = async () => {
+    setSaveAttempted(true);
     // Validate: at least one correct answer selected
-    const hasCorrect = rows.some((r) => r.isCorrect);
     if (!hasCorrect) {
-      setSaveError("Vui lòng chọn đáp án đúng.");
+      document.getElementById(`correct-${questionId}-0`)?.focus();
       return;
     }
 
-    // Validate: all rows have text (warn but allow empty if user wants)
-    const emptyRows = rows.filter((r) => !r.optionText.trim());
-    if (emptyRows.length === rows.length) {
-      setSaveError("Vui lòng nhập nội dung cho ít nhất một đáp án.");
+    // Validate: at least one answer has text
+    if (allEmpty) {
+      firstInputRef.current?.focus();
       return;
     }
 
     setSaving(true);
-    setSaveError("");
 
     try {
       // Process each row: create if no id, update if has id, skip if text empty & no id
@@ -159,10 +163,13 @@ export default function OptionsPanel({
         })
       );
 
-      onNotify(`Đã lưu đáp án câu ${questionIndex}.`, "success");
+      notify.success(`Đã lưu đáp án câu ${questionIndex}.`);
       setDirty(false);
+      setSaveAttempted(false);
     } catch (err) {
-      setSaveError(getApiErrorMessage(err, "Không thể lưu đáp án."));
+      notify.error(
+        getApiErrorMessage(err, "Không thể lưu đáp án. Vui lòng thử lại.")
+      );
     } finally {
       setSaving(false);
     }
@@ -234,10 +241,28 @@ export default function OptionsPanel({
                 <div key={l} className="h-9 animate-pulse rounded-lg bg-amber-100/60" />
               ))}
             </div>
+          ) : loadError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={loadOptions}
+                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1 font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                Thử lại
+              </button>
+            </div>
           ) : (
             <>
               {/* Table */}
-              <div className="overflow-hidden rounded-lg border border-amber-200/60 bg-white shadow-sm">
+              <div
+                className={`overflow-hidden rounded-lg border bg-white shadow-sm ${
+                  noCorrectError ? "border-red-300" : "border-amber-200/60"
+                }`}
+              >
                 {/* Column headers */}
                 <div className="grid grid-cols-[2rem_1fr_4.5rem] border-b border-amber-100 bg-amber-50/50 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
                   <span>Nhãn</span>
@@ -246,66 +271,81 @@ export default function OptionsPanel({
                 </div>
 
                 {/* Rows */}
-                {rows.map((row, index) => (
-                  <div
-                    key={row.optionLabel}
-                    className={`grid grid-cols-[2rem_1fr_4.5rem] items-center gap-1 px-2 py-1.5 transition ${
-                      index < rows.length - 1 ? "border-b border-slate-100" : ""
-                    } ${
-                      row.isCorrect
-                        ? "bg-emerald-50/60"
-                        : "hover:bg-slate-50/60"
-                    }`}
-                  >
-                    {/* Label badge */}
-                    <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
+                {rows.map((row, index) => {
+                  const rowEmptyError = emptyAnswerError && !row.optionText.trim();
+                  return (
+                    <div
+                      key={row.optionLabel}
+                      className={`grid grid-cols-[2rem_1fr_4.5rem] items-start gap-1 px-2 py-1.5 transition ${
+                        index < rows.length - 1 ? "border-b border-slate-100" : ""
+                      } ${
                         row.isCorrect
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-emerald-50/60"
+                          : "hover:bg-slate-50/60"
                       }`}
                     >
-                      {row.optionLabel}
-                    </span>
+                      {/* Label badge */}
+                      <span
+                        className={`mt-1 flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${
+                          row.isCorrect
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {row.optionLabel}
+                      </span>
 
-                    {/* Text input */}
-                    <input
-                      ref={index === 0 ? firstInputRef : undefined}
-                      type="text"
-                      value={row.optionText}
-                      onChange={(e) => updateRow(index, { optionText: e.target.value })}
-                      onKeyDown={(e) => handleKeyDown(e, index)}
-                      placeholder={`Nhập đáp án ${row.optionLabel}…`}
-                      className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-400/20"
-                    />
-
-                    {/* Correct radio */}
-                    <div className="flex items-center justify-center">
-                      <label className="flex cursor-pointer items-center gap-1">
+                      {/* Text input */}
+                      <div>
                         <input
-                          type="radio"
-                          name={`correct-${questionId}`}
-                          checked={row.isCorrect}
-                          onChange={() => selectCorrect(index)}
-                          className="h-4 w-4 cursor-pointer accent-emerald-600"
+                          ref={index === 0 ? firstInputRef : undefined}
+                          type="text"
+                          value={row.optionText}
+                          onChange={(e) => updateRow(index, { optionText: e.target.value })}
+                          onKeyDown={(e) => handleKeyDown(e, index)}
+                          aria-invalid={rowEmptyError || undefined}
+                          placeholder={`Nhập đáp án ${row.optionLabel}…`}
+                          className={`w-full rounded-lg border bg-transparent px-2 py-1 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 ${
+                            rowEmptyError
+                              ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400/20"
+                              : "border-transparent focus:border-blue-300 focus:ring-blue-400/20"
+                          }`}
                         />
-                        {row.isCorrect && (
-                          <span className="hidden rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 sm:inline">
-                            Đúng
-                          </span>
-                        )}
-                      </label>
+                        {rowEmptyError ? (
+                          <p className="mt-0.5 text-[11px] text-red-600">
+                            Vui lòng nhập nội dung cho ít nhất một đáp án.
+                          </p>
+                        ) : null}
+                      </div>
+
+                      {/* Correct radio */}
+                      <div className="mt-1 flex items-center justify-center">
+                        <label className="flex cursor-pointer items-center gap-1">
+                          <input
+                            id={`correct-${questionId}-${index}`}
+                            type="radio"
+                            name={`correct-${questionId}`}
+                            checked={row.isCorrect}
+                            onChange={() => selectCorrect(index)}
+                            className="h-4 w-4 cursor-pointer accent-emerald-600"
+                          />
+                          {row.isCorrect && (
+                            <span className="hidden rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 sm:inline">
+                              Đúng
+                            </span>
+                          )}
+                        </label>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* Error message */}
-              {saveError && (
-                <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                  {saveError}
+              {noCorrectError ? (
+                <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  Vui lòng chọn đáp án đúng.
                 </p>
-              )}
+              ) : null}
 
               {/* Footer actions */}
               <div className="mt-2.5 flex items-center justify-between gap-2">

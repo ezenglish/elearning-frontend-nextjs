@@ -8,6 +8,8 @@ import AuthInput from "@/components/auth/AuthInput";
 import SocialLogin from "@/components/auth/SocialLogin";
 import AuthCentered from "@/components/auth/AuthCentered";
 import { authService } from "@/services/auth.service"; 
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { storage } from "@/lib/storage";
 
 type LoginForm = {
@@ -30,7 +32,6 @@ export default function LoginPage() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const errors = useMemo(() => {
@@ -54,7 +55,6 @@ export default function LoginPage() {
 
     if (Object.keys(errors).length > 0) return;
 
-    setApiError("");
     setIsSubmitting(true);
 
     try {
@@ -65,6 +65,7 @@ export default function LoginPage() {
 
       storage.setToken(data.access_token);
       storage.setUser(data.user);
+      notify.success("Đăng nhập thành công.");
 
       const role = normalizeRole(data?.user?.roles?.[0]);
       if (role === "student") router.push("/dashboard/student");
@@ -72,17 +73,9 @@ export default function LoginPage() {
       else if (role === "admin") router.push("/dashboard/admin");
       else router.push("/");
     } catch (error: unknown) {
-      const message =
-  typeof error === "object" &&
-  error !== null &&
-  "response" in error &&
-  typeof (error as { response?: { data?: { message?: unknown } } }).response
-    ?.data?.message === "string"
-    ? (error as { response?: { data?: { message?: string } } }).response
-        ?.data?.message ?? "Đăng nhập thất bại"
-    : "Đăng nhập thất bại";
-
-setApiError(message);
+      notify.error(
+        getApiErrorMessage(error, "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -166,8 +159,6 @@ setApiError(message);
               Quên mật khẩu?
             </Link>
           </div>
-
-          <p className="min-h-5 pt-2 text-xs text-red-500">{apiError}</p>
 
           <button
             type="submit"

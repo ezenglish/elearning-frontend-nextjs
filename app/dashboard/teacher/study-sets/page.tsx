@@ -7,6 +7,9 @@ import StatCard from "@/components/dashboard/StatCard";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import StudySetCard from "@/components/teacher/flashcard/StudySetCard";
 import DuplicateStudySetModal from "@/components/teacher/flashcard/DuplicateStudySetModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { StudySet } from "@/types/flashcard";
 
@@ -47,8 +50,10 @@ function PlayIcon() {
 }
 
 export default function StudySetsPage() {
+  const confirm = useConfirm();
   const [studySets, setStudySets] = useState<StudySet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterVisibility, setFilterVisibility] = useState("all"); // 'all' | 'public' | 'private'
   const [sortBy, setSortBy] = useState("alphabet"); // 'newest' | 'oldest' | 'alphabet'
@@ -63,23 +68,38 @@ export default function StudySetsPage() {
   const fetchStudySets = async () => {
     try {
       setIsLoading(true);
+      setLoadError("");
       const data = await flashcardService.getMyStudySets();
       setStudySets(data);
     } catch (error) {
       console.error("Failed to fetch study sets", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải danh sách study set. Vui lòng thử lại.")
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this study set?")) {
-      try {
-        await flashcardService.deleteStudySet(id);
-        setStudySets(prev => prev.filter(s => s.study_set_id !== id));
-      } catch (error) {
-        console.error("Failed to delete study set", error);
-      }
+    const confirmed = await confirm({
+      title: "Xóa study set?",
+      description: "Bạn có chắc chắn muốn xóa study set này? Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa study set",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      await flashcardService.deleteStudySet(id);
+      setStudySets((prev) => prev.filter((s) => s.study_set_id !== id));
+      notify.success("Đã xóa study set.");
+    } catch (error) {
+      console.error("Failed to delete study set", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa study set. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -106,8 +126,12 @@ export default function StudySetsPage() {
           } as StudySet, 
           ...prev
         ]);
+        notify.success("Đã nhân bản study set.");
       } catch (error) {
         console.error("Failed to duplicate study set", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể nhân bản study set. Vui lòng thử lại.")
+        );
       } finally {
         setDuplicateModalOpen(false);
         setStudySetToDuplicate(null);
@@ -232,6 +256,20 @@ export default function StudySetsPage() {
         {isLoading ? (
           <div className="flex justify-center items-center py-20">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => fetchStudySets()}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
           </div>
         ) : filteredAndSortedSets.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

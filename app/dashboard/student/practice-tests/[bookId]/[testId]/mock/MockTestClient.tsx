@@ -230,8 +230,8 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-gray-50">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="text-red-500 font-medium">{error ?? "Failed to load test data or no parts selected."}</p>
-        <Button onClick={() => window.location.reload()} variant="outline">Retry</Button>
+        <p className="text-red-500 font-medium">{error ?? "Không thể tải dữ liệu bài thi hoặc chưa chọn phần nào."}</p>
+        <Button onClick={() => window.location.reload()} variant="outline">Thử lại</Button>
       </div>
     );
   }

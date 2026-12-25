@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface ExtraSessionModalProps {
   isOpen: boolean;
@@ -15,6 +17,15 @@ interface ExtraSessionModalProps {
   }) => Promise<void>;
 }
 
+type FieldKey = "date" | "time" | "meetingUrl";
+
+const BASE_INPUT_CLASS =
+  "w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-1";
+const NORMAL_INPUT_CLASS =
+  "border-slate-300 focus:border-blue-500 focus:ring-blue-500";
+const INVALID_INPUT_CLASS =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400";
+
 export default function ExtraSessionModal({
   isOpen,
   onClose,
@@ -27,14 +38,35 @@ export default function ExtraSessionModal({
   const [room, setRoom] = useState("");
   const [meetingUrl, setMeetingUrl] = useState("");
   const [loading, setLoading] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+
+  const errors = useMemo(() => {
+    const next: Partial<Record<FieldKey, string>> = {};
+    if (!date.trim()) next.date = "Vui lòng chọn ngày học.";
+    if (!time.trim()) next.time = "Vui lòng chọn giờ học.";
+    if (meetingUrl.trim() && !/^https?:\/\/\S+$/i.test(meetingUrl.trim())) {
+      next.meetingUrl = "Meeting link phải bắt đầu bằng http:// hoặc https://.";
+    }
+    return next;
+  }, [date, time, meetingUrl]);
 
   if (!isOpen) return null;
 
+  const touch = (field: FieldKey) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const fieldError = (field: FieldKey) =>
+    touched[field] ? errors[field] ?? "" : "";
+
+  const inputClass = (field: FieldKey) =>
+    `${BASE_INPUT_CLASS} ${
+      fieldError(field) ? INVALID_INPUT_CLASS : NORMAL_INPUT_CLASS
+    }`;
+
   const handleSubmit = async () => {
-    if (!date || !time) {
-      alert("Vui lòng điền đầy đủ thông tin");
-      return;
-    }
+    setTouched({ date: true, time: true, meetingUrl: true });
+    if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
     try {
@@ -53,10 +85,13 @@ export default function ExtraSessionModal({
       setTime("19:00");
       setRoom("");
       setMeetingUrl("");
+      setTouched({});
       onClose();
     } catch (error) {
       console.error("Failed to create extra session", error);
-      alert("Tạo buổi bổ sung thất bại. Vui lòng thử lại.");
+      notify.error(
+        getApiErrorMessage(error, "Tạo buổi bổ sung thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
@@ -64,7 +99,7 @@ export default function ExtraSessionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <h2 className="mb-6 text-xl font-bold text-slate-900">Buổi bổ sung</h2>
 
         <div className="space-y-4">
@@ -78,7 +113,7 @@ export default function ExtraSessionModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ví dụ: Review Grammar"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
             />
           </div>
 
@@ -92,34 +127,40 @@ export default function ExtraSessionModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Nội dung buổi học..."
               rows={2}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
             />
           </div>
 
           {/* Date */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Ngày
+              Ngày <span className="text-red-500">*</span>
             </label>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              onBlur={() => touch("date")}
+              aria-invalid={Boolean(fieldError("date")) || undefined}
+              className={inputClass("date")}
             />
+            <p className="mt-1 min-h-4 text-xs text-red-500">{fieldError("date")}</p>
           </div>
 
           {/* Time */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Giờ
+              Giờ <span className="text-red-500">*</span>
             </label>
             <input
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              onBlur={() => touch("time")}
+              aria-invalid={Boolean(fieldError("time")) || undefined}
+              className={inputClass("time")}
             />
+            <p className="mt-1 min-h-4 text-xs text-red-500">{fieldError("time")}</p>
           </div>
 
           {/* Meeting URL */}
@@ -131,9 +172,14 @@ export default function ExtraSessionModal({
               type="url"
               value={meetingUrl}
               onChange={(e) => setMeetingUrl(e.target.value)}
+              onBlur={() => touch("meetingUrl")}
               placeholder="https://meet.google.com/..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              aria-invalid={Boolean(fieldError("meetingUrl")) || undefined}
+              className={inputClass("meetingUrl")}
             />
+            <p className="mt-1 min-h-4 text-xs text-red-500">
+              {fieldError("meetingUrl")}
+            </p>
           </div>
 
           {/* Room */}
@@ -146,7 +192,7 @@ export default function ExtraSessionModal({
               value={room}
               onChange={(e) => setRoom(e.target.value)}
               placeholder="Phòng 101"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
             />
           </div>
         </div>

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
 import { StudySet, StudyStatistics } from "@/types/flashcard";
 
@@ -39,26 +40,52 @@ export default function StudentFlashcardsPage() {
   const [sortBy, setSortBy] = useState<SortBy>("title");
   const [filter, setFilter] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [statsError, setStatsError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
-  useEffect(() => {
-    flashcardService.getStudyStatistics().then(setStatistics).catch((error) => console.error("Failed to load study statistics", error));
+  const loadStatistics = useCallback(async () => {
+    try {
+      setStatsError("");
+      const data = await flashcardService.getStudyStatistics();
+      setStatistics(data);
+    } catch (error) {
+      console.error("Failed to load study statistics", error);
+      setStatsError(
+        getApiErrorMessage(error, "Không thể tải thống kê học tập.")
+      );
+    }
   }, []);
 
   useEffect(() => {
+    loadStatistics();
+  }, [loadStatistics]);
+
+  useEffect(() => {
+    let cancelled = false;
     const timeout = window.setTimeout(async () => {
       try {
         setIsLoading(true);
+        setLoadError("");
         const data = await flashcardService.getPublicStudySets(keyword, 1, 50);
-        setStudySets(data);
+        if (!cancelled) setStudySets(data);
       } catch (error) {
         console.error("Failed to load study sets", error);
+        if (!cancelled) {
+          setLoadError(
+            getApiErrorMessage(error, "Không thể tải danh sách study set. Vui lòng thử lại.")
+          );
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }, 300);
 
-    return () => window.clearTimeout(timeout);
-  }, [keyword]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [keyword, retryKey]);
 
   const continueLearning = statistics?.continueLearning ?? statistics?.continue_learning ?? studySets.find((set) => getProgress(set) > 0) ?? studySets[0];
   const favoriteStudySets = statistics?.favoriteStudySets ?? statistics?.favorite_study_sets ?? studySets.slice(0, 2);
@@ -125,6 +152,21 @@ export default function StudentFlashcardsPage() {
 
           <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-violet-500">Weekly Statistics</p>
+            {statsError ? (
+              <div
+                role="alert"
+                className="mt-4 flex flex-col items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>{statsError}</span>
+                <button
+                  type="button"
+                  onClick={loadStatistics}
+                  className="shrink-0 rounded-lg border border-amber-200 bg-white px-3 py-1 font-semibold text-amber-800 transition hover:bg-amber-100"
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : null}
             <div className="mt-5 grid grid-cols-3 gap-3">
               <div className="rounded-2xl bg-blue-50 p-4"><p className="text-xs font-bold text-blue-500">Words Learned</p><p className="mt-2 text-2xl font-black text-blue-700">{statValue(statistics, "wordsLearned", "words_learned")}</p></div>
               <div className="rounded-2xl bg-emerald-50 p-4"><p className="text-xs font-bold text-emerald-500">Accuracy</p><p className="mt-2 text-2xl font-black text-emerald-700">{statValue(statistics, "accuracy", "accuracy")}%</p></div>
@@ -196,6 +238,20 @@ export default function StudentFlashcardsPage() {
         {isLoading ? (
           <div className="flex justify-center py-16">
             <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => setRetryKey((key) => key + 1)}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
           </div>
         ) : filteredSets.length ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

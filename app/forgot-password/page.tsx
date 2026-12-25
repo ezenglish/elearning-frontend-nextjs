@@ -5,12 +5,13 @@ import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
+import { notify } from "@/lib/notify";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
 
   const error = useMemo(() => {
     if (!email.trim()) return "Vui lòng nhập email.";
@@ -25,11 +26,17 @@ export default function ForgotPasswordPage() {
     if (error) return;
 
     setIsSubmitting(true);
-    setSuccessMessage("");
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      setSuccessMessage(
+      notify.success(
         "Liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư của bạn."
+      );
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Không thể gửi liên kết đặt lại mật khẩu. Vui lòng thử lại."
+        )
       );
     } finally {
       setIsSubmitting(false);
@@ -56,8 +63,6 @@ export default function ForgotPasswordPage() {
             autoComplete="email"
             required
           />
-
-          <p className="min-h-5 pt-2 text-xs text-green-600">{successMessage}</p>
 
           <button
             type="submit"

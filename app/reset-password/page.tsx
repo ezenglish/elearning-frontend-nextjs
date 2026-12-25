@@ -5,13 +5,14 @@ import { useMemo, useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
+import { notify } from "@/lib/notify";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
 
   const errors = useMemo(() => {
     const next: Record<string, string> = {};
@@ -30,13 +31,21 @@ export default function ResetPasswordPage() {
     if (Object.keys(errors).length > 0) return;
 
     setIsSubmitting(true);
-    setSuccessMessage("");
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      setSuccessMessage("Cập nhật mật khẩu thành công. Bạn có thể đăng nhập lại.");
+      notify.success(
+        "Cập nhật mật khẩu thành công. Bạn có thể đăng nhập lại."
+      );
       setPassword("");
       setConfirmPassword("");
       setTouched({});
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Không thể đặt lại mật khẩu. Vui lòng thử lại."
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -75,8 +84,6 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             required
           />
-
-          <p className="min-h-5 pt-2 text-xs text-green-600">{successMessage}</p>
 
           <button
             type="submit"

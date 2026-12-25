@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { storage } from "@/lib/storage";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 function getDisplayName(user: unknown): string {
   if (!user || typeof user !== "object") return "";
@@ -132,8 +133,10 @@ export default function DashboardHeader({
         </div>
       </div>
 
-      {/* Right: live clock/date + optional account menu (focus layout only) */}
+      {/* Right: Notification Center + live clock/date + optional account menu */}
       <div className="flex items-center gap-3">
+        <NotificationBell />
+
         <div className="hidden flex-col items-end text-right sm:flex">
           <span
             suppressHydrationWarning

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
@@ -116,6 +118,9 @@ export default function MatchModePage({ params }: PageProps) {
         startRound(playablePairs, difficulty);
       } catch (error) {
         console.error("Failed to load match game", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể tải dữ liệu trò chơi ghép cặp. Đang dùng dữ liệu mẫu.")
+        );
         setAllPairs(SAMPLE_PAIRS);
         startRound(SAMPLE_PAIRS, difficulty);
       } finally {
@@ -171,6 +176,9 @@ export default function MatchModePage({ params }: PageProps) {
       })
       .catch((error) => {
         console.error("Failed to submit match result", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu kết quả ghép cặp. Vui lòng thử lại.")
+        );
       });
   }, [completedAt, completedCount, setId, startedAt, totalPairs, matchHistory]);
 

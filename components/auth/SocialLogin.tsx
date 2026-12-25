@@ -2,6 +2,8 @@
 
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 export default function SocialLogin() {
 
@@ -24,12 +26,6 @@ export default function SocialLogin() {
         );
 
 
-      console.log(
-        "Google login success:",
-        result.data
-      );
-
-
       localStorage.setItem(
         "access_token",
         result.data.access_token
@@ -41,7 +37,7 @@ export default function SocialLogin() {
         JSON.stringify(result.data.user)
       );
 
-
+      notify.success("Đăng nhập bằng Google thành công.");
       window.location.href = "/";
 
 
@@ -50,6 +46,12 @@ export default function SocialLogin() {
       console.error(
         "Google login error:",
         error
+      );
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Đăng nhập bằng Google thất bại. Vui lòng thử lại."
+        )
       );
 
     }
@@ -78,9 +80,7 @@ export default function SocialLogin() {
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
           onError={() =>
-            console.log(
-              "Google login failed"
-            )
+            notify.error("Không thể xác thực với Google. Vui lòng thử lại.")
           }
         />
 

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { courseService } from "@/services/course.service";
 import type { CourseLevel, CreateCourseRequest } from "@/types/course.type";
 
@@ -19,27 +22,38 @@ const LEVEL_OPTIONS: { value: CourseLevel; label: string }[] = [
   { value: "advanced", label: "Advanced" },
 ];
 
-function getApiErrorMessage(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error &&
-    typeof (error as { response?: { data?: { message?: unknown } } }).response
-      ?.data?.message === "string"
-  ) {
-    return (
-      (error as { response?: { data?: { message?: string } } }).response
-        ?.data?.message ?? "Tạo khóa học thất bại"
-    );
+const FIELD_KEYS = [
+  "title",
+  "slug",
+  "category_id",
+  "short_description",
+  "description",
+  "thumbnail_url",
+  "trailer_url",
+  "price",
+  "original_price",
+] as const;
+
+type FieldKey = (typeof FIELD_KEYS)[number];
+
+const baseInputClass =
+  "mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition";
+const normalInputClass =
+  "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const invalidInputClass =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-400/20";
+
+function mapServerFieldErrors(raw: Record<string, string>) {
+  const mapped: Partial<Record<FieldKey, string>> = {};
+  for (const [key, message] of Object.entries(raw)) {
+    if ((FIELD_KEYS as readonly string[]).includes(key)) {
+      mapped[key as FieldKey] = message;
+    }
   }
-  return "Tạo khóa học thất bại";
+  return mapped;
 }
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
-
 export default function CourseCreateForm() {
-  console.log("CourseCreateForm rendered");
   const router = useRouter();
   const [form, setForm] = useState<CreateCourseRequest>({
     title: "",
@@ -56,24 +70,30 @@ export default function CourseCreateForm() {
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [categoryLoadError, setCategoryLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
+  const loadCategories = async () => {
+    setIsLoadingCategories(true);
+    setCategoryLoadError("");
+    try {
+      const data = await courseService.getCategories();
+      setCategories(data);
+    } catch (error) {
+      console.error("Failed to load categories:", error);
+      setCategoryLoadError(
+        getApiErrorMessage(error, "Không thể tải danh sách danh mục. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsLoadingCategories(false);
+    }
+  };
 
   // Load categories on mount
   useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        const data = await courseService.getCategories();
-        setCategories(data);
-      } catch (error) {
-        console.error("Failed to load categories:", error);
-      } finally {
-        setIsLoadingCategories(false);
-      }
-    };
     loadCategories();
   }, []);
 
@@ -91,7 +111,7 @@ export default function CourseCreateForm() {
   }, [form.title, slugManuallyEdited]);
 
   const errors = useMemo(() => {
-    const next: Record<string, string> = {};
+    const next: Partial<Record<FieldKey, string>> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề.";
     if (!form.slug.trim()) next.slug = "Vui lòng nhập slug.";
     if (!form.category_id.trim()) next.category_id = "Vui lòng chọn danh mục.";
@@ -111,7 +131,22 @@ export default function CourseCreateForm() {
     value: CreateCourseRequest[K]
   ) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if ((FIELD_KEYS as readonly string[]).includes(key as string)) {
+      setServerErrors((prev) => {
+        const field = key as FieldKey;
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
   };
+
+  const fieldError = (field: FieldKey) =>
+    serverErrors[field] || (touched[field] ? errors[field] ?? "" : "");
+
+  const fieldClass = (field: FieldKey) =>
+    `${baseInputClass} ${fieldError(field) ? invalidInputClass : normalInputClass}`;
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -127,19 +162,36 @@ export default function CourseCreateForm() {
 
     if (Object.keys(errors).length > 0) return;
 
-    setApiError("");
-    setSuccessMessage("");
+    setServerErrors({});
     setIsSubmitting(true);
 
     try {
       const course = await courseService.create(form);
-      setSuccessMessage(`Đã tạo khóa học "${course.title}" thành công.`);
+      notify.success(`Đã tạo khóa học "${course.title}" thành công.`);
+      addNotification({
+        category: "course_status",
+        title: "Khóa học mới được tạo",
+        message: `Khóa học "${course.title}" đã được tạo và đang chờ xuất bản.`,
+        href: `/dashboard/teacher/courses/${course.id}`,
+      });
       setTimeout(() => router.push("/dashboard/teacher"), 1500);
     } catch (error: unknown) {
-      setApiError(getApiErrorMessage(error));
+      const mapped = mapServerFieldErrors(getApiFieldErrors(error));
+      if (Object.keys(mapped).length > 0) {
+        setServerErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(error, "Tạo khóa học thất bại. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const renderError = (field: FieldKey) => {
+    const message = fieldError(field);
+    return message ? <p className="mt-1 text-xs text-red-600">{message}</p> : null;
   };
 
   return (
@@ -153,15 +205,14 @@ export default function CourseCreateForm() {
             </label>
             <input
               id="title"
-              className={inputClass}
+              className={fieldClass("title")}
               value={form.title}
               onChange={(e) => updateField("title", e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+              aria-invalid={Boolean(fieldError("title")) || undefined}
               placeholder="IELTS Writing Master3"
             />
-            {touched.title && errors.title ? (
-              <p className="mt-1 text-xs text-red-600">{errors.title}</p>
-            ) : null}
+            {renderError("title")}
           </div>
 
           <div>
@@ -171,18 +222,17 @@ export default function CourseCreateForm() {
             </label>
             <input
               id="slug"
-              className={inputClass}
+              className={fieldClass("slug")}
               value={form.slug}
               onChange={(e) => {
                 updateField("slug", e.target.value);
                 setSlugManuallyEdited(true);
               }}
               onBlur={() => setTouched((prev) => ({ ...prev, slug: true }))}
+              aria-invalid={Boolean(fieldError("slug")) || undefined}
               placeholder="ielts-writing-master"
             />
-            {touched.slug && errors.slug ? (
-              <p className="mt-1 text-xs text-red-600">{errors.slug}</p>
-            ) : null}
+            {renderError("slug")}
           </div>
 
           <div>
@@ -191,10 +241,11 @@ export default function CourseCreateForm() {
             </label>
             <select
               id="category_id"
-              className={inputClass}
+              className={fieldClass("category_id")}
               value={form.category_id}
               onChange={(e) => updateField("category_id", e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, category_id: true }))}
+              aria-invalid={Boolean(fieldError("category_id")) || undefined}
               disabled={isLoadingCategories}
             >
               <option value="">Chọn danh mục...</option>
@@ -204,9 +255,22 @@ export default function CourseCreateForm() {
                 </option>
               ))}
             </select>
-            {touched.category_id && errors.category_id ? (
-              <p className="mt-1 text-xs text-red-600">{errors.category_id}</p>
+            {categoryLoadError ? (
+              <div
+                role="alert"
+                className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              >
+                <span>{categoryLoadError}</span>
+                <button
+                  type="button"
+                  onClick={loadCategories}
+                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 transition hover:bg-red-100"
+                >
+                  Thử lại
+                </button>
+              </div>
             ) : null}
+            {renderError("category_id")}
           </div>
 
           <div>
@@ -215,7 +279,7 @@ export default function CourseCreateForm() {
             </label>
             <select
               id="level"
-              className={inputClass}
+              className={`${baseInputClass} ${normalInputClass}`}
               value={form.level}
               onChange={(e) => updateField("level", e.target.value as CourseLevel)}
             >
@@ -233,7 +297,7 @@ export default function CourseCreateForm() {
             </label>
             <input
               id="language"
-              className={inputClass}
+              className={`${baseInputClass} ${normalInputClass}`}
               value={form.language}
               onChange={(e) => updateField("language", e.target.value)}
               placeholder="English"
@@ -254,15 +318,14 @@ export default function CourseCreateForm() {
             </label>
             <input
               id="short_description"
-              className={inputClass}
+              className={fieldClass("short_description")}
               value={form.short_description}
               onChange={(e) => updateField("short_description", e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, short_description: true }))}
+              aria-invalid={Boolean(fieldError("short_description")) || undefined}
               placeholder="Improve IELTS Writing Task 1 and Task 2 effectively."
             />
-            {touched.short_description && errors.short_description ? (
-              <p className="mt-1 text-xs text-red-600">{errors.short_description}</p>
-            ) : null}
+            {renderError("short_description")}
           </div>
 
           <div>
@@ -272,15 +335,14 @@ export default function CourseCreateForm() {
             <textarea
               id="description"
               rows={4}
-              className={inputClass}
+              className={fieldClass("description")}
               value={form.description}
               onChange={(e) => updateField("description", e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+              aria-invalid={Boolean(fieldError("description")) || undefined}
               placeholder="This course helps students master IELTS Writing..."
             />
-            {touched.description && errors.description ? (
-              <p className="mt-1 text-xs text-red-600">{errors.description}</p>
-            ) : null}
+            {renderError("description")}
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
@@ -294,11 +356,13 @@ export default function CourseCreateForm() {
               <input
                 id="thumbnail_url"
                 type="url"
-                className={inputClass}
+                className={fieldClass("thumbnail_url")}
                 value={form.thumbnail_url}
                 onChange={(e) => updateField("thumbnail_url", e.target.value)}
+                aria-invalid={Boolean(fieldError("thumbnail_url")) || undefined}
                 placeholder="https://example.com/images/ielts-writing.jpg"
               />
+              {renderError("thumbnail_url")}
             </div>
 
             <div>
@@ -311,11 +375,13 @@ export default function CourseCreateForm() {
               <input
                 id="trailer_url"
                 type="url"
-                className={inputClass}
+                className={fieldClass("trailer_url")}
                 value={form.trailer_url}
                 onChange={(e) => updateField("trailer_url", e.target.value)}
+                aria-invalid={Boolean(fieldError("trailer_url")) || undefined}
                 placeholder="https://example.com/videos/ielts-writing-trailer.mp4"
               />
+              {renderError("trailer_url")}
             </div>
           </div>
         </div>
@@ -332,15 +398,14 @@ export default function CourseCreateForm() {
               id="price"
               type="number"
               min={0}
-              className={inputClass}
+              className={fieldClass("price")}
               value={form.price || ""}
               onChange={(e) => updateField("price", Number(e.target.value) || 0)}
               onBlur={() => setTouched((prev) => ({ ...prev, price: true }))}
+              aria-invalid={Boolean(fieldError("price")) || undefined}
               placeholder="199000"
             />
-            {touched.price && errors.price ? (
-              <p className="mt-1 text-xs text-red-600">{errors.price}</p>
-            ) : null}
+            {renderError("price")}
           </div>
 
           <div>
@@ -354,32 +419,19 @@ export default function CourseCreateForm() {
               id="original_price"
               type="number"
               min={0}
-              className={inputClass}
+              className={fieldClass("original_price")}
               value={form.original_price || ""}
               onChange={(e) =>
                 updateField("original_price", Number(e.target.value) || 0)
               }
               onBlur={() => setTouched((prev) => ({ ...prev, original_price: true }))}
+              aria-invalid={Boolean(fieldError("original_price")) || undefined}
               placeholder="399000"
             />
-            {touched.original_price && errors.original_price ? (
-              <p className="mt-1 text-xs text-red-600">{errors.original_price}</p>
-            ) : null}
+            {renderError("original_price")}
           </div>
         </div>
       </div>
-
-      {apiError ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {apiError}
-        </p>
-      ) : null}
-
-      {successMessage ? (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {successMessage}
-        </p>
-      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <button

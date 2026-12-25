@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { practiceTestService } from "@/services/practice-test.service";
 
 export function useSubmitAttempt() {
@@ -10,8 +11,10 @@ export function useSubmitAttempt() {
     try {
       await practiceTestService.submitAttempt(attemptId);
       return true;
-    } catch {
-      // ponytail: add toast on fail
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể nộp bài. Vui lòng thử lại.")
+      );
       return false;
     } finally {
       setLoading(false);

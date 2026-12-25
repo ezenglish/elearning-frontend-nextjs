@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { studentService } from "@/services/student.service";
 
 // ── Icons ──────────────────────────────────────────────
@@ -106,20 +107,27 @@ export default function StudentSessionDetailPage({
   const resolvedParams = use(params);
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const fetchDetail = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
+    try {
+      const data = await studentService.getSessionDetail(resolvedParams.sessionId);
+      setSession(data);
+    } catch (error) {
+      console.error("Failed to fetch session detail", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải thông tin buổi học. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [resolvedParams.sessionId]);
 
   useEffect(() => {
-    const fetchDetail = async () => {
-      try {
-        const data = await studentService.getSessionDetail(resolvedParams.sessionId);
-        setSession(data);
-      } catch (error) {
-        console.error("Failed to fetch session detail", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchDetail();
-  }, [resolvedParams.sessionId]);
+  }, [fetchDetail]);
 
   return (
     <DashboardLayout
@@ -142,6 +150,20 @@ export default function StudentSessionDetailPage({
       {isLoading ? (
         <div className="flex h-64 items-center justify-center text-slate-500">
           Đang tải thông tin...
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={fetchDetail}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
         </div>
       ) : !session ? (
         <div className="flex h-64 items-center justify-center text-red-500">

@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { flashcardService } from "@/services/flashcard";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 type Props = {
   isOpen: boolean;
@@ -15,7 +17,8 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
   const [mounted, setMounted] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const [result, setResult] = useState<{ imported: number; skipped: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -26,50 +29,59 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
   useEffect(() => {
     if (!isOpen) {
       setFile(null);
-      setError(null);
+      setFileError(null);
+      setTouched(false);
       setResult(null);
     }
   }, [isOpen]);
 
   if (!isOpen || !mounted) return null;
 
+  const clientError = !file ? "Vui lòng chọn file Excel trước." : "";
+  const error = fileError || (touched ? clientError : "");
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
+    setTouched(true);
     if (selected) {
       const ext = selected.name.split(".").pop()?.toLowerCase();
       if (ext !== "xlsx" && ext !== "xls") {
-        setError("Only .xlsx and .xls files are supported.");
+        setFileError("Chỉ hỗ trợ file .xlsx và .xls.");
         setFile(null);
         return;
       }
       setFile(selected);
-      setError(null);
+      setFileError(null);
       setResult(null);
     }
   };
 
   const handleUpload = async () => {
-    if (!file) {
-      setError("Please select a file first.");
-      return;
-    }
+    setTouched(true);
+    if (!file) return;
 
     setIsUploading(true);
-    setError(null);
+    setFileError(null);
     setResult(null);
 
     try {
       const response = await flashcardService.importFromExcel(studySetId, file);
-      setResult({
-        imported: response.imported ?? 0,
-        skipped: response.skipped ?? 0,
-      });
+      const imported = response.imported ?? 0;
+      const skipped = response.skipped ?? 0;
+      setResult({ imported, skipped });
+      notify.success(`Import thành công ${imported} thuật ngữ.`);
       onImported();
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Failed to import file. Please check the format and try again.";
-      setError(message);
+      const mapped = getApiFieldErrors(err);
+      const fieldMessage =
+        mapped.file || mapped.excel || mapped.fileUpload || mapped.file_upload;
+      if (fieldMessage) {
+        setFileError(fieldMessage);
+      } else {
+        notify.error(
+          getApiErrorMessage(err, "Import file thất bại. Vui lòng kiểm tra định dạng và thử lại.")
+        );
+      }
     } finally {
       setIsUploading(false);
     }
@@ -87,6 +99,7 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
           <h2 className="text-lg font-semibold text-slate-900">Import from Excel</h2>
           <button
             onClick={onClose}
+            aria-label="Đóng"
             className="text-slate-400 hover:text-slate-600 transition-colors p-1"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -94,12 +107,15 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
         </div>
 
         <div className="p-6 space-y-5">
-          <div className="rounded-xl border-2 border-dashed border-slate-200 p-8 text-center hover:border-blue-300 transition-colors bg-slate-50">
+          <div className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+            error ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-slate-50 hover:border-blue-300"
+          }`}>
             <input
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
               onChange={handleFileChange}
+              aria-invalid={Boolean(error) || undefined}
               className="hidden"
             />
             <div className="mx-auto mb-3 flex justify-center text-slate-300">
@@ -109,17 +125,21 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
               <p className="text-sm font-medium text-slate-700">{file.name}</p>
             ) : (
               <>
-                <p className="text-sm text-slate-500 mb-1">Click to select an Excel file</p>
-                <p className="text-xs text-slate-400">Supports .xlsx, .xls</p>
+                <p className="text-sm text-slate-500 mb-1">Chọn file Excel để tải lên</p>
+                <p className="text-xs text-slate-400">Hỗ trợ .xlsx, .xls</p>
               </>
             )}
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
             >
-              {file ? "Choose another file" : "Browse..."}
+              {file ? "Chọn file khác" : "Chọn file"}
             </button>
           </div>
+          {error && (
+            <p role="alert" className="text-sm text-red-600">{error}</p>
+          )}
 
           {/* Format hint */}
           <div className="rounded-lg bg-blue-50 border border-blue-100 p-4">
@@ -149,15 +169,9 @@ export default function ImportExcelModal({ isOpen, onClose, studySetId, onImport
               </tbody>
             </table>
             <p className="text-xs text-blue-600 mt-2">
-              Column D (definition) and E (synonyms) will be merged into definition, e.g. "tuân theo (comply with, follow)".
+              Column D (definition) and E (synonyms) will be merged into definition, e.g. &quot;tuân theo (comply with, follow)&quot;.
             </p>
           </div>
-
-          {error && (
-            <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-              <p className="text-sm text-red-600">{error}</p>
-            </div>
-          )}
 
           {result && (
             <div className="rounded-lg bg-green-50 border border-green-200 p-3">

@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { storage } from "@/lib/storage";
 import UserDropdown from "@/components/navbar/UserDropdown";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 function normalizeRole(role: unknown): string {
   return typeof role === "string" ? role.trim().toLowerCase() : "";
@@ -157,33 +158,8 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              {/* Notification bell — chỉ hiển thị khi ở dashboard */}
-              {isDashboardRoute && (
-                <button
-                  type="button"
-                  className="relative hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-500 transition hover:border-blue-300 hover:text-blue-600 sm:inline-flex"
-                  aria-label="Thông báo"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                  </svg>
-                  {/* Badge */}
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                    3
-                  </span>
-                </button>
-              )}
+              {/* Notification Center bell */}
+              <NotificationBell />
 
               {/* UserDropdown — single source of truth cho user actions */}
               <div className="hidden sm:block">

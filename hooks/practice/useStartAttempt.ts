@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { practiceTestService } from "@/services/practice-test.service";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { AttemptMode } from "@/types/practice";
 
@@ -21,8 +22,8 @@ export function useStartAttempt() {
         startedAt: result.started_at,
         durationMinutes: result.durationMinutes,
       };
-    } catch (err: any) {
-      const message = err?.response?.data?.message || "Không thể bắt đầu bài thi. Vui lòng thử lại.";
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, "Không thể bắt đầu bài thi. Vui lòng thử lại.");
       setError(message);
       setLoading(false);
       throw err;

@@ -7,7 +7,9 @@ import SortableSessionList from "@/components/teacher/SortableSessionList";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import { applySessionOrder } from "@/components/teacher/session-display";
-import Toast, { useToast } from "@/components/ui/toast";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { courseService } from "@/services/course.service";
 import { sessionService } from "@/services/session.service";
 import type { Course } from "@/types/course.type";
@@ -40,7 +42,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isReordering, setIsReordering] = useState(false);
-  const { toast, notify, dismiss } = useToast();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [materialsSession, setMaterialsSession] = useState<CourseSession | null>(null);
   const router = useRouter();
@@ -119,9 +120,21 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
 
     try {
       await sessionService.reorder(courseId, payload);
-    } catch {
+      notify.success("Sắp xếp lại buổi học thành công.");
+      addNotification({
+        category: "session_update",
+        title: "Sắp xếp lại buổi học",
+        message: "Thứ tự buổi học của khóa học vừa được cập nhật.",
+        href: `/dashboard/teacher/courses/${courseId}`,
+      });
+    } catch (error) {
       setSessions(previous);
-      notify("Không thể sắp xếp lại buổi học. Vui lòng thử lại.", "error");
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Không thể sắp xếp lại buổi học. Vui lòng thử lại."
+        )
+      );
     } finally {
       setIsReordering(false);
     }
@@ -148,17 +161,25 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
         >
           ← Quay lại
         </Link>
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => loadData()}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <Toast toast={toast} onDismiss={dismiss} />
-
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           <Link

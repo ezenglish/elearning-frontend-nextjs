@@ -2,6 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { notify } from "@/lib/notify";
 import { Flashcard } from "@/types/flashcard";
 
 type Props = {
@@ -32,6 +33,7 @@ export default function SortableFlashcardItem({ flashcard, onEdit, onDelete }: P
       const audio = new Audio(flashcard.audio_url);
       audio.play().catch(error => {
         console.error('Error playing audio:', error);
+        notify.error("Không thể phát âm thanh. Vui lòng thử lại.");
       });
     }
   };

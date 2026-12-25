@@ -4,7 +4,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
 import { ClassItem, StudentInClass } from "@/types/class";
 import AddStudentModal from "@/components/teacher/AddStudentModal";
@@ -57,15 +60,18 @@ const MOCK_COURSE_CONTENT = [
 export default function ClassDetailsPage() {
   const params = useParams();
   const classId = params.classId as string;
+  const confirm = useConfirm();
   
   const [activeTab, setActiveTab] = useState<"students" | "content" | "sessions">("students");
   const [classData, setClassData] = useState<ClassItem | null>(null);
   const [students, setStudents] = useState<StudentInClass[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isAddStudentModalOpen, setIsAddStudentModalOpen] = useState(false);
 
   const fetchData = async () => {
     try {
+      setLoadError("");
       const [cls, stus] = await Promise.all([
         classService.getClassDetails(classId),
         classService.getClassStudents(classId)
@@ -74,6 +80,9 @@ export default function ClassDetailsPage() {
       setStudents(stus);
     } catch (error) {
       console.error("Failed to fetch class details", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải thông tin lớp học. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
@@ -90,16 +99,27 @@ export default function ClassDetailsPage() {
   };
 
   const handleRemoveStudent = async (studentId: string) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa học viên này khỏi lớp?")) return;
+    const confirmed = await confirm({
+      title: "Xóa học viên khỏi lớp?",
+      description:
+        "Bạn có chắc chắn muốn xóa học viên này khỏi lớp? Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa học viên",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await classService.removeStudent(classId, studentId);
-      setStudents(students.filter(s => s.userId !== studentId)); // Assuming we remove by userId or mapping matches
+      setStudents(students.filter(s => s.userId !== studentId));
+      notify.success("Đã xóa học viên khỏi lớp.");
       // Reload students to be safe
       const updatedStudents = await classService.getClassStudents(classId);
       setStudents(updatedStudents);
     } catch (error) {
       console.error("Failed to remove student", error);
-      alert("Xóa học viên thất bại.");
+      notify.error(
+        getApiErrorMessage(error, "Xóa học viên thất bại. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -124,7 +144,28 @@ export default function ClassDetailsPage() {
         title="Không tìm thấy"
         sidebarItems={TEACHER_SIDEBAR_ITEMS}
       >
-        <div className="text-center py-12 text-slate-500">Không tìm thấy thông tin lớp học.</div>
+        <div className="mx-auto max-w-xl">
+          {loadError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  fetchData();
+                }}
+                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : (
+            <p className="text-center text-slate-500">Không tìm thấy thông tin lớp học.</p>
+          )}
+        </div>
       </DashboardLayout>
     );
   }

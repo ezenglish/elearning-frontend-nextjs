@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { studentService } from "@/services/student.service";
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -111,33 +112,22 @@ export default function MyCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await studentService.getMyClasses();
-        if (!cancelled) setCourses(data);
-      } catch (err) {
-        if (!cancelled) {
-          const msg =
-            err instanceof Error
-              ? err.message
-              : "Không thể tải danh sách lớp học.";
-          setError(msg);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await studentService.getMyClasses();
+      setCourses(data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Không thể tải danh sách lớp học."));
+    } finally {
+      setLoading(false);
     }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <DashboardLayout
@@ -176,7 +166,7 @@ export default function MyCoursesPage() {
           <button
             type="button"
             className="mt-4 rounded-xl bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
-            onClick={() => window.location.reload()}
+            onClick={load}
           >
             Thử lại
           </button>

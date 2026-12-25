@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { sessionService } from "@/services/session.service";
 import type { CourseSession } from "@/types/session.type";
 import SessionEditModal from "./SessionEditModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { addNotification } from "@/lib/notifications";
 
 function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {
   const base =
@@ -34,6 +38,7 @@ export default function SessionActions({
   onManageAssignments,
   compact = false,
 }: SessionActionsProps) {
+  const confirm = useConfirm();
   const [isDeleting, setIsDeleting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -53,18 +58,31 @@ export default function SessionActions({
   }, [menuOpen]);
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa "${session.title}"? Hành động này không thể hoàn tác.`
-    );
+    const confirmed = await confirm({
+      title: "Xóa buổi học?",
+      description: `Bạn có chắc muốn xóa buổi học "${session.title}"? Hành động này không thể hoàn tác.`,
+      confirmLabel: "Xóa buổi học",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     setIsDeleting(true);
     setMenuOpen(false);
     try {
       await sessionService.delete(courseId, session.id);
+      notify.success("Đã xóa buổi học.");
+      addNotification({
+        category: "session_update",
+        title: "Đã xóa buổi học",
+        message: `Buổi học "${session.title}" đã được xóa khỏi khóa học.`,
+        href: `/dashboard/teacher/courses/${courseId}`,
+      });
       onDeleted();
-    } catch {
-      window.alert("Không thể xóa buổi học. Vui lòng thử lại.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa buổi học. Vui lòng thử lại.")
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -81,6 +99,13 @@ export default function SessionActions({
   };
 
   const handleEditSuccess = (updated: CourseSession) => {
+    notify.success("Cập nhật buổi học thành công.");
+    addNotification({
+      category: "session_update",
+      title: "Cập nhật buổi học",
+      message: `Buổi học "${updated.title}" vừa được cập nhật thông tin.`,
+      href: `/dashboard/teacher/courses/${courseId}`,
+    });
     onEdited?.(updated);
   };
 

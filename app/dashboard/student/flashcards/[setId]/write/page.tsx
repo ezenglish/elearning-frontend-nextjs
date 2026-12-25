@@ -4,6 +4,8 @@ import Link from "next/link";
 import { FormEvent, use, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { AnswerResult, Flashcard, StudySet, TestQuestion } from "@/types/flashcard";
 
@@ -154,6 +156,11 @@ export default function WriteModePage({ params }: PageProps) {
         } else {
           await loadQuestion();
         }
+      } catch (error) {
+        console.error("Failed to initialize write mode", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể tải chế độ luyện viết. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
@@ -208,6 +215,9 @@ export default function WriteModePage({ params }: PageProps) {
       }
     } catch (error) {
       console.error("Failed to submit write answer", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể lưu câu trả lời. Vui lòng thử lại.")
+      );
       setResult({ correct: localCorrect, correctAnswer: correctTerm });
       if (localCorrect) {
         if (!currentQuestionFailed) {

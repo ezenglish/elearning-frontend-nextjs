@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface ShiftSessionsModalProps {
   isOpen: boolean;
@@ -24,10 +26,22 @@ export default function ShiftSessionsModal({
   const [days, setDays] = useState(7);
   const [hours, setHours] = useState(2);
   const [loading, setLoading] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   if (!isOpen) return null;
 
+  const activeValue = shiftType === "days" ? days : hours;
+  const validationError =
+    !Number.isFinite(activeValue) || activeValue < 1
+      ? shiftType === "days"
+        ? "Số ngày dời phải lớn hơn 0."
+        : "Số giờ dời phải lớn hơn 0."
+      : "";
+  const fieldError = touched ? validationError : "";
+
   const handleSubmit = async () => {
+    setTouched(true);
+    if (validationError) return;
     setLoading(true);
     try {
       if (shiftType === "days") {
@@ -38,7 +52,9 @@ export default function ShiftSessionsModal({
       onClose();
     } catch (error) {
       console.error("Failed to shift sessions", error);
-      alert("Dời lịch thất bại. Vui lòng thử lại.");
+      notify.error(
+        getApiErrorMessage(error, "Dời lịch thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }
@@ -95,9 +111,17 @@ export default function ShiftSessionsModal({
                 <input
                   type="number"
                   value={days}
-                  onChange={(e) => setDays(parseInt(e.target.value) || 0)}
+                  onChange={(e) => {
+                    setTouched(true);
+                    setDays(parseInt(e.target.value) || 0);
+                  }}
                   min={1}
-                  className="w-20 rounded-lg border border-slate-300 px-3 py-2 text-center text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  aria-invalid={Boolean(fieldError) || undefined}
+                  className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
+                    fieldError
+                      ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
+                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                  }`}
                 />
                 <button
                   onClick={() => setDays((d) => d + 1)}
@@ -107,6 +131,9 @@ export default function ShiftSessionsModal({
                 </button>
                 <span className="text-sm text-slate-500">ngày</span>
               </div>
+              <p className="mt-1 min-h-4 text-xs text-red-500">
+                {shiftType === "days" ? fieldError : ""}
+              </p>
             </div>
           )}
 
@@ -126,9 +153,17 @@ export default function ShiftSessionsModal({
                 <input
                   type="number"
                   value={hours}
-                  onChange={(e) => setHours(parseInt(e.target.value) || 0)}
+                  onChange={(e) => {
+                    setTouched(true);
+                    setHours(parseInt(e.target.value) || 0);
+                  }}
                   min={1}
-                  className="w-20 rounded-lg border border-slate-300 px-3 py-2 text-center text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  aria-invalid={Boolean(fieldError) || undefined}
+                  className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
+                    fieldError
+                      ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
+                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                  }`}
                 />
                 <button
                   onClick={() => setHours((h) => h + 1)}
@@ -138,6 +173,9 @@ export default function ShiftSessionsModal({
                 </button>
                 <span className="text-sm text-slate-500">giờ</span>
               </div>
+              <p className="mt-1 min-h-4 text-xs text-red-500">
+                {shiftType === "hours" ? fieldError : ""}
+              </p>
             </div>
           )}
 

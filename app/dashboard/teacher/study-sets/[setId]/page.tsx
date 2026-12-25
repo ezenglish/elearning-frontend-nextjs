@@ -7,6 +7,9 @@ import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import SortableFlashcardItem from "@/components/teacher/flashcard/SortableFlashcardItem";
 import FlashcardFormModal from "@/components/teacher/flashcard/FlashcardFormModal";
 import ImportExcelModal from "@/components/teacher/flashcard/ImportExcelModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { Flashcard, StudySet } from "@/types/flashcard";
 import { 
   DndContext, 
@@ -28,10 +31,12 @@ import { flashcardService } from "@/services/flashcard";
 export default function ManageFlashcardsPage({ params }: { params: Promise<{ setId: string }> }) {
   // Use React.use to unwrap params
   const { setId } = use(params);
+  const confirm = useConfirm();
   
   const [studySet, setStudySet] = useState<StudySet | null>(null);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -55,6 +60,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      setLoadError("");
       const setData = await flashcardService.getStudySetDetails(setId);
       const cardsData = await flashcardService.getFlashcards(setId);
       
@@ -62,6 +68,9 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
       setFlashcards(cardsData.sort((a, b) => (a.order_index || 0) - (b.order_index || 0)));
     } catch (error) {
       console.error("Failed to fetch data", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải study set. Vui lòng thử lại.")
+      );
     } finally {
       setIsLoading(false);
     }
@@ -95,29 +104,45 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         setFlashcards(prev => prev.map(c => 
           c.term_id === editingCard.term_id ? { ...c, ...data } as Flashcard : c
         ));
+        notify.success("Đã cập nhật flashcard.");
       } else {
         // Create
         const newCardData = await flashcardService.addFlashcard(setId, data as Omit<Flashcard, "term_id" | "order_index">);
         setFlashcards(prev => [...prev, newCardData]);
+        notify.success("Đã thêm flashcard.");
       }
       setIsModalOpen(false);
       setEditingCard(null);
     } catch (error) {
       console.error("Failed to save flashcard", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể lưu flashcard. Vui lòng thử lại.")
+      );
     }
   };
 
   const handleDeleteFlashcard = async (termId: string) => {
-    if (confirm("Are you sure you want to delete this flashcard?")) {
-      try {
-        await flashcardService.deleteFlashcard(termId);
-        setFlashcards(prev => prev.filter(c => c.term_id !== termId).map((c, i) => ({
-          ...c,
-          order_index: i + 1
-        })));
-      } catch (error) {
-        console.error("Failed to delete flashcard", error);
-      }
+    const confirmed = await confirm({
+      title: "Xóa flashcard?",
+      description: "Bạn có chắc chắn muốn xóa flashcard này? Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa flashcard",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      await flashcardService.deleteFlashcard(termId);
+      setFlashcards(prev => prev.filter(c => c.term_id !== termId).map((c, i) => ({
+        ...c,
+        order_index: i + 1
+      })));
+      notify.success("Đã xóa flashcard.");
+    } catch (error) {
+      console.error("Failed to delete flashcard", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa flashcard. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -154,6 +179,21 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
       <div className="space-y-8 max-w-5xl mx-auto">
+        {loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => fetchData()}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : null}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
             <div>

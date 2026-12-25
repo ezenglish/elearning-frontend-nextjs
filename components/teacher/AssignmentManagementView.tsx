@@ -10,7 +10,9 @@ import type { SessionAssignment } from "@/types/assignment.type";
 import type { CourseSession } from "@/types/session.type";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import Toast, { useToast } from "@/components/ui/toast";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import AssignmentFormModal from "./assignment/AssignmentFormModal";
 import CollapsibleSection from "./assignment/CollapsibleSection";
 import PartsPanel from "./assignment/PartsPanel";
@@ -64,7 +66,8 @@ export default function AssignmentManagementView({
   // Per-assignment deleting state
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { toast, notify, dismiss } = useToast();
+  const confirm = useConfirm();
+  const assignmentsHref = `/dashboard/teacher/courses/${courseId}/sessions/${sessionId}/assignments`;
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -119,19 +122,35 @@ export default function AssignmentManagementView({
       setAssignments((prev) =>
         prev.map((a) => (a.id === result.id ? result : a))
       );
-      notify("Đã cập nhật bài tập.", "success");
+      notify.success("Đã cập nhật bài tập.");
+      addNotification({
+        category: "assignment",
+        title: "Cập nhật bài tập",
+        message: `Bài tập "${result.title}" vừa được cập nhật.`,
+        href: assignmentsHref,
+      });
     } else {
       // Add new
       setAssignments((prev) => [...prev, result]);
       setExpandedMap((prev) => ({ ...prev, [result.id]: true }));
-      notify("Đã tạo bài tập mới.", "success");
+      notify.success("Đã tạo bài tập mới.");
+      addNotification({
+        category: "assignment",
+        title: "Bài tập mới",
+        message: `Bài tập "${result.title}" đã được tạo cho buổi học.`,
+        href: assignmentsHref,
+      });
     }
   };
 
   const handlePublish = async (assignment: SessionAssignment) => {
-    const confirmed = window.confirm(
-      "Xuất bản bài tập? Học viên sẽ có thể làm bài sau khi xuất bản."
-    );
+    const confirmed = await confirm({
+      title: "Xuất bản bài tập?",
+      description: `Học viên sẽ có thể làm bài tập "${assignment.title}" sau khi xuất bản.`,
+      confirmLabel: "Xuất bản",
+      cancelLabel: "Hủy",
+      variant: "primary",
+    });
     if (!confirmed) return;
 
     setPublishingId(assignment.id);
@@ -140,27 +159,43 @@ export default function AssignmentManagementView({
       setAssignments((prev) =>
         prev.map((a) => (a.id === updated.id ? updated : a))
       );
-      notify("Đã xuất bản bài tập thành công.", "success");
+      notify.success("Đã xuất bản bài tập thành công.");
+      addNotification({
+        category: "assignment",
+        title: "Đã xuất bản bài tập",
+        message: `Bài tập "${assignment.title}" đã được xuất bản và sẵn sàng cho học viên.`,
+        href: assignmentsHref,
+      });
     } catch (err) {
-      notify(getApiErrorMessage(err, "Không thể xuất bản bài tập."), "error");
+      notify.error(getApiErrorMessage(err, "Không thể xuất bản bài tập."));
     } finally {
       setPublishingId(null);
     }
   };
 
   const handleDelete = async (assignment: SessionAssignment) => {
-    const confirmed = window.confirm(
-      `Xóa bài tập "${assignment.title}"? Thao tác này không thể hoàn tác.`
-    );
+    const confirmed = await confirm({
+      title: "Xóa bài tập?",
+      description: `Xóa bài tập "${assignment.title}"? Thao tác này không thể hoàn tác.`,
+      confirmLabel: "Xóa bài tập",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     setDeletingId(assignment.id);
     try {
       await assignmentService.delete(assignment.id);
       setAssignments((prev) => prev.filter((a) => a.id !== assignment.id));
-      notify("Đã xóa bài tập.", "success");
+      notify.success("Đã xóa bài tập.");
+      addNotification({
+        category: "assignment",
+        title: "Đã xóa bài tập",
+        message: `Bài tập "${assignment.title}" đã được xóa khỏi buổi học.`,
+        href: assignmentsHref,
+      });
     } catch (err) {
-      notify(getApiErrorMessage(err, "Không thể xóa bài tập."), "error");
+      notify.error(getApiErrorMessage(err, "Không thể xóa bài tập."));
     } finally {
       setDeletingId(null);
     }
@@ -187,18 +222,25 @@ export default function AssignmentManagementView({
         >
           ← Quay lại buổi học
         </Link>
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => loadData()}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      <Toast toast={toast} onDismiss={dismiss} />
-
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -339,7 +381,7 @@ export default function AssignmentManagementView({
                   ) : null}
                 </div>
 
-                <PartsPanel assignmentId={assignment.id} onNotify={notify} />
+                <PartsPanel assignmentId={assignment.id} />
               </CollapsibleSection>
             );
           })}

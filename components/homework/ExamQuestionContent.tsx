@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { notify } from "@/lib/notify";
 
 export interface ExamOption {
   id: string;       // option_id (UUID)
@@ -40,7 +41,7 @@ function AudioPlayer({ url }: { url: string }) {
     if (playing) {
       a.pause();
     } else {
-      a.play().catch(() => {});
+      a.play().catch(() => notify.error("Không thể phát âm thanh. Vui lòng thử lại."));
     }
     setPlaying(!playing);
   }

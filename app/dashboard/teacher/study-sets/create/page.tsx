@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 
 export default function CreateStudySetPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -19,16 +22,45 @@ export default function CreateStudySetPage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    setErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const nextErrors: Record<string, string> = {};
+    if (!formData.title.trim()) nextErrors.title = "Vui lòng nhập tiêu đề study set.";
+    if (!["public", "private"].includes(formData.visibility)) {
+      nextErrors.visibility = "Vui lòng chọn chế độ hiển thị hợp lệ.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setIsSubmitting(true);
     try {
       const res = await flashcardService.createStudySet(formData);
+      notify.success("Tạo study set thành công.");
       router.push(`/dashboard/teacher/study-sets/${res.study_set_id}`);
     } catch (error) {
       console.error("Failed to create study set", error);
+      const fieldErrors = getApiFieldErrors(error);
+      const mapped: Record<string, string> = {};
+      if (fieldErrors.title || fieldErrors.name) mapped.title = fieldErrors.title || fieldErrors.name;
+      if (fieldErrors.description) mapped.description = fieldErrors.description;
+      if (fieldErrors.visibility) mapped.visibility = fieldErrors.visibility;
+      if (Object.keys(mapped).length > 0) {
+        setErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(error, "Không thể tạo study set. Vui lòng thử lại.")
+        );
+      }
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -55,7 +87,7 @@ export default function CreateStudySetPage() {
         </div>
 
         <div className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-slate-200">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} noValidate className="space-y-6">
             <div>
               <label htmlFor="title" className="block text-sm font-medium text-slate-700 mb-2">
                 Title *
@@ -68,9 +100,13 @@ export default function CreateStudySetPage() {
                 placeholder="e.g. TOEIC 600 Vocabulary"
                 value={formData.title}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
+                aria-invalid={!!errors.title}
+                className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors ${
+                  errors.title ? "border-red-500" : "border-slate-300"
+                }`}
                 autoFocus
               />
+              {errors.title && <p className="mt-1.5 text-xs text-red-600">{errors.title}</p>}
             </div>
 
             <div>
@@ -84,8 +120,12 @@ export default function CreateStudySetPage() {
                 placeholder="Briefly describe what this study set is about..."
                 value={formData.description}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
+                aria-invalid={!!errors.description}
+                className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors ${
+                  errors.description ? "border-red-500" : "border-slate-300"
+                }`}
               />
+              {errors.description && <p className="mt-1.5 text-xs text-red-600">{errors.description}</p>}
             </div>
 
             <div>
@@ -107,6 +147,7 @@ export default function CreateStudySetPage() {
                   ? "Public sets can be found by any student in the system." 
                   : "Private sets are hidden until you change their visibility or assign them to a class."}
               </p>
+              {errors.visibility && <p className="mt-1.5 text-xs text-red-600">{errors.visibility}</p>}
             </div>
 
             <div className="pt-6 border-t border-slate-100 flex items-center justify-end gap-4">

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { classService } from "@/services/class";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface AddStudentModalProps {
   isOpen: boolean;
@@ -13,27 +15,44 @@ interface AddStudentModalProps {
 export default function AddStudentModal({ isOpen, onClose, classId, onSuccess }: AddStudentModalProps) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   if (!isOpen) return null;
 
+  const clientError = !email.trim()
+    ? "Vui lòng nhập email học viên."
+    : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+      ? "Email không đúng định dạng."
+      : "";
+  const error = serverError || (touched ? clientError : "");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) {
-      setError("Vui lòng nhập email");
-      return;
-    }
-    
+    setTouched(true);
+    if (clientError) return;
+
     setLoading(true);
-    setError("");
-    
+    setServerError("");
+
     try {
       await classService.addStudentByEmail(classId, { email: email.trim() });
+      notify.success("Đã thêm học viên vào lớp.");
       setEmail("");
+      setTouched(false);
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Không thể thêm học viên. Vui lòng thử lại.");
+    } catch (err: unknown) {
+      const mapped = getApiFieldErrors(err);
+      if (mapped.email) {
+        setServerError(mapped.email);
+      } else if (mapped.email_address) {
+        setServerError(mapped.email_address);
+      } else {
+        notify.error(
+          getApiErrorMessage(err, "Không thể thêm học viên. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -46,6 +65,7 @@ export default function AddStudentModal({ isOpen, onClose, classId, onSuccess }:
           <h2 className="text-xl font-bold text-slate-900">Thêm học viên</h2>
           <button
             onClick={onClose}
+            aria-label="Đóng"
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -55,18 +75,27 @@ export default function AddStudentModal({ isOpen, onClose, classId, onSuccess }:
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="mb-4">
             <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Email học viên
+              Email học viên <span className="text-red-500">*</span>
             </label>
             <input
               type="email"
               id="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setServerError("");
+              }}
+              onBlur={() => setTouched(true)}
               placeholder="nhapemail@example.com"
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              aria-invalid={Boolean(error) || undefined}
+              className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 ${
+                error
+                  ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
+                  : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
+              }`}
               disabled={loading}
             />
             {error && <p className="mt-1.5 text-sm text-red-500">{error}</p>}

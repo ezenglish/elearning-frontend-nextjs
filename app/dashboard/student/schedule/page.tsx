@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { getApiErrorMessage } from "@/lib/api-error";
 import CalendarToolbar from "@/components/schedule/CalendarToolbar";
 import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
@@ -27,12 +28,15 @@ export default function StudentScheduleOverviewPage() {
 
   const [scheduleData, setScheduleData] = useState<StudentScheduleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
     const fetchSchedule = async () => {
       try {
         setIsLoading(true);
+        setLoadError("");
         const year = currentDate.getFullYear();
         const month = String(currentDate.getMonth() + 1).padStart(2, "0");
         const from = `${year}-${month}-01`;
@@ -45,6 +49,11 @@ export default function StudentScheduleOverviewPage() {
         }
       } catch (error) {
         console.error("Failed to fetch student schedule:", error);
+        if (isMounted) {
+          setLoadError(
+            getApiErrorMessage(error, "Không thể tải lịch học. Vui lòng thử lại.")
+          );
+        }
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -55,7 +64,7 @@ export default function StudentScheduleOverviewPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentDate.getFullYear(), currentDate.getMonth()]);
+  }, [currentDate.getFullYear(), currentDate.getMonth(), retryKey]);
 
   // Assign a color to each class
   const classColors = useMemo(() => {
@@ -156,6 +165,20 @@ export default function StudentScheduleOverviewPage() {
       {isLoading ? (
         <div className="flex h-64 items-center justify-center text-slate-500">
           Đang tải lịch học...
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setRetryKey((key) => key + 1)}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
         </div>
       ) : (
         <TeacherCalendar

@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { FileText, Headphones, BookOpen, Target, Play, Circle, CheckCircle2, Loader2 } from "lucide-react";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
 import { FULL_TEST_DURATION, LISTENING_DURATION, READING_DURATION, TOEIC_PARTS, partQuestionCount, partDuration } from "@/constants/exam-duration";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface TestModeModalProps {
   bookId: string;
@@ -32,6 +35,7 @@ interface TestModeModalProps {
 
 export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab = "exam", activeExamAttempt, activePracticeAttempt }: TestModeModalProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [selectedMockParts, setSelectedMockParts] = useState<number[]>([]);
   const [selectedPracticeParts, setSelectedPracticeParts] = useState<number[]>(TOEIC_PARTS.map((p) => p.id));
   const [isOpen, setIsOpen] = useState(false);
@@ -100,22 +104,39 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
       }
     } catch (err) {
       console.error("Failed to start mock test:", err);
+      notify.error(
+        getApiErrorMessage(err, "Không thể bắt đầu bài thi. Vui lòng thử lại.")
+      );
     }
   };
 
   const restart = async (mode: "exam" | "practice") => {
     const active = mode === "exam" ? activeExamAttempt : activePracticeAttempt;
     if (!active || active.status !== "in_progress") return;
-    const ok = window.confirm("Bạn đang có một bài chưa hoàn thành.\nNếu làm lại, bài hiện tại sẽ được bỏ và bạn sẽ bắt đầu một bài mới.");
+    const ok = await confirm({
+      title: "Làm lại bài?",
+      description:
+        "Bạn đang có một bài chưa hoàn thành. Nếu làm lại, bài hiện tại sẽ được bỏ và bạn sẽ bắt đầu một bài mới.",
+      confirmLabel: "Làm lại",
+      cancelLabel: "Hủy",
+      variant: "warning",
+    });
     if (!ok) return;
 
-    const attempt = await start(bookId, testId, mode, active.attemptId);
-    if (!attempt?.id) return;
-    const url = mode === "exam"
-      ? STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, attempt.id)
-      : `${STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, attempt.id)}?part=1&parts=${TOEIC_PARTS.map((p) => p.id).join(",")}`;
-    router.push(url);
-    setIsOpen(false);
+    try {
+      const attempt = await start(bookId, testId, mode, active.attemptId);
+      if (!attempt?.id) return;
+      const url = mode === "exam"
+        ? STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, attempt.id)
+        : `${STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, attempt.id)}?part=1&parts=${TOEIC_PARTS.map((p) => p.id).join(",")}`;
+      router.push(url);
+      setIsOpen(false);
+    } catch (err) {
+      console.error("Failed to restart attempt:", err);
+      notify.error(
+        getApiErrorMessage(err, "Không thể làm lại bài. Vui lòng thử lại.")
+      );
+    }
   };
 
   const handleStartPractice = async () => {
@@ -138,6 +159,9 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
       }
     } catch (err) {
       console.error("Failed to start practice:", err);
+      notify.error(
+        getApiErrorMessage(err, "Không thể bắt đầu luyện tập. Vui lòng thử lại.")
+      );
     }
   };
 

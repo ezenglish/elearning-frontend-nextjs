@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { practiceTestService } from "@/services/practice-test.service";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { ExamTest } from "@/types/practice";
 
 interface State {
@@ -24,8 +25,12 @@ export function useBookTests(bookId: string | null) {
     try {
       const tests = await practiceTestService.getBookTests(bookId);
       setState({ tests, loading: false, error: null });
-    } catch {
-      setState({ tests: [], loading: false, error: "Không thể tải danh sách bài test." });
+    } catch (err) {
+      setState({
+        tests: [],
+        loading: false,
+        error: getApiErrorMessage(err, "Không thể tải danh sách bài test."),
+      });
     }
   }, [bookId]);
 

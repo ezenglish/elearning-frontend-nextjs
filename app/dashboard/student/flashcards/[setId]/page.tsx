@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
@@ -41,26 +42,31 @@ export default function StudySetDetailPage({ params }: PageProps) {
   const [studySet, setStudySet] = useState<StudySet>();
   const [terms, setTerms] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const loadDetail = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setLoadError("");
+      const [set, flashcards] = await Promise.all([
+        flashcardService.getPublicStudySetDetails(setId),
+        flashcardService.getStudyFlashcards(setId).catch(() => flashcardService.getFlashcards(setId)),
+      ]);
+      setStudySet(set);
+      setTerms(flashcards);
+    } catch (error) {
+      console.error("Failed to load study set detail", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải thông tin study set. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [setId]);
 
   useEffect(() => {
-    async function loadDetail() {
-      try {
-        setIsLoading(true);
-        const [set, flashcards] = await Promise.all([
-          flashcardService.getPublicStudySetDetails(setId),
-          flashcardService.getStudyFlashcards(setId).catch(() => flashcardService.getFlashcards(setId)),
-        ]);
-        setStudySet(set);
-        setTerms(flashcards);
-      } catch (error) {
-        console.error("Failed to load study set detail", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
     loadDetail();
-  }, [setId]);
+  }, [loadDetail]);
 
   const meta = useMemo(() => getMeta(studySet), [studySet]);
 
@@ -84,6 +90,22 @@ export default function StudySetDetailPage({ params }: PageProps) {
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        </div>
+      ) : loadError ? (
+        <div className="soft-card p-10 text-center">
+          <p role="alert" className="text-lg font-semibold text-red-600">{loadError}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={loadDetail}
+              className="inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Thử lại
+            </button>
+            <Link href="/dashboard/student/flashcards" className="inline-flex rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Quay lại Flashcards
+            </Link>
+          </div>
         </div>
       ) : !studySet ? (
         <div className="soft-card p-10 text-center">

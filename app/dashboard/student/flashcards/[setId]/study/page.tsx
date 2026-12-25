@@ -4,6 +4,8 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
@@ -30,11 +32,14 @@ export default function FlashcardStudyPage({ params }: PageProps) {
   const [isAutoPlay, setIsAutoPlay] = useState(false);
   const [hideDefinition, setHideDefinition] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadStudyMode() {
       try {
         setIsLoading(true);
+        setLoadError("");
         const [cardsData, studySetData] = await Promise.all([
           flashcardService.getStudyFlashcards(setId),
           flashcardService.getPublicStudySetDetails(setId).catch(() => flashcardService.getStudySetDetails(setId)),
@@ -45,13 +50,16 @@ export default function FlashcardStudyPage({ params }: PageProps) {
         setStudySet(studySetData);
       } catch (error) {
         console.error("Failed to load flashcard study mode", error);
+        setLoadError(
+          getApiErrorMessage(error, "Không thể tải study set. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
     }
 
     loadStudyMode();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   const currentCard = cards[currentIndex];
   const progress = useMemo(() => (cards.length ? Math.round(((currentIndex + 1) / cards.length) * 100) : 0), [cards.length, currentIndex]);
@@ -113,8 +121,14 @@ export default function FlashcardStudyPage({ params }: PageProps) {
         next.add(currentCard.term_id);
       }
       setStarredIds(next);
+      notify.success(
+        isStarred ? "Đã bỏ đánh dấu từ yêu thích." : "Đã đánh dấu từ yêu thích."
+      );
     } catch (error) {
       console.error("Failed to toggle star", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật trạng thái yêu thích. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -142,6 +156,9 @@ export default function FlashcardStudyPage({ params }: PageProps) {
       goToNext();
     } catch (error) {
       console.error("Failed to submit flashcard review", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể lưu kết quả ôn tập. Vui lòng thử lại.")
+      );
       goToNext();
     }
   };
@@ -166,8 +183,14 @@ export default function FlashcardStudyPage({ params }: PageProps) {
         });
       }
       setMasteredIds(next);
+      notify.success(
+        isMastered ? "Đã bỏ đánh dấu từ đã thuộc." : "Đã đánh dấu từ đã thuộc."
+      );
     } catch (error) {
       console.error("Failed to toggle mastered", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật trạng thái đã thuộc. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -230,6 +253,20 @@ export default function FlashcardStudyPage({ params }: PageProps) {
         {isLoading ? (
           <div className="flex justify-center py-20">
             <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => setRetryKey((key) => key + 1)}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
           </div>
         ) : !currentCard ? (
           <div className="mx-auto max-w-2xl rounded-[2rem] bg-white p-10 text-center shadow-[0_12px_30px_rgba(15,23,42,0.10)]">

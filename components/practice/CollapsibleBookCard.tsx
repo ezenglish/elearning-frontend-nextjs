@@ -5,8 +5,10 @@ import Link from "next/link";
 import { ExamBookWithTests, ExamTestInBook, TestHistoryItem } from "@/types/practice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, HelpCircle, Trophy, ChevronDown, ChevronRight, RotateCcw, History, X, CheckCircle, Timer, ArrowRight, BookOpen, Play, Pencil, Trash2, Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { Clock, HelpCircle, Trophy, ChevronDown, ChevronRight, RotateCcw, History, X, CheckCircle, Timer, ArrowRight, BookOpen, Play, Pencil, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { TestModeModal } from "@/components/practice/TestModeModal";
 import { practiceTestService } from "@/services/practice-test.service";
 import { STUDENT_ROUTES } from "@/constants/routes";
@@ -99,26 +101,31 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
   bookId: string;
   testId: string;
 }) {
+  const confirm = useConfirm();
   const [items, setItems] = useState(history);
-  const [deletingItem, setDeletingItem] = useState<TestHistoryItem | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const active = items.filter((item) => item.status === "in_progress");
   const past = items.filter((item) => item.status !== "in_progress");
 
-  const confirmDelete = async () => {
-    if (!deletingItem) return;
-    setDeleting(true);
-    setError(null);
+  const handleDeleteItem = async (item: TestHistoryItem) => {
+    const confirmed = await confirm({
+      title: "Xóa lịch sử làm bài?",
+      description:
+        "Bạn có chắc muốn xóa lịch sử làm bài này? Nếu xóa, kết quả của lần làm bài này sẽ không còn hiển thị trong lịch sử.",
+      confirmLabel: "Xóa lịch sử",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
     try {
-      await practiceTestService.deleteAttemptHistory(deletingItem.attempt_id);
-      setItems((prev) => prev.filter((item) => item.attempt_id !== deletingItem.attempt_id));
-      setDeletingItem(null);
+      await practiceTestService.deleteAttemptHistory(item.attempt_id);
+      setItems((prev) => prev.filter((row) => row.attempt_id !== item.attempt_id));
+      notify.success("Đã xóa lịch sử làm bài.");
     } catch (err) {
       console.error("Failed to delete attempt history:", err);
-      setError("Không thể xóa lịch sử làm bài. Vui lòng thử lại.");
-    } finally {
-      setDeleting(false);
+      notify.error(
+        getApiErrorMessage(err, "Không thể xóa lịch sử làm bài. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -152,7 +159,7 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
               {(item.status === "completed" || item.status === "auto_submitted") && (
                 <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
               )}
-              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => setDeletingItem(item)}>
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => handleDeleteItem(item)}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" />Xóa
               </Button>
             </>
@@ -176,19 +183,6 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
           {past.map(renderItem)}
         </div>
       )}
-      <Dialog open={!!deletingItem} onOpenChange={(open) => { if (!open) { setDeletingItem(null); setError(null); } }}>
-        <DialogContent className="max-w-sm">
-          <DialogTitle>Xóa lịch sử làm bài</DialogTitle>
-          <DialogDescription>Bạn có chắc muốn xóa lịch sử làm bài này? Nếu xóa, kết quả của lần làm bài này sẽ không còn hiển thị trong lịch sử.</DialogDescription>
-          {error && <p className="text-sm text-red-500">{error}</p>}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeletingItem(null); setError(null); }} disabled={deleting}>Hủy</Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={deleting} className="bg-red-600 hover:bg-red-700 text-white">
-              {deleting && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Xóa
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -197,19 +191,26 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState<TestHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
-  const fetchHistory = async () => {
-    if (history.length > 0) {
+  const fetchHistory = async (force = false) => {
+    if (historyLoaded && !force && history.length > 0) {
       setShowHistory(true);
       return;
     }
     setLoadingHistory(true);
+    setHistoryError("");
     try {
       const data = await practiceTestService.getTestHistory(test.id);
       setHistory(data);
+      setHistoryLoaded(true);
       setShowHistory(true);
     } catch (error) {
       console.error("Failed to fetch history:", error);
+      setHistoryError(
+        getApiErrorMessage(error, "Không thể tải lịch sử làm bài. Vui lòng thử lại.")
+      );
     } finally {
       setLoadingHistory(false);
     }
@@ -263,7 +264,7 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
                 size="icon"
                 variant="ghost"
                 className="h-9 w-9 rounded-xl hover:bg-gray-100"
-                onClick={fetchHistory}
+                onClick={() => fetchHistory()}
                 disabled={loadingHistory}
                 title="Xem lịch sử làm bài"
               >
@@ -301,6 +302,22 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
           </div>
         </div>
       </div>
+      {historyError ? (
+        <div
+          role="alert"
+          className="mt-2 flex flex-col items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{historyError}</span>
+          <button
+            type="button"
+            onClick={() => fetchHistory(true)}
+            disabled={loadingHistory}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : null}
       {showHistory && <HistoryPanel history={history} onClose={() => setShowHistory(false)} bookId={bookId} testId={test.id} />}
     </div>
   );

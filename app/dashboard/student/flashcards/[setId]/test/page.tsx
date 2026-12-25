@@ -4,6 +4,8 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, TestAnswer, TestQuestion, TestQuestionType, TestResult } from "@/types/flashcard";
 
@@ -192,11 +194,14 @@ export default function TestModePage({ params }: PageProps) {
   const [termDetails, setTermDetails] = useState<Record<string, TermReviewDetail>>({});
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("wrong");
   const [openReviewKey, setOpenReviewKey] = useState<string>();
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadTest() {
       try {
         setIsLoading(true);
+        setLoadError("");
         const cards = await flashcardService.getStudyFlashcards(setId).catch(() => flashcardService.getFlashcards(setId));
         setTermCount(cards.length);
         setTermDetails(
@@ -216,13 +221,16 @@ export default function TestModePage({ params }: PageProps) {
         setQuestions(normalizeGeneratedTest(data).slice(0, 12));
       } catch (error) {
         console.error("Failed to generate test", error);
+        setLoadError(
+          getApiErrorMessage(error, "Không thể tạo đề kiểm tra. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
     }
 
     loadTest();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   useEffect(() => {
     if (isLoading || result) return;
@@ -351,6 +359,9 @@ export default function TestModePage({ params }: PageProps) {
       setResult(response);
     } catch (error) {
       console.error("Failed to submit test", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể nộp bài kiểm tra. Vui lòng thử lại.")
+      );
       const correct = reviewItems.filter((item) => item.isCorrect).length;
       setResult({ score: correct, accuracy: questions.length ? Math.round((correct / questions.length) * 100) : 0 });
     } finally {
@@ -398,6 +409,20 @@ export default function TestModePage({ params }: PageProps) {
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => setRetryKey((key) => key + 1)}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
         </div>
       ) : (
         <div className="mx-auto max-w-5xl pb-24">

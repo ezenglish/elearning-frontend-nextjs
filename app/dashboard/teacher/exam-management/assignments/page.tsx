@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,6 +33,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/axios";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { addNotification } from "@/lib/notifications";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type ExamAssignment = {
   id: string;
@@ -86,23 +90,67 @@ function CreateAssignmentDialog({
   const [description, setDescription] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("120");
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const clearError = (field: string) =>
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
+    const nextErrors: Record<string, string> = {};
+    if (!title.trim()) nextErrors.title = "Vui lòng nhập tiêu đề đề thi.";
+    const durationValue = Number(durationMinutes);
+    if (!durationMinutes.trim() || !Number.isFinite(durationValue) || durationValue <= 0) {
+      nextErrors.durationMinutes = "Thời gian làm bài phải lớn hơn 0 phút.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
+    setSubmitting(true);
     try {
       const res = await api.post("/teacher/exam-assignments", {
         title,
         description,
-        durationMinutes: Number(durationMinutes),
+        durationMinutes: durationValue,
       });
       const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
-      onCreated(normalizeAssignment(raw));
+      const created = normalizeAssignment(raw);
+      onCreated(created);
+      addNotification({
+        category: "assignment",
+        title: "Đề thi mới được tạo",
+        message: `Đề thi "${created.title}" đã được tạo và sẵn sàng để thêm câu hỏi.`,
+        href: `/dashboard/teacher/exam-management/assignments/${created.id}`,
+        dedupeKey: `assignment-created:${created.id}`,
+      });
+      notify.success("Tạo đề thi thành công.");
       setTitle("");
       setDescription("");
       setDurationMinutes("120");
+      setErrors({});
       onOpenChange(false);
+    } catch (error) {
+      const fieldErrors = getApiFieldErrors(error);
+      const mapped: Record<string, string> = {};
+      if (fieldErrors.title) mapped.title = fieldErrors.title;
+      if (fieldErrors.description) mapped.description = fieldErrors.description;
+      const durationError =
+        fieldErrors.durationMinutes ??
+        fieldErrors.duration_minutes ??
+        fieldErrors.duration;
+      if (durationError) mapped.durationMinutes = durationError;
+      if (Object.keys(mapped).length > 0) {
+        setErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(error, "Không thể tạo đề thi. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -117,25 +165,56 @@ function CreateAssignmentDialog({
             Tạo một đề thi mới. Bạn có thể thêm câu hỏi sau khi tạo.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-5 py-2">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5 py-2">
           <div className="space-y-2">
             <Label htmlFor="title" className="font-medium text-gray-700">Tiêu đề</Label>
-            <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="e.g. ETS 2024 Test 1" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input
+              id="title"
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                clearError("title");
+              }}
+              required
+              aria-invalid={!!errors.title}
+              placeholder="e.g. ETS 2024 Test 1"
+              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.title ? "border-red-500" : "border-gray-200"}`}
+            />
+            {errors.title && <p className="text-xs text-red-600">{errors.title}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
             <Textarea
               id="description"
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Brief description of this assignment"
+              onChange={(event) => {
+                setDescription(event.target.value);
+                clearError("description");
+              }}
+              aria-invalid={!!errors.description}
+              placeholder="Mô tả ngắn về đề thi"
               rows={3}
-              className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none"
+              className={`rounded-xl focus-visible:ring-[#2B59FF] resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
             />
+            {errors.description && <p className="text-xs text-red-600">{errors.description}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="duration" className="font-medium text-gray-700">Thời gian (phút)</Label>
-            <Input id="duration" type="number" min="1" value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} required placeholder="120" className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input
+              id="duration"
+              type="number"
+              min="1"
+              value={durationMinutes}
+              onChange={(event) => {
+                setDurationMinutes(event.target.value);
+                clearError("durationMinutes");
+              }}
+              required
+              aria-invalid={!!errors.durationMinutes}
+              placeholder="120"
+              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.durationMinutes ? "border-red-500" : "border-gray-200"}`}
+            />
+            {errors.durationMinutes && <p className="text-xs text-red-600">{errors.durationMinutes}</p>}
           </div>
           <DialogFooter className="mt-6 gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
@@ -194,101 +273,71 @@ function ImportDialog({
   );
 }
 
-function DeleteDialog({
-  open,
-  onOpenChange,
-  title,
-  onConfirm,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  title: string;
-  onConfirm: () => Promise<void>;
-}) {
-  const [deleting, setDeleting] = useState(false);
-
-  async function handleDelete() {
-    setDeleting(true);
-
-    try {
-      await onConfirm();
-      onOpenChange(false);
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <div className="mx-auto w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mb-4">
-            <Trash2 className="h-6 w-6 text-red-500" />
-          </div>
-          <DialogTitle className="text-xl font-bold text-center text-gray-900">Xóa đề thi</DialogTitle>
-          <DialogDescription className="text-center text-[#6B7280]">
-            Bạn có chắc chắn muốn xóa <span className="font-semibold text-gray-900">&ldquo;{title}&rdquo;</span>? Hành động này không thể hoàn tác.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="mt-6 flex sm:justify-center gap-3">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl flex-1 border-gray-200 text-gray-700 hover:bg-gray-50">
-            Hủy
-          </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="rounded-xl flex-1 bg-red-500 hover:bg-red-600 text-white">
-            {deleting ? "Đang xóa..." : "Xóa"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function ExamAssignmentsPage() {
+  const confirm = useConfirm();
   const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{
-    id: string;
-    title: string;
-  } | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadAssignments() {
-      try {
-        const res = await api.get("/teacher/exam-assignments");
-        if (!cancelled) {
-          setAssignments(unwrapList(res.data).map(normalizeAssignment));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const loadAssignments = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError("");
+      const res = await api.get("/teacher/exam-assignments");
+      setAssignments(unwrapList(res.data).map(normalizeAssignment));
+    } catch (error) {
+      console.error("Failed to load exam assignments:", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải danh sách đề thi. Vui lòng thử lại.")
+      );
+    } finally {
+      setLoading(false);
     }
-
-    loadAssignments();
-
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
-  async function deleteAssignment(id: string) {
-    await api.delete(`/teacher/exam-assignments/${id}`);
-    setAssignments((items) => items.filter((item) => item.id !== id));
+  useEffect(() => {
+    loadAssignments();
+  }, [loadAssignments]);
+
+  async function deleteAssignment(id: string, title: string) {
+    const confirmed = await confirm({
+      title: "Xóa đề thi",
+      description: `Bạn có chắc chắn muốn xóa "${title}"? Hành động này không thể hoàn tác.`,
+      confirmLabel: "Xóa đề thi",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      await api.delete(`/teacher/exam-assignments/${id}`);
+      setAssignments((items) => items.filter((item) => item.id !== id));
+      notify.success("Đã xóa đề thi.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa đề thi. Vui lòng thử lại.")
+      );
+    }
   }
 
-  async function exportAssignment(id: string) {
-    const res = await api.get(`/teacher/exam-assignments/${id}/export`, {
-      responseType: "blob",
-    });
-    const url = URL.createObjectURL(res.data);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `exam-assignment-${id}.xlsx`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  async function exportAssignment(id: string, title: string) {
+    try {
+      const res = await api.get(`/teacher/exam-assignments/${id}/export`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `exam-assignment-${id}.xlsx`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      notify.success(`Đã xuất file đề thi "${title}".`);
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xuất đề thi. Vui lòng thử lại.")
+      );
+    }
   }
 
   const getStatusBadge = (status: string) => {
@@ -339,6 +388,20 @@ export default function ExamAssignmentsPage() {
           <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
             Đang tải dữ liệu...
           </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadAssignments}
+              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            >
+              Thử lại
+            </button>
+          </div>
         ) : assignments.length === 0 ? (
           <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
             Chưa có đề thi nào.
@@ -367,16 +430,14 @@ export default function ExamAssignmentsPage() {
                       Chỉnh sửa
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]" onClick={() => exportAssignment(a.id)}>
+                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]" onClick={() => exportAssignment(a.id, a.title)}>
                       <Download className="mr-2 h-4 w-4" />
                       Xuất đề
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
                     <DropdownMenuItem
                       className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
-                      onClick={() =>
-                        setDeleteTarget({ id: a.id, title: a.title })
-                      }
+                      onClick={() => deleteAssignment(a.id, a.title)}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       Xóa
@@ -413,14 +474,6 @@ export default function ExamAssignmentsPage() {
         onCreated={(assignment) => setAssignments((items) => [assignment, ...items])}
       />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
-      {deleteTarget && (
-        <DeleteDialog
-          open={!!deleteTarget}
-          onOpenChange={(v) => !v && setDeleteTarget(null)}
-          title={deleteTarget.title}
-          onConfirm={() => deleteAssignment(deleteTarget.id)}
-        />
-      )}
     </div>
   );
 }

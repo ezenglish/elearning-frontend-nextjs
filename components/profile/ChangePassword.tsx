@@ -1,33 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { notify } from "@/lib/notify";
+
+type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 
 export default function ChangePassword() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [touched, setTouched] = useState<Record<PasswordField, boolean>>({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
   const [isUpdating, setIsUpdating] = useState(false);
-  const [message, setMessage] = useState("");
+
+  const errors = useMemo(() => {
+    const next: Partial<Record<PasswordField, string>> = {};
+    if (!currentPassword) {
+      next.currentPassword = "Vui lòng nhập mật khẩu hiện tại.";
+    }
+    if (!newPassword) {
+      next.newPassword = "Vui lòng nhập mật khẩu mới.";
+    } else if (newPassword.length < 8) {
+      next.newPassword = "Mật khẩu mới cần ít nhất 8 ký tự.";
+    } else if (newPassword === currentPassword) {
+      next.newPassword = "Mật khẩu mới phải khác mật khẩu hiện tại.";
+    }
+    if (!confirmPassword) {
+      next.confirmPassword = "Vui lòng xác nhận mật khẩu mới.";
+    } else if (newPassword !== confirmPassword) {
+      next.confirmPassword = "Mật khẩu xác nhận chưa khớp.";
+    }
+    return next;
+  }, [currentPassword, newPassword, confirmPassword]);
+
+  const touch = (field: PasswordField) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const fieldError = (field: PasswordField) =>
+    touched[field] ? errors[field] ?? "" : "";
 
   const onUpdatePassword = async () => {
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setMessage("Vui lòng điền đầy đủ thông tin mật khẩu.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setMessage("Mật khẩu mới và xác nhận mật khẩu chưa khớp.");
-      return;
-    }
+    setTouched({
+      currentPassword: true,
+      newPassword: true,
+      confirmPassword: true,
+    });
+    if (Object.keys(errors).length > 0) return;
 
     setIsUpdating(true);
-    setMessage("");
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setMessage("Cập nhật mật khẩu thành công.");
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setIsUpdating(false);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      notify.success("Cập nhật mật khẩu thành công.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setTouched({
+        currentPassword: false,
+        newPassword: false,
+        confirmPassword: false,
+      });
+    } catch {
+      notify.error("Không thể cập nhật mật khẩu. Vui lòng thử lại.");
+    } finally {
+      setIsUpdating(false);
+    }
   };
+
+  const inputClass = (invalid: boolean) =>
+    `h-12 w-full rounded-xl border px-4 text-sm text-slate-900 outline-none transition focus:ring-2 ${
+      invalid
+        ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-200"
+        : "border-slate-300 focus:border-blue-500 focus:ring-blue-200"
+    }`;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -45,8 +93,14 @@ export default function ChangePassword() {
             type="password"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+            onBlur={() => touch("currentPassword")}
+            aria-invalid={Boolean(fieldError("currentPassword")) || undefined}
+            autoComplete="current-password"
+            className={inputClass(Boolean(fieldError("currentPassword")))}
           />
+          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+            {fieldError("currentPassword")}
+          </span>
         </label>
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700">
@@ -56,8 +110,14 @@ export default function ChangePassword() {
             type="password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+            onBlur={() => touch("newPassword")}
+            aria-invalid={Boolean(fieldError("newPassword")) || undefined}
+            autoComplete="new-password"
+            className={inputClass(Boolean(fieldError("newPassword")))}
           />
+          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+            {fieldError("newPassword")}
+          </span>
         </label>
         <label className="block">
           <span className="mb-2 block text-sm font-semibold text-slate-700">
@@ -67,8 +127,14 @@ export default function ChangePassword() {
             type="password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+            onBlur={() => touch("confirmPassword")}
+            aria-invalid={Boolean(fieldError("confirmPassword")) || undefined}
+            autoComplete="new-password"
+            className={inputClass(Boolean(fieldError("confirmPassword")))}
           />
+          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+            {fieldError("confirmPassword")}
+          </span>
         </label>
       </div>
 
@@ -82,8 +148,6 @@ export default function ChangePassword() {
           {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
         </button>
       </div>
-      <p className="mt-3 min-h-5 text-sm text-blue-600">{message}</p>
     </section>
   );
 }
-

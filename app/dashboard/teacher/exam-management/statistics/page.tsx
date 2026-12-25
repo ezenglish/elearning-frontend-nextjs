@@ -29,6 +29,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Eye, Users, TrendingUp, Award, Clock, CheckCircle } from "lucide-react";
 import api from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 import Link from "next/link";
 
 function formatDate(dateString: string) {
@@ -116,6 +117,8 @@ export default function ExamStatisticsPage() {
   const [testStats, setTestStats] = useState<TestStats | null>(null);
   const [partStats, setPartStats] = useState<PartStat[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,9 +130,15 @@ export default function ExamStatisticsPage() {
           setSelectedBook(data[0].book_id);
         }
       }
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải danh sách bộ đề. Vui lòng thử lại.")
+        );
+      }
+    });
     return () => { cancelled = true; };
-  }, []);
+  }, [retryKey]);
 
   useEffect(() => {
     if (!selectedBook) return;
@@ -144,16 +153,28 @@ export default function ExamStatisticsPage() {
           setSelectedTest("");
         }
       }
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải danh sách bài test. Vui lòng thử lại.")
+        );
+      }
+    });
 
     api.get(`/teacher/exam-books/${selectedBook}/statistics`).then(res => {
       if (!cancelled) {
         setBookStats((res.data as any)?.data ?? res.data);
       }
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải thống kê bộ đề. Vui lòng thử lại.")
+        );
+      }
+    });
 
     return () => { cancelled = true; };
-  }, [selectedBook]);
+  }, [selectedBook, retryKey]);
 
   useEffect(() => {
     if (!selectedTest) {
@@ -165,11 +186,23 @@ export default function ExamStatisticsPage() {
     let cancelled = false;
     api.get(`/teacher/exam-tests/${selectedTest}/statistics`).then(res => {
       if (!cancelled) setTestStats((res.data as any)?.data ?? res.data);
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải thống kê bài test. Vui lòng thử lại.")
+        );
+      }
+    });
 
     api.get(`/teacher/exam-tests/${selectedTest}/parts`).then(res => {
       if (!cancelled) setPartStats((res.data as any)?.data ?? res.data);
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải thống kê từng phần. Vui lòng thử lại.")
+        );
+      }
+    });
 
     api.get(`/teacher/exam-tests/${selectedTest}/attempts`).then(res => {
       if (!cancelled) {
@@ -184,10 +217,16 @@ export default function ExamStatisticsPage() {
           date: formatDate(a.started_at),
         })));
       }
-    }).catch(console.error);
+    }).catch((error) => {
+      if (!cancelled) {
+        setLoadError((prev) =>
+          prev || getApiErrorMessage(error, "Không thể tải danh sách lượt làm bài. Vui lòng thử lại.")
+        );
+      }
+    });
 
     return () => { cancelled = true; };
-  }, [selectedTest]);
+  }, [selectedTest, retryKey]);
 
   return (
     <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
@@ -197,6 +236,25 @@ export default function ExamStatisticsPage() {
           Xem phân tích hiệu quả cho các bộ đề và bài kiểm tra.
         </p>
       </div>
+
+      {loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError("");
+              setRetryKey((key) => key + 1);
+            }}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : null}
 
       <Tabs defaultValue="book" className="w-full">
         <TabsList className="bg-white p-1 rounded-2xl border border-gray-100 shadow-sm mb-6 h-auto flex flex-wrap sm:flex-nowrap">
@@ -217,7 +275,7 @@ export default function ExamStatisticsPage() {
             <Label className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[80px]">
               Chọn bộ đề
             </Label>
-            <Select value={selectedBook} onValueChange={setSelectedBook}>
+            <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
               <SelectTrigger className="w-full sm:w-[280px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                 <SelectValue />
               </SelectTrigger>
@@ -270,7 +328,7 @@ export default function ExamStatisticsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-[24px] shadow-sm border-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
-              <Select value={selectedBook} onValueChange={setSelectedBook}>
+              <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
                 <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                   <SelectValue />
                 </SelectTrigger>
@@ -286,7 +344,7 @@ export default function ExamStatisticsPage() {
             <div className="hidden sm:block w-px h-8 bg-gray-100"></div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
-              <Select value={selectedTest} onValueChange={setSelectedTest}>
+              <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
                 <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                   <SelectValue placeholder="Chọn test..." />
                 </SelectTrigger>
@@ -371,7 +429,7 @@ export default function ExamStatisticsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-[24px] shadow-sm border-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
-              <Select value={selectedBook} onValueChange={setSelectedBook}>
+              <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
                 <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                   <SelectValue />
                 </SelectTrigger>
@@ -387,7 +445,7 @@ export default function ExamStatisticsPage() {
             <div className="hidden sm:block w-px h-8 bg-gray-100"></div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
-              <Select value={selectedTest} onValueChange={setSelectedTest}>
+              <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
                 <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
                   <SelectValue placeholder="Chọn test..." />
                 </SelectTrigger>

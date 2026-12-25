@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getApiErrorMessage } from "@/lib/api-error";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { addNotification } from "@/lib/notifications";
+import { notify } from "@/lib/notify";
 import { sessionService } from "@/services/session.service";
 import type { CourseSession } from "@/types/session.type";
 
@@ -12,13 +14,19 @@ type SessionEditModalProps = {
   onSuccess: (updated: CourseSession) => void;
 };
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const baseInputClass =
+  "mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition";
+const normalInputClass =
+  "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const invalidInputClass =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-400/20";
 
 type FormState = {
   title: string;
   description: string;
 };
+
+type FieldKey = keyof FormState;
 
 export default function SessionEditModal({
   session,
@@ -28,8 +36,8 @@ export default function SessionEditModal({
 }: SessionEditModalProps) {
   const [form, setForm] = useState<FormState>({ title: "", description: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
 
   // Sync form when the session changes or modal opens
   useEffect(() => {
@@ -38,7 +46,7 @@ export default function SessionEditModal({
         title: session.title,
         description: session.content ?? "",
       });
-      setApiError("");
+      setServerErrors({});
       setTouched({});
     }
   }, [open, session]);
@@ -54,14 +62,26 @@ export default function SessionEditModal({
   }, [open, onClose]);
 
   const errors = useMemo(() => {
-    const next: Record<string, string> = {};
+    const next: Partial<Record<FieldKey, string>> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề buổi học.";
     return next;
   }, [form]);
 
-  const updateField = (key: keyof FormState, value: string) => {
+  const updateField = (key: FieldKey, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setServerErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
+
+  const fieldError = (field: FieldKey) =>
+    serverErrors[field] || (touched[field] ? errors[field] ?? "" : "");
+
+  const fieldClass = (field: FieldKey) =>
+    `${baseInputClass} ${fieldError(field) ? invalidInputClass : normalInputClass}`;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -69,17 +89,34 @@ export default function SessionEditModal({
     if (Object.keys(errors).length > 0 || !session) return;
 
     setIsSubmitting(true);
-    setApiError("");
+    setServerErrors({});
 
     try {
       const updated = await sessionService.update(session.id, {
         title: form.title.trim(),
         description: form.description.trim() || undefined,
       });
+      notify.success("Cập nhật buổi học thành công.");
+      addNotification({
+        category: "session_update",
+        title: "Cập nhật buổi học",
+        message: `Buổi học "${updated.title}" vừa được cập nhật thông tin.`,
+        href: `/dashboard/teacher/courses/${session.course_id}`,
+      });
       onSuccess(updated);
       onClose();
     } catch (err) {
-      setApiError(getApiErrorMessage(err, "Không thể cập nhật buổi học."));
+      const mapped: Partial<Record<FieldKey, string>> = {};
+      for (const [key, message] of Object.entries(getApiFieldErrors(err))) {
+        if (key === "title" || key === "description") mapped[key] = message;
+      }
+      if (Object.keys(mapped).length > 0) {
+        setServerErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(err, "Không thể cập nhật buổi học. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -133,14 +170,15 @@ export default function SessionEditModal({
               <input
                 id="edit-session-title"
                 type="text"
-                className={inputClass}
+                className={fieldClass("title")}
                 value={form.title}
                 onChange={(e) => updateField("title", e.target.value)}
                 onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+                aria-invalid={Boolean(fieldError("title")) || undefined}
                 placeholder="Buổi 1 TOEIC Vocabulary"
               />
-              {touched.title && errors.title ? (
-                <p className="mt-1 text-xs text-red-600">{errors.title}</p>
+              {fieldError("title") ? (
+                <p className="mt-1 text-xs text-red-600">{fieldError("title")}</p>
               ) : null}
             </div>
 
@@ -152,21 +190,19 @@ export default function SessionEditModal({
               <textarea
                 id="edit-session-desc"
                 rows={3}
-                className={inputClass}
+                className={fieldClass("description")}
                 value={form.description}
                 onChange={(e) => updateField("description", e.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+                aria-invalid={Boolean(fieldError("description")) || undefined}
                 placeholder="100 từ vựng chủ đề Office"
               />
+              {fieldError("description") ? (
+                <p className="mt-1 text-xs text-red-600">{fieldError("description")}</p>
+              ) : null}
             </div>
 
           </div>
-
-          {/* API error */}
-          {apiError ? (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {apiError}
-            </p>
-          ) : null}
 
           {/* Footer actions */}
           <div className="mt-6 flex flex-wrap-reverse items-center justify-end gap-3 border-t border-slate-100 pt-5">

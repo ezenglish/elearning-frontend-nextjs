@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { studentService } from "@/services/student.service";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
@@ -75,28 +76,30 @@ export default function ClassDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchClassDetail = async () => {
-      try {
-        setLoading(true);
-        const data = await studentService.getClassDetail(classId);
-        if (!data) {
-          setError("Bạn không có quyền xem lớp học này hoặc lớp học không tồn tại");
-        } else {
-          setClassDetail(data);
-        }
-      } catch (err) {
-        console.error("Error fetching class detail:", err);
-        setError("Không thể tải thông tin lớp học");
-      } finally {
-        setLoading(false);
+  const fetchClassDetail = useCallback(async () => {
+    if (!classId) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await studentService.getClassDetail(classId);
+      if (!data) {
+        setError("Bạn không có quyền xem lớp học này hoặc lớp học không tồn tại.");
+      } else {
+        setClassDetail(data);
       }
-    };
-
-    if (classId) {
-      fetchClassDetail();
+    } catch (err) {
+      console.error("Error fetching class detail:", err);
+      setError(
+        getApiErrorMessage(err, "Không thể tải thông tin lớp học. Vui lòng thử lại.")
+      );
+    } finally {
+      setLoading(false);
     }
   }, [classId]);
+
+  useEffect(() => {
+    fetchClassDetail();
+  }, [fetchClassDetail]);
 
   const handleSessionClick = (sessionId: string) => {
     router.push(`/dashboard/student/schedule/session/${sessionId}`);
@@ -142,13 +145,21 @@ export default function ClassDetailPage() {
       ) : error ? (
         <div className="flex flex-col items-center justify-center min-h-[60vh]">
           <XCircle className="w-16 h-16 text-red-500 mb-4" />
-          <p className="text-red-600 text-lg font-medium">{error}</p>
-          <button
-            onClick={() => router.push("/dashboard/student/my-courses")}
-            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
-            Quay lại danh sách lớp học
-          </button>
+          <p role="alert" className="text-red-600 text-lg font-medium">{error}</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={fetchClassDetail}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+            >
+              Thử lại
+            </button>
+            <button
+              onClick={() => router.push("/dashboard/student/my-courses")}
+              className="px-4 py-2 border border-slate-300 bg-white text-slate-700 rounded-lg hover:bg-slate-50 transition"
+            >
+              Quay lại danh sách lớp học
+            </button>
+          </div>
         </div>
       ) : classDetail ? (
         <div className="space-y-6">

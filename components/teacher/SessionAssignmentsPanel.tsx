@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSessionLabel } from "@/components/teacher/session-display";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { assignmentService } from "@/services/assignment.service";
 import type { AssignmentStatus, SessionAssignment } from "@/types/assignment.type";
 import type { CourseSession } from "@/types/session.type";
@@ -60,8 +61,11 @@ export default function SessionAssignmentsPanel({
     try {
       const data = await assignmentService.listBySession(session.id);
       setAssignments(data);
-    } catch {
-      setError("Không thể tải danh sách bài tập.");
+    } catch (err) {
+      console.error("Failed to load session assignments", err);
+      setError(
+        getApiErrorMessage(err, "Không thể tải danh sách bài tập. Vui lòng thử lại.")
+      );
     } finally {
       setIsLoading(false);
     }
@@ -123,9 +127,19 @@ export default function SessionAssignmentsPanel({
 
         <div className="max-h-[calc(100vh-10rem)] overflow-y-auto px-5 py-5 sm:px-6">
           {error ? (
-            <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </p>
+            <div
+              role="alert"
+              className="mb-4 flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => loadAssignments()}
+                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                Thử lại
+              </button>
+            </div>
           ) : null}
 
           {isLoading ? (

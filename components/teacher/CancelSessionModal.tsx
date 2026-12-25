@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 
 interface CancelSessionModalProps {
   isOpen: boolean;
@@ -31,7 +33,9 @@ export default function CancelSessionModal({
       onClose();
     } catch (error) {
       console.error("Failed to cancel session", error);
-      alert("Hủy buổi học thất bại. Vui lòng thử lại.");
+      notify.error(
+        getApiErrorMessage(error, "Hủy buổi học thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setLoading(false);
     }

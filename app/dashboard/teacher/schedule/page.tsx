@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
 import CalendarToolbar from "@/components/schedule/CalendarToolbar";
@@ -8,7 +8,7 @@ import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { formatMonthYear } from "@/mock/schedule";
-import { useEffect } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { teacherService } from "@/services/teacher.service";
 import { ScheduleSession } from "@/types/session.type";
 
@@ -18,22 +18,32 @@ export default function TeacherScheduleOverviewPage() {
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
   const [scheduleData, setScheduleData] = useState<ScheduleSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const fetchSchedule = useCallback(async () => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const from = new Date(year, month, 1).toISOString();
+    const to = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
+    try {
+      setIsLoading(true);
+      setLoadError("");
+      const data = await teacherService.getSchedule(from, to);
+      setScheduleData(data);
+    } catch (error) {
+      console.error("Failed to fetch schedule", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải lịch giảng dạy. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentDate]);
 
   useEffect(() => {
-    const fetchSchedule = async () => {
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth();
-      const from = new Date(year, month, 1).toISOString();
-      const to = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
-      try {
-        const data = await teacherService.getSchedule(from, to);
-        setScheduleData(data);
-      } catch (error) {
-        console.error("Failed to fetch schedule", error);
-      }
-    };
     fetchSchedule();
-  }, [currentDate]);
+  }, [fetchSchedule]);
 
   const courses = useMemo(
     () => [...new Set(scheduleData.map((c) => c.class_info.course_title))],
@@ -142,14 +152,34 @@ export default function TeacherScheduleOverviewPage() {
         <CourseLegend items={legendItems} />
       </div>
 
-      <TeacherCalendar
-        year={currentDate.getFullYear()}
-        month={currentDate.getMonth()}
-        events={filteredEvents}
-        onEventClick={(classId) =>
-          router.push(`/dashboard/teacher/classes/${classId}?tab=sessions`)
-        }
-      />
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center text-slate-500">
+          Đang tải lịch giảng dạy...
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={fetchSchedule}
+            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : (
+        <TeacherCalendar
+          year={currentDate.getFullYear()}
+          month={currentDate.getMonth()}
+          events={filteredEvents}
+          onEventClick={(classId) =>
+            router.push(`/dashboard/teacher/classes/${classId}?tab=sessions`)
+          }
+        />
+      )}
     </DashboardLayout>
   );
 }
