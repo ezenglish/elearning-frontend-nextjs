@@ -10,6 +10,7 @@ import type { SessionAssignment } from "@/types/assignment.type";
 import type { CourseSession } from "@/types/session.type";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import Toast, { useToast } from "@/components/ui/toast";
 import AssignmentFormModal from "./assignment/AssignmentFormModal";
 import CollapsibleSection from "./assignment/CollapsibleSection";
 import PartsPanel from "./assignment/PartsPanel";
@@ -24,11 +25,6 @@ import {
 type AssignmentManagementViewProps = {
   courseId: string;
   sessionId: string;
-};
-
-type Toast = {
-  message: string;
-  type: "success" | "error";
 };
 
 const STATUS_BADGE: Record<string, string> = {
@@ -68,12 +64,7 @@ export default function AssignmentManagementView({
   // Per-assignment deleting state
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const [toast, setToast] = useState<Toast | null>(null);
-
-  const notify = useCallback((message: string, type: "success" | "error") => {
-    setToast({ message, type });
-    window.setTimeout(() => setToast(null), 4000);
-  }, []);
+  const { toast, notify, dismiss } = useToast();
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -206,18 +197,7 @@ export default function AssignmentManagementView({
   return (
     <div className="space-y-6">
       {/* Toast */}
-      {toast ? (
-        <div
-          className={`fixed bottom-6 right-6 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
-            toast.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-800"
-          }`}
-          role="status"
-        >
-          {toast.message}
-        </div>
-      ) : null}
+      <Toast toast={toast} onDismiss={dismiss} />
 
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

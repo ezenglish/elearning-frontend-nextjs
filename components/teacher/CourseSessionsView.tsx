@@ -7,6 +7,7 @@ import SortableSessionList from "@/components/teacher/SortableSessionList";
 import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import { applySessionOrder } from "@/components/teacher/session-display";
+import Toast, { useToast } from "@/components/ui/toast";
 import { courseService } from "@/services/course.service";
 import { sessionService } from "@/services/session.service";
 import type { Course } from "@/types/course.type";
@@ -38,8 +39,8 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reorderError, setReorderError] = useState("");
   const [isReordering, setIsReordering] = useState(false);
+  const { toast, notify, dismiss } = useToast();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [materialsSession, setMaterialsSession] = useState<CourseSession | null>(null);
   const router = useRouter();
@@ -114,14 +115,13 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
     }));
 
     setSessions(nextSessions);
-    setReorderError("");
     setIsReordering(true);
 
     try {
       await sessionService.reorder(courseId, payload);
     } catch {
       setSessions(previous);
-      setReorderError("Không thể sắp xếp lại buổi học. Vui lòng thử lại.");
+      notify("Không thể sắp xếp lại buổi học. Vui lòng thử lại.", "error");
     } finally {
       setIsReordering(false);
     }
@@ -157,6 +157,8 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
 
   return (
     <div className="space-y-6">
+      <Toast toast={toast} onDismiss={dismiss} />
+
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           <Link
@@ -233,12 +235,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
       {isSearchActive ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Đang lọc kết quả — tắt tìm kiếm để kéo thả sắp xếp thứ tự buổi học.
-        </p>
-      ) : null}
-
-      {reorderError ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {reorderError}
         </p>
       ) : null}
 
