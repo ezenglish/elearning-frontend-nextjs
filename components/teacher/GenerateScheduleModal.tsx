@@ -22,6 +22,24 @@ interface GenerateScheduleModalProps {
     meetingUrl?: string;
   }) => Promise<void>;
   lessonPlanCount: number;
+  mode?: "create" | "regenerate";
+  onPreview?: (data: {
+    startDate: string;
+    weekdays: number[];
+    startTime: string;
+    endTime?: string;
+    room?: string;
+    meetingUrl?: string;
+  }) => Promise<any>;
+  preview?: any;
+  onConfirmRegenerate?: (data: {
+    startDate: string;
+    weekdays: number[];
+    startTime: string;
+    endTime?: string;
+    room?: string;
+    meetingUrl?: string;
+  }, fingerprint: string) => Promise<void>;
 }
 
 const WEEKDAYS = [
@@ -71,6 +89,10 @@ export default function GenerateScheduleModal({
   onClose,
   onGenerate,
   lessonPlanCount,
+  mode = "create",
+  onPreview,
+  preview,
+  onConfirmRegenerate,
 }: GenerateScheduleModalProps) {
   const confirm = useConfirm();
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
@@ -212,14 +234,23 @@ export default function GenerateScheduleModal({
 
     setLoading(true);
     try {
-      await onGenerate({
+      const payload = {
         startDate: form.startDate,
         weekdays: form.selectedDays,
         startTime: form.startTime,
         endTime: form.endTime || undefined,
         room: form.room || undefined,
         meetingUrl: form.meetingUrl || undefined,
-      });
+      };
+      if (mode === "regenerate" && !preview && onPreview) {
+        await onPreview(payload);
+        return;
+      }
+      if (mode === "regenerate" && preview && onConfirmRegenerate) {
+        await onConfirmRegenerate(payload, preview.fingerprint);
+      } else {
+        await onGenerate(payload);
+      }
       closeWithAnimation();
     } catch (error) {
       console.error("Failed to generate schedule", error);
@@ -234,14 +265,32 @@ export default function GenerateScheduleModal({
   if (!isOpen) return null;
 
   return (
-    <FullscreenModal
-      title="Sinh lịch học"
-      subtitle={`Lộ trình khóa học có ${lessonPlanCount} Lesson Plan.`}
+      <FullscreenModal
+      title={mode === "regenerate" ? "Điều chỉnh lịch học" : "Sinh lịch học"}
+      subtitle={
+        mode === "regenerate"
+          ? "Kiểm tra preview trước khi xác nhận thay đổi."
+          : `Lộ trình khóa học có ${lessonPlanCount} Lesson Plan.`
+      }
       icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
     >
-      <form
+        {mode === "regenerate" && preview ? (
+          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Preview lịch học</p>
+            <p className="mt-1">
+              {preview.currentCount} buổi hiện tại → {preview.proposedCount} buổi sau điều chỉnh.
+            </p>
+            <p className="mt-1">
+              Giữ lại: {preview.preserved?.length ?? 0}; bị khóa bảo vệ: {preview.blocked?.length ?? 0}.
+            </p>
+            {preview.warnings?.map((warning: string) => (
+              <p key={warning} className="mt-2 text-red-700">{warning}</p>
+            ))}
+          </div>
+        ) : null}
+        <form
         onSubmit={handleSubmit}
         noValidate
         className="flex min-h-0 flex-1 flex-col overflow-hidden"

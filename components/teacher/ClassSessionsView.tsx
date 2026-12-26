@@ -243,6 +243,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const [showShiftModal, setShowShiftModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [schedulePreview, setSchedulePreview] = useState<any>(null);
 
   // Selected session for actions
   const [selectedSession, setSelectedSession] = useState<ClassSessionItem | null>(null);
@@ -288,6 +289,28 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
       category: "schedule",
       title: "Lịch học mới",
       message: "Lịch học cho lớp đã được tạo. Học viên có thể xem lịch mới.",
+      href: `/dashboard/teacher/classes/${classId}`,
+    });
+    fetchSessions();
+  };
+
+  const handlePreviewSchedule = async (data: GenerateScheduleParams) => {
+    const preview = await classService.previewSchedule(classId, data);
+    setSchedulePreview(preview);
+    return preview;
+  };
+
+  const handleConfirmRegenerate = async (
+    data: GenerateScheduleParams,
+    fingerprint: string,
+  ) => {
+    await classService.regenerateSchedule(classId, { ...data, fingerprint });
+    setSchedulePreview(null);
+    notify.success("Điều chỉnh lịch học thành công.");
+    addNotification({
+      category: "schedule",
+      title: "Lịch học đã được điều chỉnh",
+      message: "Lịch học đã được cập nhật an toàn; các buổi có dữ liệu lịch sử được giữ lại.",
       href: `/dashboard/teacher/classes/${classId}`,
     });
     fetchSessions();
@@ -412,45 +435,8 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
 
   // Regenerate Schedule (with confirmation)
   const handleRegenerate = async () => {
-    const confirmed = await confirm({
-      title: "Tạo lại toàn bộ lịch học?",
-      description: (
-        <>
-          Lớp hiện có <strong>{sessions.length} buổi học</strong>. Tạo lại lịch sẽ
-          xóa toàn bộ buổi học chưa hoàn thành và sinh lịch mới từ lộ trình. Thao
-          tác này không thể hoàn tác.
-        </>
-      ),
-      confirmLabel: "Xóa và tạo lại",
-      cancelLabel: "Hủy",
-      variant: "danger",
-    });
-    if (!confirmed) return;
-
-    // Delete all non-completed sessions first, then generate
-    try {
-      setLoading(true);
-      // Filter out completed sessions
-      const toDelete = sessions.filter((s) => s.status !== "COMPLETED");
-
-      // Delete non-completed sessions
-      for (const session of toDelete) {
-        await classService.deleteSession(session.sessionId);
-      }
-
-      // Show generate modal
-      setShowGenerateModal(true);
-    } catch (error) {
-      console.error("Failed to regenerate schedule", error);
-      notify.error(
-        getApiErrorMessage(
-          error,
-          "Tạo lại lịch học thất bại. Vui lòng thử lại."
-        )
-      );
-    } finally {
-      setLoading(false);
-    }
+    setSchedulePreview(null);
+    setShowGenerateModal(true);
   };
 
   if (loading) {
@@ -616,9 +602,16 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
       {/* Modals */}
       <GenerateScheduleModal
         isOpen={showGenerateModal}
-        onClose={() => setShowGenerateModal(false)}
+        onClose={() => {
+          setShowGenerateModal(false);
+          setSchedulePreview(null);
+        }}
         onGenerate={handleGenerateSchedule}
         lessonPlanCount={lessonPlanCount}
+        mode="regenerate"
+        onPreview={handlePreviewSchedule}
+        preview={schedulePreview}
+        onConfirmRegenerate={handleConfirmRegenerate}
       />
 
       <ExtraSessionModal

@@ -104,6 +104,16 @@ export const classService = {
     return response.data;
   },
 
+  previewSchedule: async (classId: string, data: { startDate: string, weekdays: number[], startTime: string, endTime?: string, room?: string, meetingUrl?: string }) => {
+    const response = await axios.post(`${API_BASE_URL}/classes/${classId}/schedule/preview`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
+  regenerateSchedule: async (classId: string, data: { startDate: string, weekdays: number[], startTime: string, endTime?: string, room?: string, meetingUrl?: string, fingerprint: string }) => {
+    const response = await axios.post(`${API_BASE_URL}/classes/${classId}/schedule/regenerate`, data, { headers: getHeaders() });
+    return response.data;
+  },
+
   createExtraSession: async (classId: string, data: { date: string, time: string, room?: string, meetingUrl?: string }) => {
     const response = await axios.post(`${API_BASE_URL}/classes/${classId}/extra-session`, data, { headers: getHeaders() });
     return response.data;
