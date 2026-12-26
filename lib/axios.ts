@@ -45,6 +45,8 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
@@ -59,7 +61,6 @@ api.interceptors.response.use(
         });
       }
 
-      originalRequest._retry = true;
       isRefreshing = true;
 
       try {
@@ -70,12 +71,19 @@ api.interceptors.response.use(
         );
         const newToken = res.data.access_token as string;
         storage.setToken(newToken);
-        api.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
+        if (res.data.user) storage.setUser(res.data.user);
         processQueue(null, newToken);
         isRefreshing = false;
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       } catch (refreshError) {
+        // Another tab may have refreshed first and used up the shared cookie.
+        const latest = storage.getToken();
+        if (latest && originalRequest.headers.Authorization !== `Bearer ${latest}`) {
+          processQueue(null, latest);
+          isRefreshing = false;
+          return api(originalRequest);
+        }
         processQueue(refreshError, null);
         isRefreshing = false;
         storage.clearAll();

@@ -49,6 +49,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import {
+  Calculator,
   ArrowLeft,
   Edit,
   Plus,
@@ -70,6 +71,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/axios";
+import ConversionTableDialog from "@/components/teacher/ConversionTableDialog";
 
 type ExamBook = {
   book_id: string;
@@ -325,7 +327,7 @@ function ChangeAssignmentDialog({
   async function handleSave() {
     setSaving(true);
     try {
-      await api.put(`/teacher/exam-tests/${testId}`, { assignment_id: assignmentId });
+      await api.patch(`/teacher/exam-tests/${testId}/assignment`, { assignment_id: assignmentId });
       onOpenChange(false);
       onSaved();
       notify.success("Đã thay đổi đề thi cho test.");
@@ -654,15 +656,25 @@ export default function BookDetailPage({
     }
   }
 
-  // Drag reorder (local only)
+  // Drag reorder: shown at once, then saved
+  const [conversionTarget, setConversionTarget] = useState<ExamTest | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
-  function handleDrop(idx: number) {
+  async function handleDrop(idx: number) {
     if (dragIdx === null || dragIdx === idx) return;
     const next = [...tests];
     const [moved] = next.splice(dragIdx, 1);
     next.splice(idx, 0, moved);
-    setTests(next);
+    setTests(next.map((test, i) => ({ ...test, test_no: i + 1 })));
     setDragIdx(null);
+    try {
+      await api.patch(
+        `/teacher/exam-books/${params.id}/reorder`,
+        next.map((test, i) => ({ test_id: test.test_id, order_index: i + 1 }))
+      );
+    } catch (error) {
+      setTests(tests);
+      notify.error(getApiErrorMessage(error, "Không thể lưu thứ tự. Vui lòng thử lại."));
+    }
   }
 
   return (
@@ -834,9 +846,12 @@ export default function BookDetailPage({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-lg border-gray-100 p-1.5">
-                          <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
-                            <Edit className="mr-2 h-4 w-4" />
-                            Chỉnh sửa
+                          <DropdownMenuItem
+                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                            onClick={() => setConversionTarget(test)}
+                          >
+                            <Calculator className="mr-2 h-4 w-4" />
+                            Bảng quy đổi điểm
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
@@ -867,6 +882,13 @@ export default function BookDetailPage({
       <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} onCreated={loadData} />
       <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} onSaved={loadData} />
       <ImportTestDialog open={importOpen} onOpenChange={setImportOpen} bookId={params.id} onImported={loadData} />
+      {conversionTarget && (
+        <ConversionTableDialog
+          testId={conversionTarget.test_id}
+          testTitle={conversionTarget.title}
+          onClose={() => setConversionTarget(null)}
+        />
+      )}
       {changeTarget && (
         <ChangeAssignmentDialog
           open={!!changeTarget}

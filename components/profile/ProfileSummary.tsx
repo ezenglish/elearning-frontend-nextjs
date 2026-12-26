@@ -44,12 +44,6 @@ export default function ProfileSummary({
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-700">
           {name.charAt(0).toUpperCase()}
         </div>
-        <button
-          type="button"
-          className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-        >
-          Tải ảnh đại diện
-        </button>
         <p className="mt-4 text-xl font-bold tracking-tight text-slate-900">{name}</p>
         <p className="mt-1 text-sm text-slate-600">{email}</p>
         <span
@@ -60,10 +54,6 @@ export default function ProfileSummary({
       </div>
 
       <div className="mt-6 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-        <div className="flex items-center justify-between">
-          <span>Thành viên từ</span>
-          <span className="font-semibold">2026</span>
-        </div>
         <div className="flex items-center justify-between">
           <span>Trạng thái</span>
           <span className="font-semibold text-emerald-600">Hoạt động</span>
@@ -83,7 +73,7 @@ export default function ProfileSummary({
         </Link>
         {role === "student" ? (
           <Link
-            href="/courses/toeic"
+            href="/dashboard/student/my-courses"
             className="rounded-xl border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
           >
             Xem khóa học

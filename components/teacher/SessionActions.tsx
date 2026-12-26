@@ -60,7 +60,7 @@ export default function SessionActions({
 
     setIsDeleting(true);
     try {
-      await sessionService.delete(courseId, session.id);
+      await sessionService.delete(session.id);
       notify.success("Đã xóa buổi học.");
       addNotification({
         category: "session_update",

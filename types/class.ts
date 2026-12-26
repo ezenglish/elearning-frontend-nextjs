@@ -27,8 +27,8 @@ export interface StudentInClass {
     fullName: string;
     avatar?: string;
   };
-  progress?: number;
-  attendance?: string;
+  attendedSessions?: number;
+  markedSessions?: number;
 }
 
 export type SessionType = 'NORMAL' | 'EXTRA';
@@ -78,4 +78,23 @@ export interface RescheduleParams {
 export interface ShiftSessionsParams {
   days?: number;
   hours?: number;
+}
+
+export interface UpdateSessionParams {
+  sessionDate: string;
+  startTime?: string;
+  endTime?: string;
+  room?: string;
+  meetingUrl?: string;
+}
+
+export interface SessionAttendance {
+  sessionId: string;
+  recorded: boolean;
+  students: {
+    studentId: string;
+    fullName: string;
+    email: string;
+    attended: boolean | null;
+  }[];
 }

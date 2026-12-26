@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { storage } from "@/lib/storage";
+import { logout } from "@/lib/logout";
 import UserDropdown from "@/components/navbar/UserDropdown";
 import NotificationBell from "@/components/notifications/NotificationBell";
 
@@ -77,7 +78,7 @@ export default function Navbar() {
     : undefined;
 
   const onLogout = () => {
-    storage.clearAll?.();
+    logout();
     router.replace("/login");
   };
 

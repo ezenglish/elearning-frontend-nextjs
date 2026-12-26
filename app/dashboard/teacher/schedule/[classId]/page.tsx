@@ -1,38 +1,9 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { use } from "react";
-import { notFound } from "next/navigation";
-import DashboardLayout from "@/components/dashboard/Layout";
-import ClassScheduleView from "@/components/schedule/ClassScheduleView";
-import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { getTeacherClassById } from "@/mock/schedule";
+type PageProps = { params: Promise<{ classId: string }> };
 
-type PageProps = {
-  params: Promise<{ classId: string }>;
-};
-
-export default function TeacherClassSchedulePage({ params }: PageProps) {
-  const { classId } = use(params);
-  const classData = getTeacherClassById(classId);
-
-  if (!classData) {
-    notFound();
-  }
-
-  return (
-    <DashboardLayout
-      requiredRole="teacher"
-      roleLabel="Giảng viên"
-      title={classData.className}
-      subtitle={`${classData.course} • ${classData.teacher}`}
-      sidebarItems={TEACHER_SIDEBAR_ITEMS}
-    >
-      <ClassScheduleView
-        classData={classData}
-        mode="teacher"
-        backHref="/dashboard/teacher/schedule"
-        scheduleOverviewHref="/dashboard/teacher/schedule"
-      />
-    </DashboardLayout>
-  );
+// The class page already shows the real sessions of the class.
+export default async function ClassSchedulePage({ params }: PageProps) {
+  const { classId } = await params;
+  redirect(`/dashboard/teacher/classes/${encodeURIComponent(classId)}`);
 }

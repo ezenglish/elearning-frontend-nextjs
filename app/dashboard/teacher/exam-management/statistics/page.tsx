@@ -43,29 +43,31 @@ type Book = { book_id: string; title: string };
 type Test = { test_id: string; title: string };
 
 type BookStats = {
-  totalAttempts: number;
+  total_attempts: number;
   students: number;
-  averageScore: number;
-  highestScore: number;
+  average_score: number | null;
+  highest_score: number | null;
 };
 
 type TestStats = {
-  average: number;
-  highest: number;
-  lowest: number;
-  passRate: number;
+  average_score: number | null;
+  highest_score: number | null;
+  lowest_score: number | null;
+  pass_rate: number | null;
 };
 
 type PartStat = {
-  partName: string;
-  accuracy: number;
-  questionsCount: number;
+  part: number;
+  correct_rate: number;
+  question_count: number;
 };
+
+const NO_SCORE = "Chưa có";
 
 type Attempt = {
   attempt_id: string;
   student: string;
-  score: number;
+  score: number | null;
   correct: number;
   time: string;
   mode: string;
@@ -209,12 +211,12 @@ export default function ExamStatisticsPage() {
         const data = ((res.data as any)?.data ?? res.data)?.items ?? [];
         setAttempts(data.map((a: any) => ({
           attempt_id: a.attempt_id,
-          student: a.user?.full_name || "Unknown",
-          score: a.total_score || 0,
-          correct: (a.listening_correct || 0) + (a.reading_correct || 0),
-          time: `${Math.floor(a.duration_seconds / 60)}m ${a.duration_seconds % 60}s`,
-          mode: "Full Test", // mock or adjust if real schema has test mode
-          date: formatDate(a.started_at),
+          student: a.student_name || "Không rõ",
+          score: a.score,
+          correct: a.correct ?? 0,
+          time: `${Math.floor((a.time_spent_seconds ?? 0) / 60)}m ${(a.time_spent_seconds ?? 0) % 60}s`,
+          mode: a.mode === "exam" ? "Thi thử" : "Luyện tập",
+          date: formatDate(a.submitted_at),
         })));
       }
     }).catch((error) => {
@@ -293,7 +295,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={TrendingUp}
               label="Tổng lượt làm bài"
-              value={bookStats?.totalAttempts ?? 0}
+              value={bookStats?.total_attempts ?? 0}
               iconBg="bg-blue-50"
               iconColor="text-[#2B59FF]"
             />
@@ -307,7 +309,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Điểm trung bình"
-              value={bookStats?.averageScore ?? 0}
+              value={bookStats?.average_score ?? NO_SCORE}
               color="text-blue-600"
               iconBg="bg-orange-50"
               iconColor="text-orange-600"
@@ -315,7 +317,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Điểm cao nhất"
-              value={bookStats?.highestScore ?? 0}
+              value={bookStats?.highest_score ?? NO_SCORE}
               color="text-emerald-600"
               iconBg="bg-emerald-50"
               iconColor="text-emerald-600"
@@ -363,7 +365,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Điểm trung bình"
-              value={testStats?.average ?? 0}
+              value={testStats?.average_score ?? NO_SCORE}
               color="text-blue-600"
               iconBg="bg-blue-50"
               iconColor="text-blue-600"
@@ -371,7 +373,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Điểm cao nhất"
-              value={testStats?.highest ?? 0}
+              value={testStats?.highest_score ?? NO_SCORE}
               color="text-emerald-600"
               iconBg="bg-emerald-50"
               iconColor="text-emerald-600"
@@ -379,7 +381,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={Award}
               label="Điểm thấp nhất"
-              value={testStats?.lowest ?? 0}
+              value={testStats?.lowest_score ?? NO_SCORE}
               color="text-red-500"
               iconBg="bg-red-50"
               iconColor="text-red-500"
@@ -387,7 +389,7 @@ export default function ExamStatisticsPage() {
             <StatCard
               icon={CheckCircle}
               label="Tỷ lệ đạt"
-              value={`${testStats?.passRate ?? 0}%`}
+              value={testStats?.pass_rate == null ? NO_SCORE : `${testStats.pass_rate}%`}
               sub="Điểm ≥ 450"
               color="text-purple-600"
               iconBg="bg-purple-50"
@@ -404,19 +406,19 @@ export default function ExamStatisticsPage() {
             </CardHeader>
             <CardContent className="p-6 space-y-5">
               {partStats.map((p) => (
-                <div key={p.partName} className="space-y-2">
+                <div key={p.part} className="space-y-2">
                   <div className="flex justify-between items-center text-sm">
-                    <span className="font-bold text-gray-700">{p.partName}</span>
+                    <span className="font-bold text-gray-700">Part {p.part}</span>
                     <span className="text-[#6B7280] font-medium bg-gray-50 px-2.5 py-1 rounded-lg">
-                      <span className={p.accuracy >= 70 ? "text-emerald-600 font-bold" : p.accuracy >= 50 ? "text-blue-600 font-bold" : "text-orange-600 font-bold"}>{p.accuracy}%</span>
+                      <span className={p.correct_rate >= 70 ? "text-emerald-600 font-bold" : p.correct_rate >= 50 ? "text-blue-600 font-bold" : "text-orange-600 font-bold"}>{p.correct_rate}%</span>
                       <span className="mx-1.5 text-gray-300">|</span>
-                      {p.questionsCount} câu hỏi
+                      {p.question_count} câu hỏi
                     </span>
                   </div>
                   <Progress 
-                    value={p.accuracy} 
+                    value={p.correct_rate} 
                     className="h-2.5 bg-gray-100" 
-                    indicatorClassName={p.accuracy >= 70 ? "bg-emerald-500" : p.accuracy >= 50 ? "bg-[#2B59FF]" : "bg-orange-500"}
+                    indicatorClassName={p.correct_rate >= 70 ? "bg-emerald-500" : p.correct_rate >= 50 ? "bg-[#2B59FF]" : "bg-orange-500"}
                   />
                 </div>
               ))}
@@ -478,13 +480,12 @@ export default function ExamStatisticsPage() {
                       <TableHead className="text-center font-semibold text-gray-500 h-12">Thời gian</TableHead>
                       <TableHead className="font-semibold text-gray-500 h-12">Chế độ</TableHead>
                       <TableHead className="font-semibold text-gray-500 h-12">Ngày làm</TableHead>
-                      <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Chi tiết</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {attempts.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-6 text-[#6B7280]">Không tìm thấy lượt làm bài nào.</TableCell>
+                        <TableCell colSpan={6} className="text-center py-6 text-[#6B7280]">Không tìm thấy lượt làm bài nào.</TableCell>
                       </TableRow>
                     ) : attempts.map((attempt) => (
                       <TableRow key={attempt.attempt_id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
@@ -494,18 +495,18 @@ export default function ExamStatisticsPage() {
                         <TableCell className="text-center py-4">
                           <Badge
                             className={`font-bold px-3 py-1 border-0 rounded-lg ${
-                              attempt.score >= 700
+                              (attempt.score ?? 0) >= 700
                                 ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                : attempt.score >= 450
+                                : (attempt.score ?? 0) >= 450
                                   ? "bg-blue-50 text-blue-700 hover:bg-blue-100"
                                   : "bg-red-50 text-red-700 hover:bg-red-100"
                             }`}
                           >
-                            {attempt.score}
+                            {attempt.score ?? NO_SCORE}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-center font-medium text-gray-700 py-4">
-                          {attempt.correct}<span className="text-gray-400">/200</span>
+                          {attempt.correct}
                         </TableCell>
                         <TableCell className="text-center py-4">
                           <div className="inline-flex items-center justify-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-lg text-[#6B7280] font-medium text-sm">
@@ -516,7 +517,7 @@ export default function ExamStatisticsPage() {
                         <TableCell className="py-4">
                           <Badge
                             className={`border-0 font-medium px-2.5 py-0.5 rounded-md ${
-                              attempt.mode === "Full Test" ? "bg-purple-50 text-purple-700 hover:bg-purple-100" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                              attempt.mode === "Thi thử" ? "bg-purple-50 text-purple-700 hover:bg-purple-100" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                             }`}
                           >
                             {attempt.mode}
@@ -524,14 +525,6 @@ export default function ExamStatisticsPage() {
                         </TableCell>
                         <TableCell className="text-[#6B7280] font-medium py-4">
                           {attempt.date}
-                        </TableCell>
-                        <TableCell className="text-right pr-6 py-4">
-                          <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-lg hover:bg-blue-50 text-gray-400 hover:text-[#2B59FF]">
-                            {/* Dummy link until attempt detail route is ready, normally /dashboard/teacher/exam-management/attempts/:id */}
-                            <Link href={`#`}>
-                              <Eye className="h-4 w-4" />
-                            </Link>
-                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

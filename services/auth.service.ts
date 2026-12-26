@@ -1,1 +1,37 @@
-import api from "@/lib/axios"; import { LoginRequest, LoginResponse } from "@/types/auth.type"; export const authService = { login: async ( payload: LoginRequest ): Promise<LoginResponse> => { const res = await api.post("/auth/login", payload); return res.data; }, logout: async () => { await api.post("/auth/logout"); }, profile: async () => { const res = await api.get("/auth/profile"); return res.data; }, };
+import api from "@/lib/axios";
+import {
+  LoginRequest,
+  LoginResponse,
+  Profile,
+  UpdateProfileRequest,
+} from "@/types/auth.type";
+
+export const authService = {
+  login: async (payload: LoginRequest): Promise<LoginResponse> => {
+    const res = await api.post("/auth/login", payload);
+    return res.data;
+  },
+
+  googleLogin: async (idToken: string): Promise<LoginResponse> => {
+    const res = await api.post("/auth/google", { idToken });
+    return res.data;
+  },
+
+  logout: async () => {
+    await api.post("/auth/logout");
+  },
+
+  profile: async (): Promise<Profile> => {
+    const res = await api.get("/auth/profile");
+    return res.data;
+  },
+
+  updateProfile: async (payload: UpdateProfileRequest): Promise<Profile> => {
+    const res = await api.patch("/auth/profile", payload);
+    return res.data;
+  },
+
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    await api.post("/auth/change-password", { currentPassword, newPassword });
+  },
+};

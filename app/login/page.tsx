@@ -61,6 +61,7 @@ export default function LoginPage() {
       const data = await authService.login({
         email: form.email,
         password: form.password,
+        remember: form.remember,
       });
 
       storage.setToken(data.access_token);

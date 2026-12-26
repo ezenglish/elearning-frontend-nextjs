@@ -11,7 +11,7 @@ import { classService } from "@/services/class";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
-import axios from "axios";
+import api from "@/lib/axios";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -104,11 +104,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
     setCoursesLoading(true);
     setCoursesError("");
     try {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
-      const token = localStorage.getItem("access_token");
-      const res = await axios.get(`${API_BASE_URL}/teachers/me/courses`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get("/teachers/me/courses");
       setCourses(res.data);
       if (res.data.length > 0) {
         const firstId = res.data[0].course_id;

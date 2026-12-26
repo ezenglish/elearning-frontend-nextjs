@@ -1,5 +1,6 @@
 "use client";
 
+import { practiceTestService } from "@/services/practice-test.service";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useExamTest } from "@/hooks/practice/useExamTest";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +56,8 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const submitGuardRef = useRef(false);
 
   const [timeLeft, setTimeLeft] = useState(7200);
+  // The countdown (and its auto-submit) only starts once the real time is known.
+  const [timerReady, setTimerReady] = useState(mode === "practice");
   const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
@@ -65,7 +68,32 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     setShowScript(false);
   }, [activeGroupIndex]);
 
+  // Mock exams: the server knows when the attempt started, so reloading the
+  // page does not give the time back.
   useEffect(() => {
+    if (mode === "practice" || !attemptId) return;
+    let cancelled = false;
+    const load = () =>
+      practiceTestService
+        .getRemainingSeconds(attemptId)
+        .then((seconds) => {
+          if (cancelled) return;
+          setTimeLeft(seconds);
+          setTimerReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) retry = window.setTimeout(load, 3000);
+        });
+    let retry = 0;
+    load();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(retry);
+    };
+  }, [attemptId, mode]);
+
+  useEffect(() => {
+    if (mode !== "practice") return;
     // Read duration from query param first (passed from modal)
     const durParam = searchParams.get("duration");
     if (durParam) {
@@ -82,14 +110,15 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     } else if (meta?.duration_minutes) {
       setTimeLeft(meta.duration_minutes * 60);
     }
-  }, [meta, type, searchParams]);
+  }, [meta, mode, type, searchParams]);
 
   useEffect(() => {
+    if (!timerReady) return;
     const timer = setInterval(() => {
       setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [timerReady]);
 
   // Parts để hiển thị (chỉ 1 part hiện tại)
   const displayParts = useMemo(() => {
@@ -209,11 +238,11 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
 
   // Auto-submit when timer reaches 0 (uses same handler as manual submit)
   useEffect(() => {
-    if (timeLeft === 0 && attemptId) {
+    if (timerReady && timeLeft === 0 && attemptId) {
       handleSubmit();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: trigger only on timeLeft change
-  }, [timeLeft]);
+  }, [timeLeft, timerReady]);
 
   if (loading) {
     return (
@@ -272,7 +301,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
           </div>
           <div className="flex items-center gap-1.5 bg-[#3B82F6] px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-white shadow-sm">
             <Clock className="w-4 h-4" />
-            {formatTime(timeLeft)}
+            {timerReady ? formatTime(timeLeft) : "--:--"}
           </div>
           <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
             <Send className="w-3.5 h-3.5" />

@@ -15,7 +15,7 @@ interface EditSessionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUpdate: (data: {
-    sessionDate?: string;
+    sessionDate: string;
     startTime?: string;
     endTime?: string;
     room?: string;

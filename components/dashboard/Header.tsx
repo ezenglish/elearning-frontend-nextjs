@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Home, LogOut, Menu, Settings, User } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
-import { storage } from "@/lib/storage";
+import { logout } from "@/lib/logout";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import {
   DropdownMenu,
@@ -87,7 +87,7 @@ export default function DashboardHeader({
   const { date, time } = formatDateTime(now);
 
   const onLogout = () => {
-    storage.clearAll?.();
+    logout();
     router.replace("/login");
   };
 

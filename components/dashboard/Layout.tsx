@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/Header";
+import { storage } from "@/lib/storage";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
 type DashboardLayoutProps = {
@@ -44,18 +45,19 @@ export default function DashboardLayout({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const auth = useAuthSnapshot();
-  const roles = useMemo(() => extractRoles(auth.user), [auth.user]);
   const isFocusLayout = layout === "focus";
 
   useEffect(() => {
-    if (!auth.token) {
+    // Read storage directly: right after a page load the snapshot is still the
+    // empty server one, which would send signed-in users to the login page.
+    if (!storage.getToken()) {
       router.replace("/login");
       return;
     }
-    if (!roles.includes(requiredRole)) {
+    if (!extractRoles(storage.getUser()).includes(requiredRole)) {
       router.replace("/");
     }
-  }, [auth.token, roles, requiredRole, router]);
+  }, [auth, requiredRole, router]);
 
   useEffect(() => {
     if (!mobileOpen) return;

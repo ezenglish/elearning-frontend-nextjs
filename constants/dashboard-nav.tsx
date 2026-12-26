@@ -197,33 +197,9 @@ export const ADMIN_SIDEBAR_ITEMS: SidebarItem[] = [
     group: "Quản trị",
   },
   {
-    label: "Khóa học",
-    href: "/dashboard/admin#khoa-hoc",
-    icon: <LayersIcon />,
-    group: "Quản trị",
-  },
-  {
     label: "Thống kê",
     href: "/dashboard/admin#thong-ke",
     icon: <TrendingUpIcon />,
-    group: "Quản trị",
-  },
-  {
-    label: "Doanh thu",
-    href: "/dashboard/admin#doanh-thu",
-    icon: <TrendingUpIcon />,
-    group: "Quản trị",
-  },
-  {
-    label: "Đơn hàng",
-    href: "/dashboard/admin#don-hang",
-    icon: <ClipboardIcon />,
-    group: "Quản trị",
-  },
-  {
-    label: "Cài đặt hệ thống",
-    href: "/dashboard/admin#cai-dat",
-    icon: <AwardIcon />,
     group: "Quản trị",
   },
 ];

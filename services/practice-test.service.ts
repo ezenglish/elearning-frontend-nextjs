@@ -66,6 +66,11 @@ export const practiceTestService = {
     return response.data;
   },
 
+  getRemainingSeconds: async (attemptId: string): Promise<number> => {
+    const response = await api.get(`/exam-attempts/${attemptId}`);
+    return response.data.remaining_seconds;
+  },
+
   getResult: async (attemptId: string): Promise<PracticeResult> => {
     const response = await api.get(`/exam-attempts/${attemptId}/result`);
     return response.data;

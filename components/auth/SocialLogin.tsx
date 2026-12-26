@@ -1,9 +1,10 @@
 "use client";
 
 import { GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
+import { storage } from "@/lib/storage";
+import { authService } from "@/services/auth.service";
 
 export default function SocialLogin() {
 
@@ -13,29 +14,9 @@ export default function SocialLogin() {
 
     try {
 
-      const idToken =
-        response.credential;
-
-
-      const result =
-        await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"}/auth/google`,
-          {
-            idToken,
-          }
-        );
-
-
-      localStorage.setItem(
-        "access_token",
-        result.data.access_token
-      );
-
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(result.data.user)
-      );
+      const data = await authService.googleLogin(response.credential);
+      storage.setToken(data.access_token);
+      storage.setUser(data.user);
 
       notify.success("Đăng nhập bằng Google thành công.");
       window.location.href = "/";

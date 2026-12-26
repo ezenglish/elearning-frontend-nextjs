@@ -14,7 +14,24 @@ export interface StudentScheduleItem {
   attended: boolean;
 }
 
+export interface StudentOverview {
+  attendedSessions: number;
+  markedSessions: number;
+  lastExam: { score: number | null; correct: number | null; submittedAt: string } | null;
+  pendingHomework: {
+    assignmentId: string;
+    title: string;
+    lessonTitle: string;
+    courseTitle: string;
+  }[];
+}
+
 export const studentService = {
+  getOverview: async (): Promise<StudentOverview> => {
+    const response = await api.get("/students/me/overview");
+    return response.data;
+  },
+
   getSchedule: async (from?: string, to?: string): Promise<StudentScheduleItem[]> => {
     const params: Record<string, string> = {};
     if (from) params.from = from;

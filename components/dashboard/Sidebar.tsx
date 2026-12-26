@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Settings, User, X } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
-import { storage } from "@/lib/storage";
+import { logout } from "@/lib/logout";
 
 export type SidebarItem = {
   label: string;
@@ -117,7 +117,7 @@ export default function Sidebar({
   }, [items]);
 
   const onLogout = () => {
-    storage.clearAll?.();
+    logout();
     onNavigate?.();
     router.replace("/login");
   };

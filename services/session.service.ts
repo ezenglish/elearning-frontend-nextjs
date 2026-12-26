@@ -123,8 +123,8 @@ export const sessionService = {
     return normalizeSession(data as Record<string, unknown>, 0);
   },
 
-  delete: async (courseId: string, sessionId: string): Promise<void> => {
-    await api.delete(`/courses/${courseId}/sessions/${sessionId}`);
+  delete: async (sessionId: string): Promise<void> => {
+    await api.delete(`/course-sessions/${sessionId}`);
   },
 
   reorder: async (courseId: string, sessions: ReorderSessionItem[]): Promise<void> => {

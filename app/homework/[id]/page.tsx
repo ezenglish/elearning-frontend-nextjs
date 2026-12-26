@@ -333,6 +333,13 @@ export default function HomeworkPage({ params }: PageProps) {
                 started_at: hist.official.started_at,
                 submitted_at: hist.official.submitted_at,
               });
+              setAnswers(
+                Object.fromEntries(
+                  (await assignmentService.getAnswers(hist.official.attempt_id))
+                    .filter((a) => a.questionId && a.selectedOptionId)
+                    .map((a) => [a.questionId, a.selectedOptionId as string])
+                )
+              );
               setView("result");
               return;
             }
@@ -469,11 +476,13 @@ export default function HomeworkPage({ params }: PageProps) {
         prev ? { ...prev, status: "submitted" } : prev
       );
 
-      // Refresh history
-      const newHist = await assignmentService
-        .getHistory(assignmentId)
-        .catch(() => history);
+      // Refresh history, and the questions: answers are only sent after submitting
+      const [newHist, full] = await Promise.all([
+        assignmentService.getHistory(assignmentId).catch(() => history),
+        assignmentService.getFull(assignmentId).catch(() => null),
+      ]);
       setHistory(newHist);
+      if (full) setQuestions(flattenQuestions(full));
 
       setShowConfirm(false);
       setView("result");

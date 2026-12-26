@@ -51,12 +51,6 @@ function BookOpenIcon() {
   );
 }
 
-const MOCK_COURSE_CONTENT = [
-  { id: "u1", title: "Unit 1: Introductions", type: "Lesson", duration: "45 mins" },
-  { id: "u2", title: "Unit 1 Quiz", type: "Quiz", duration: "15 mins" },
-  { id: "u3", title: "Unit 2: Daily Routines", type: "Lesson", duration: "60 mins" },
-];
-
 export default function ClassDetailsPage() {
   const params = useParams();
   const classId = params.classId as string;
@@ -244,13 +238,11 @@ export default function ClassDetailsPage() {
                   <th className="px-4 py-3 rounded-tl-xl font-semibold">Học viên</th>
                   <th className="px-4 py-3 font-semibold">Email</th>
                   <th className="px-4 py-3 font-semibold">Chuyên cần</th>
-                  <th className="px-4 py-3 font-semibold">Tiến độ</th>
                   <th className="px-4 py-3 rounded-tr-xl font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {students.map((student) => {
-                  const progress = student.progress || 0;
                   // Handle both nested `user` object and flattened backend response
                   const studentId = student.userId || student.user?.id || student.id;
                   const fullName = student.user?.fullName || (student as any).fullName || "Unknown";
@@ -272,20 +264,7 @@ export default function ClassDetailsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-4">{email}</td>
-                      <td className="px-4 py-4">{student.attendance || "-"}</td>
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 w-24 rounded-full bg-slate-100">
-                            <div
-                              className={`h-1.5 rounded-full ${
-                                progress >= 80 ? "bg-emerald-500" : progress >= 50 ? "bg-blue-500" : "bg-amber-500"
-                              }`}
-                              style={{ width: `${progress}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-medium">{progress}%</span>
-                        </div>
-                      </td>
+                      <td className="px-4 py-4">{student.markedSessions ? `${student.attendedSessions}/${student.markedSessions} buổi` : "-"}</td>
                       <td className="px-4 py-4 text-right">
                         <button 
                           onClick={() => handleRemoveStudent(studentId)}
@@ -300,7 +279,7 @@ export default function ClassDetailsPage() {
                 })}
                 {students.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
                       Chưa có học viên nào trong lớp.
                     </td>
                   </tr>

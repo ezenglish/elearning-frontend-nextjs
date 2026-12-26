@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { notify } from "@/lib/notify";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { authService } from "@/services/auth.service";
 
 type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 
@@ -53,7 +55,7 @@ export default function ChangePassword() {
 
     setIsUpdating(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
+      await authService.changePassword(currentPassword, newPassword);
       notify.success("Cập nhật mật khẩu thành công.");
       setCurrentPassword("");
       setNewPassword("");
@@ -63,8 +65,10 @@ export default function ChangePassword() {
         newPassword: false,
         confirmPassword: false,
       });
-    } catch {
-      notify.error("Không thể cập nhật mật khẩu. Vui lòng thử lại.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật mật khẩu. Vui lòng thử lại.")
+      );
     } finally {
       setIsUpdating(false);
     }

@@ -22,6 +22,7 @@ import {
   SessionStatus,
   SessionType,
   ShiftSessionsParams,
+  UpdateSessionParams,
 } from "@/types/class";
 import GenerateScheduleModal from "./GenerateScheduleModal";
 import ExtraSessionModal from "./ExtraSessionModal";
@@ -29,6 +30,7 @@ import RescheduleModal from "./RescheduleModal";
 import ShiftSessionsModal from "./ShiftSessionsModal";
 import CancelSessionModal from "./CancelSessionModal";
 import EditSessionModal from "./EditSessionModal";
+import AttendanceModal from "./AttendanceModal";
 
 // Icons
 function PlusIcon() {
@@ -161,6 +163,7 @@ function SessionTypeBadge({ type }: { type: SessionType }) {
 function SessionMenu({
   session,
   onEdit,
+  onAttendance,
   onReschedule,
   onComplete,
   onCancel,
@@ -169,6 +172,7 @@ function SessionMenu({
 }: {
   session: ClassSessionItem;
   onEdit: () => void;
+  onAttendance: () => void;
   onReschedule: () => void;
   onComplete: () => void;
   onCancel: () => void;
@@ -193,6 +197,12 @@ function SessionMenu({
         <DropdownMenuItem className={itemClass} onClick={onEdit}>
           ✏️ Chỉnh sửa
         </DropdownMenuItem>
+
+        {!isCancelled && (
+          <DropdownMenuItem className={itemClass} onClick={onAttendance}>
+            📋 Điểm danh
+          </DropdownMenuItem>
+        )}
 
         {!isCompleted && !isCancelled && (
           <>
@@ -248,11 +258,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   // Selected session for actions
   const [selectedSession, setSelectedSession] = useState<ClassSessionItem | null>(null);
 
+  const [attendanceSession, setAttendanceSession] = useState<ClassSessionItem | null>(null);
+
   const fetchSessions = useCallback(async () => {
     try {
       setLoading(true);
       setLoadError("");
-      const response = await classService.getSessions(classId);
+      const response = await classService.getSessions(classId, { limit: 1000 });
       // Handle paginated response
       setSessions(response.data || response);
     } catch (error) {
@@ -385,13 +397,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Update Session
-  const handleUpdateSession = async (data: {
-    sessionDate?: string;
-    startTime?: string;
-    endTime?: string;
-    room?: string;
-    meetingUrl?: string;
-  }) => {
+  const handleUpdateSession = async (data: UpdateSessionParams) => {
     if (!selectedSession) return;
     await classService.updateSession(selectedSession.sessionId, data);
     notify.success("Cập nhật buổi học thành công.");
@@ -417,8 +423,8 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     if (!confirmed) return;
     try {
       await classService.deleteSession(sessionId);
-      setSessions(sessions.filter((s) => s.sessionId !== sessionId));
-      notify.success("Đã xóa buổi học.");
+      fetchSessions();
+      notify.success("Đã hủy buổi học khỏi lịch lớp.");
       notifyScheduleChange(
         "Đã xóa buổi học",
         target
@@ -569,6 +575,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                   <td className="px-4 py-4 text-right">
                     <SessionMenu
                       session={session}
+                      onAttendance={() => setAttendanceSession(session)}
                       onEdit={() => {
                         setSelectedSession(session);
                         setShowEditModal(true);
@@ -657,6 +664,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
         onUpdate={handleUpdateSession}
         session={selectedSession}
       />
+
+      {attendanceSession && (
+        <AttendanceModal
+          session={attendanceSession}
+          onClose={() => setAttendanceSession(null)}
+        />
+      )}
     </>
   );
 }
