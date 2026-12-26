@@ -10,6 +10,21 @@ import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 
+export interface SchedulePreview {
+  fingerprint: string;
+  currentCount: number;
+  proposedCount: number;
+  keptCount: number;
+  cancelledCount: number;
+  candidates: {
+    lessonPlanId: string;
+    lessonPlanTitle: string;
+    sessionDate: string;
+    startTime: string;
+    endTime?: string;
+  }[];
+}
+
 interface GenerateScheduleModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,8 +45,8 @@ interface GenerateScheduleModalProps {
     endTime?: string;
     room?: string;
     meetingUrl?: string;
-  }) => Promise<any>;
-  preview?: any;
+  }) => Promise<unknown>;
+  preview?: SchedulePreview | null;
   onConfirmRegenerate?: (data: {
     startDate: string;
     weekdays: number[];
@@ -97,6 +112,9 @@ export default function GenerateScheduleModal({
   const confirm = useConfirm();
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
+  /** The form the preview was made for; editing it makes the preview outdated. */
+  const [previewedForm, setPreviewedForm] = useState<FormState | null>(null);
+  const activePreview = previewedForm === form ? preview : null;
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [isClosing, setIsClosing] = useState(false);
   const isConfirmingCloseRef = useRef(false);
@@ -114,6 +132,7 @@ export default function GenerateScheduleModal({
   useEffect(() => {
     if (!isOpen) {
       setForm(INITIAL_FORM);
+      setPreviewedForm(null);
       setTouched({});
       setIsClosing(false);
       isConfirmingCloseRef.current = false;
@@ -242,18 +261,21 @@ export default function GenerateScheduleModal({
         room: form.room || undefined,
         meetingUrl: form.meetingUrl || undefined,
       };
-      if (mode === "regenerate" && !preview && onPreview) {
+      if (mode === "regenerate" && !activePreview && onPreview) {
         await onPreview(payload);
+        setPreviewedForm(form);
         return;
       }
-      if (mode === "regenerate" && preview && onConfirmRegenerate) {
-        await onConfirmRegenerate(payload, preview.fingerprint);
+      if (mode === "regenerate" && activePreview && onConfirmRegenerate) {
+        await onConfirmRegenerate(payload, activePreview.fingerprint);
       } else {
         await onGenerate(payload);
       }
       closeWithAnimation();
     } catch (error) {
       console.error("Failed to generate schedule", error);
+      // The schedule may have changed meanwhile: ask for a new preview.
+      setPreviewedForm(null);
       notify.error(
         getApiErrorMessage(error, "Sinh lịch học thất bại. Vui lòng thử lại.")
       );
@@ -269,27 +291,13 @@ export default function GenerateScheduleModal({
       title={mode === "regenerate" ? "Điều chỉnh lịch học" : "Sinh lịch học"}
       subtitle={
         mode === "regenerate"
-          ? "Kiểm tra preview trước khi xác nhận thay đổi."
+          ? "Bấm xem trước, kiểm tra ngày học mới rồi xác nhận."
           : `Lộ trình khóa học có ${lessonPlanCount} Lesson Plan.`
       }
       icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
     >
-        {mode === "regenerate" && preview ? (
-          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">Preview lịch học</p>
-            <p className="mt-1">
-              {preview.currentCount} buổi hiện tại → {preview.proposedCount} buổi sau điều chỉnh.
-            </p>
-            <p className="mt-1">
-              Giữ lại: {preview.preserved?.length ?? 0}; bị khóa bảo vệ: {preview.blocked?.length ?? 0}.
-            </p>
-            {preview.warnings?.map((warning: string) => (
-              <p key={warning} className="mt-2 text-red-700">{warning}</p>
-            ))}
-          </div>
-        ) : null}
         <form
         onSubmit={handleSubmit}
         noValidate
@@ -435,6 +443,31 @@ export default function GenerateScheduleModal({
           </div>
         </div>
 
+        {activePreview ? (
+          <div role="status" className="shrink-0 border-t border-amber-200 bg-amber-50 text-sm text-amber-900">
+            <div className="mx-auto max-h-60 w-full max-w-3xl overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+              <p className="font-semibold">
+                Lịch mới: {activePreview.currentCount} buổi hiện tại → {activePreview.proposedCount} buổi
+              </p>
+              <p className="mt-1">
+                Giữ nguyên {activePreview.keptCount} buổi (đã học, đã đổi lịch riêng, buổi bổ sung).
+                {activePreview.cancelledCount > 0
+                  ? ` Hủy ${activePreview.cancelledCount} buổi thừa.`
+                  : ""}{" "}
+                Xếp lại {activePreview.candidates.length} buổi:
+              </p>
+              <ol className="mt-2 space-y-1">
+                {activePreview.candidates.map((item) => (
+                  <li key={item.lessonPlanId}>
+                    {item.sessionDate.split("-").reverse().join("/")}, {item.startTime}
+                    {item.endTime ? ` - ${item.endTime}` : ""}: {item.lessonPlanTitle}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        ) : null}
+
         <div className="shrink-0 border-t border-slate-200 bg-white">
           <div className="mx-auto flex w-full max-w-3xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
             <button
@@ -450,7 +483,13 @@ export default function GenerateScheduleModal({
               disabled={loading}
               className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Đang xử lý..." : "Sinh lịch"}
+              {loading
+                ? "Đang xử lý..."
+                : mode === "create"
+                  ? "Sinh lịch"
+                  : activePreview
+                    ? "Xác nhận đổi lịch"
+                    : "Xem trước lịch mới"}
             </button>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import { ClassItem, StudentInClass, SessionAttendance, UpdateSessionParams } from "@/types/class";
+import { ClassDetails, ClassItem, StudentInClass, SessionAttendance, SessionStatus, UpdateSessionParams } from "@/types/class";
 
 
 export const classService = {
@@ -22,7 +22,7 @@ export const classService = {
   },
 
   getClassDetails: async (classId: string) => {
-    const response = await api.get<ClassItem>(`/classes/${classId}`);
+    const response = await api.get<ClassDetails>(`/classes/${classId}`);
     return response.data;
   },
 
@@ -140,8 +140,8 @@ export const classService = {
     return response.data;
   },
 
-  completeSession: async (sessionId: string) => {
-    const response = await api.patch(`/sessions/${sessionId}/complete`, {});
+  updateSessionStatus: async (sessionId: string, status: SessionStatus) => {
+    const response = await api.patch(`/sessions/${sessionId}`, { status });
     return response.data;
   },
 

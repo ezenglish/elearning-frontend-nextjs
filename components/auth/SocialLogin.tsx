@@ -2,6 +2,7 @@
 
 import { GoogleLogin } from "@react-oauth/google";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { afterLoginUrl } from "@/lib/login-redirect";
 import { notify } from "@/lib/notify";
 import { storage } from "@/lib/storage";
 import { authService } from "@/services/auth.service";
@@ -19,7 +20,7 @@ export default function SocialLogin() {
       storage.setUser(data.user);
 
       notify.success("Đăng nhập bằng Google thành công.");
-      window.location.href = "/";
+      window.location.href = afterLoginUrl();
 
 
     } catch (error) {

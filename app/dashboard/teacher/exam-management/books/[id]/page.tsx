@@ -35,6 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import EditBookDialog from "@/components/teacher/EditBookDialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -203,94 +204,6 @@ function CreateTestDialog({
           </Button>
           <Button onClick={handleCreate} disabled={saving || !assignmentId} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
             {saving ? "Đang thêm..." : "Thêm Test"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ── Edit Book Dialog ───────────────────────────────── */
-function EditBookDialog({
-  open,
-  onOpenChange,
-  book,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  book: ExamBook | null;
-  onSaved: () => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [publisher, setPublisher] = useState("");
-  const [year, setYear] = useState("");
-  const [description, setDescription] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (open && book) {
-      setTitle(book.title ?? "");
-      setPublisher(book.publisher ?? "");
-      setYear(book.year?.toString() ?? "");
-      setDescription(book.description ?? "");
-    }
-  }, [open, book]);
-
-  async function handleSave() {
-    if (!book) return;
-    setSaving(true);
-    try {
-      await api.put(`/teacher/exam-books/${book.book_id}`, {
-        title,
-        publisher: publisher || undefined,
-        year: year ? Number(year) : undefined,
-        description: description || undefined,
-      });
-      onOpenChange(false);
-      onSaved();
-      notify.success("Cập nhật bộ đề thành công.");
-    } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể cập nhật bộ đề. Vui lòng thử lại.")
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Sửa bộ đề</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-5 py-2">
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Publisher</Label>
-              <Input value={publisher} onChange={(e) => setPublisher(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-            </div>
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Year</Label>
-              <Input type="number" value={year} onChange={(e) => setYear(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Description</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
-          </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Hủy
-          </Button>
-          <Button onClick={handleSave} disabled={saving || !title} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-            {saving ? "Đang lưu..." : "Lưu thay đổi"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -871,7 +784,9 @@ export default function BookDetailPage({
       </Card>
 
       <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} onCreated={loadData} />
-      <EditBookDialog open={editBookOpen} onOpenChange={setEditBookOpen} book={book} onSaved={loadData} />
+      {editBookOpen && book && (
+        <EditBookDialog book={book} onClose={() => setEditBookOpen(false)} onSaved={() => void loadData()} />
+      )}
       <ImportTestDialog open={importOpen} onOpenChange={setImportOpen} bookId={params.id} onImported={loadData} />
       {conversionTarget && (
         <ConversionTableDialog

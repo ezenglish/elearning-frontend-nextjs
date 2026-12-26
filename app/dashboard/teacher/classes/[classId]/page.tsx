@@ -9,7 +9,7 @@ import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
-import { ClassItem, StudentInClass } from "@/types/class";
+import { ClassDetails, StudentInClass } from "@/types/class";
 import AddStudentModal from "@/components/teacher/AddStudentModal";
 import ClassSessionsView from "@/components/teacher/ClassSessionsView";
 
@@ -57,7 +57,7 @@ export default function ClassDetailsPage() {
   const confirm = useConfirm();
   
   const [activeTab, setActiveTab] = useState<"students" | "content" | "sessions">("students");
-  const [classData, setClassData] = useState<ClassItem | null>(null);
+  const [classData, setClassData] = useState<ClassDetails | null>(null);
   const [students, setStudents] = useState<StudentInClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -169,7 +169,7 @@ export default function ClassDetailsPage() {
       requiredRole="teacher"
       roleLabel="Giảng viên"
       title="Chi tiết lớp học"
-      subtitle={`Quản lý học viên và nội dung cho ${classData.name}`}
+      subtitle={`Quản lý học viên và nội dung cho lớp ${classData.className}`}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
       <div className="mb-6 flex items-center justify-between">
@@ -301,7 +301,7 @@ export default function ClassDetailsPage() {
         <section className="soft-card p-6">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học ({classData.course?.name})</h2>
+              <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học ({classData.course})</h2>
               <p className="text-sm text-slate-500">Danh sách các bài học và bài kiểm tra thuộc lớp này.</p>
             </div>
             {(classData as any).courseId && (

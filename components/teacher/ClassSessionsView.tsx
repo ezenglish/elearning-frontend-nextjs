@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -23,7 +22,7 @@ import {
   ShiftSessionsParams,
   UpdateSessionParams,
 } from "@/types/class";
-import GenerateScheduleModal from "./GenerateScheduleModal";
+import GenerateScheduleModal, { type SchedulePreview } from "./GenerateScheduleModal";
 import ExtraSessionModal from "./ExtraSessionModal";
 import RescheduleModal from "./RescheduleModal";
 import ShiftSessionsModal from "./ShiftSessionsModal";
@@ -70,20 +69,37 @@ function CalendarIcon() {
   );
 }
 
-// Status Badge Component
-function StatusBadge({ status }: { status: SessionStatus }) {
-  const config: Record<SessionStatus, { bg: string; text: string; label: string }> = {
-    SCHEDULED: { bg: "bg-green-100", text: "text-green-700", label: "Đã lên lịch" },
-    COMPLETED: { bg: "bg-blue-100", text: "text-blue-700", label: "Hoàn thành" },
-    CANCELLED: { bg: "bg-red-100", text: "text-red-700", label: "Đã hủy" },
-    RESCHEDULED: { bg: "bg-amber-100", text: "text-amber-700", label: "Đã đổi lịch" },
-  };
-  const { bg, text, label } = config[status] || config.SCHEDULED;
+const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
+  SCHEDULED: { label: "Đã lên lịch", className: "bg-green-100 text-green-700" },
+  COMPLETED: { label: "Hoàn thành", className: "bg-blue-100 text-blue-700" },
+  CANCELLED: { label: "Đã hủy", className: "bg-red-100 text-red-700" },
+  RESCHEDULED: { label: "Đã đổi lịch", className: "bg-amber-100 text-amber-700" },
+};
 
+/** The status itself is the control: choosing another one changes the session. */
+function StatusSelect({
+  status,
+  disabled,
+  onChange,
+}: {
+  status: SessionStatus;
+  disabled: boolean;
+  onChange: (status: SessionStatus) => void;
+}) {
   return (
-    <Badge variant="outline" className={`font-medium ${bg} ${text} border-transparent`}>
-      {label}
-    </Badge>
+    <select
+      aria-label="Trạng thái buổi học"
+      value={status}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value as SessionStatus)}
+      className={`cursor-pointer rounded-full border-0 py-1 pl-3 pr-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${STATUS_META[status].className}`}
+    >
+      {(Object.keys(STATUS_META) as SessionStatus[]).map((value) => (
+        <option key={value} value={value} className="bg-white text-slate-700">
+          {STATUS_META[value].label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -164,7 +180,6 @@ function SessionMenu({
   onEdit,
   onAttendance,
   onReschedule,
-  onComplete,
   onCancel,
   onShift,
   onDelete,
@@ -173,7 +188,6 @@ function SessionMenu({
   onEdit: () => void;
   onAttendance: () => void;
   onReschedule: () => void;
-  onComplete: () => void;
   onCancel: () => void;
   onShift: () => void;
   onDelete: () => void;
@@ -207,9 +221,6 @@ function SessionMenu({
           <>
             <DropdownMenuItem className={itemClass} onClick={onReschedule}>
               📅 Đổi lịch
-            </DropdownMenuItem>
-            <DropdownMenuItem className={itemClass} onClick={onComplete}>
-              ✅ Đánh dấu hoàn thành
             </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} onClick={onCancel}>
               ❌ Hủy buổi
@@ -252,11 +263,12 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const [showShiftModal, setShowShiftModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [schedulePreview, setSchedulePreview] = useState<any>(null);
+  const [schedulePreview, setSchedulePreview] = useState<SchedulePreview | null>(null);
 
   // Selected session for actions
   const [selectedSession, setSelectedSession] = useState<ClassSessionItem | null>(null);
 
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [attendanceSession, setAttendanceSession] = useState<ClassSessionItem | null>(null);
 
   const fetchSessions = useCallback(async () => {
@@ -321,22 +333,33 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     fetchSessions();
   };
 
-  // Complete Session
-  const handleComplete = async (target?: ClassSessionItem) => {
-    const sessionToComplete = target ?? selectedSession;
-    if (!sessionToComplete) return;
+  // Status dropdown. Cancelling and rescheduling need more input first.
+  const handleStatusChange = async (session: ClassSessionItem, status: SessionStatus) => {
+    setSelectedSession(session);
+    if (status === "CANCELLED") {
+      setShowCancelModal(true);
+      return;
+    }
+    if (status === "RESCHEDULED") {
+      setShowRescheduleModal(true);
+      return;
+    }
+    setUpdatingStatusId(session.sessionId);
     try {
-      await classService.completeSession(sessionToComplete.sessionId);
-      notify.success("Đã đánh dấu buổi học hoàn thành.");
-      fetchSessions();
+      await classService.updateSessionStatus(session.sessionId, status);
+      setSessions((prev) =>
+        prev.map((item) => (item.sessionId === session.sessionId ? { ...item, status } : item))
+      );
+      notify.success(`Đã chuyển trạng thái sang "${STATUS_META[status].label}".`);
     } catch (error) {
-      console.error("Failed to complete session", error);
       notify.error(
         getApiErrorMessage(
           error,
           "Không thể cập nhật trạng thái buổi học. Vui lòng thử lại."
         )
       );
+    } finally {
+      setUpdatingStatusId(null);
     }
   };
 
@@ -522,7 +545,11 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                     <SessionTypeBadge type={session.sessionType} />
                   </td>
                   <td className="px-4 py-4">
-                    <StatusBadge status={session.status} />
+                    <StatusSelect
+                      status={session.status}
+                      disabled={updatingStatusId === session.sessionId}
+                      onChange={(status) => handleStatusChange(session, status)}
+                    />
                   </td>
                   <td className="px-4 py-4 text-right">
                     <SessionMenu
@@ -535,10 +562,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                       onReschedule={() => {
                         setSelectedSession(session);
                         setShowRescheduleModal(true);
-                      }}
-                      onComplete={() => {
-                        setSelectedSession(session);
-                        handleComplete(session);
                       }}
                       onCancel={() => {
                         setSelectedSession(session);
@@ -597,7 +620,15 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
           orderIndex: selectedSession.orderIndex,
           lessonPlanTitle: selectedSession.lessonPlanTitle,
         } : undefined}
-        totalSessions={sessions.filter(s => s.orderIndex >= (selectedSession?.orderIndex || 0)).length}
+        totalSessions={
+          sessions.filter(
+            (s) =>
+              selectedSession &&
+              s.sessionDate > selectedSession.sessionDate &&
+              s.status !== "COMPLETED" &&
+              s.status !== "CANCELLED"
+          ).length
+        }
       />
 
       <CancelSessionModal

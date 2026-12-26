@@ -76,18 +76,21 @@ function normalizeAssignment(raw: Record<string, unknown>): ExamAssignment {
   };
 }
 
-function CreateAssignmentDialog({
-  open,
-  onOpenChange,
-  onCreated,
+/** Creates an exam, or edits `assignment` when given. Mount it to open it. */
+function AssignmentDialog({
+  assignment,
+  onClose,
+  onSaved,
 }: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onCreated: (assignment: ExamAssignment) => void;
+  assignment?: ExamAssignment;
+  onClose: () => void;
+  onSaved: (assignment: ExamAssignment) => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState("120");
+  const [title, setTitle] = useState(assignment?.title ?? "");
+  const [description, setDescription] = useState(assignment?.description ?? "");
+  const [durationMinutes, setDurationMinutes] = useState(
+    String(assignment ? assignment.durationMinutes || "" : 120)
+  );
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -112,20 +115,26 @@ function CreateAssignmentDialog({
 
     setSubmitting(true);
     try {
-      const res = await api.post("/teacher/exam-assignments", {
-        title,
-        description,
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        duration_minutes: durationValue,
+      };
+      const values = {
+        title: payload.title,
+        description: payload.description,
         durationMinutes: durationValue,
-      });
-      const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
-      const created = normalizeAssignment(raw);
-      onCreated(created);
-      notify.success("Tạo đề thi thành công.");
-      setTitle("");
-      setDescription("");
-      setDurationMinutes("120");
-      setErrors({});
-      onOpenChange(false);
+      };
+      if (assignment) {
+        await api.put(`/teacher/exam-assignments/${assignment.id}`, payload);
+        onSaved({ ...assignment, ...values });
+        notify.success("Cập nhật đề thi thành công.");
+      } else {
+        const { data } = await api.post("/teacher/exam-assignments", payload);
+        onSaved({ ...normalizeAssignment(data), ...values });
+        notify.success("Tạo đề thi thành công.");
+      }
+      onClose();
     } catch (error) {
       const fieldErrors = getApiFieldErrors(error);
       const mapped: Record<string, string> = {};
@@ -140,7 +149,7 @@ function CreateAssignmentDialog({
         setErrors(mapped);
       } else {
         notify.error(
-          getApiErrorMessage(error, "Không thể tạo đề thi. Vui lòng thử lại.")
+          getApiErrorMessage(error, "Không thể lưu đề thi. Vui lòng thử lại.")
         );
       }
     } finally {
@@ -149,12 +158,16 @@ function CreateAssignmentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
       <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Tạo đề thi</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-gray-900">
+            {assignment ? "Sửa đề thi" : "Tạo đề thi"}
+          </DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            Tạo một đề thi mới. Bạn có thể thêm câu hỏi sau khi tạo.
+            {assignment
+              ? "Để sửa câu hỏi, hãy bấm Quản lý ở thẻ đề thi."
+              : "Tạo một đề thi mới. Bạn có thể thêm câu hỏi sau khi tạo."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-5 py-2">
@@ -208,12 +221,12 @@ function CreateAssignmentDialog({
             />
             {errors.durationMinutes && <p className="text-xs text-red-600">{errors.durationMinutes}</p>}
           </div>
-          <DialogFooter className="mt-6 gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+          <DialogFooter className="mt-6 gap-2">
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
               Hủy
             </Button>
             <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
-              {submitting ? "Đang tạo..." : "Tạo đề thi"}
+              {submitting ? "Đang lưu..." : assignment ? "Lưu thay đổi" : "Tạo đề thi"}
             </Button>
           </DialogFooter>
         </form>
@@ -271,6 +284,7 @@ export default function ExamAssignmentsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<ExamAssignment | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
   const loadAssignments = useCallback(async () => {
@@ -348,13 +362,8 @@ export default function ExamAssignmentsPage() {
       {/* Header Card */}
       <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
-          <p className="text-sm font-medium text-gray-500 mb-1">Good afternoon 👋</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Ngân hàng đề thi</h1>
           <p className="text-[#6B7280] text-sm">Quản lý ngân hàng câu hỏi và nội dung đề thi TOEIC.</p>
-        </div>
-        <div className="hidden sm:block text-right">
-          <div className="text-xl font-bold text-gray-900">17:57</div>
-          <div className="text-sm text-gray-500">Wednesday, 22/07/2026</div>
         </div>
       </div>
 
@@ -417,7 +426,10 @@ export default function ExamAssignmentsPage() {
                         Xem chi tiết
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <DropdownMenuItem
+                      className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                      onClick={() => setEditing(a)}
+                    >
                       <Edit className="mr-2 h-4 w-4" />
                       Chỉnh sửa
                     </DropdownMenuItem>
@@ -460,11 +472,21 @@ export default function ExamAssignmentsPage() {
         )}
       </div>
 
-      <CreateAssignmentDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={(assignment) => setAssignments((items) => [assignment, ...items])}
-      />
+      {createOpen && (
+        <AssignmentDialog
+          onClose={() => setCreateOpen(false)}
+          onSaved={(created) => setAssignments((items) => [created, ...items])}
+        />
+      )}
+      {editing && (
+        <AssignmentDialog
+          assignment={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) =>
+            setAssignments((items) => items.map((item) => (item.id === saved.id ? saved : item)))
+          }
+        />
+      )}
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </div>
   );

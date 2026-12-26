@@ -141,12 +141,12 @@ export default function ShiftSessionsModal({
   if (!isOpen) return null;
 
   const subtitle = sessionInfo
-    ? `Từ Buổi ${sessionInfo.orderIndex} trở đi (${totalSessions} buổi)`
+    ? `${totalSessions} buổi sau Buổi ${sessionInfo.orderIndex}`
     : undefined;
 
   return (
     <FullscreenModal
-      title="Dời toàn bộ lịch"
+      title="Dời các buổi sau"
       subtitle={subtitle}
       icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
@@ -278,7 +278,9 @@ export default function ShiftSessionsModal({
               )}
 
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-                ⚠️ Toàn bộ {totalSessions} buổi từ Buổi {sessionInfo?.orderIndex} trở đi sẽ được dời lịch.
+                {totalSessions
+                  ? `⚠️ ${totalSessions} buổi chưa học sau Buổi ${sessionInfo?.orderIndex} sẽ được dời lịch. Buổi ${sessionInfo?.orderIndex} giữ nguyên.`
+                  : `Không có buổi nào sau Buổi ${sessionInfo?.orderIndex} để dời.`}
               </div>
             </div>
           </div>
@@ -296,7 +298,7 @@ export default function ShiftSessionsModal({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !totalSessions}
               className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Đang xử lý..." : "Dời lịch"}

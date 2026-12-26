@@ -16,6 +16,13 @@ export interface ClassItem {
   };
 }
 
+/** GET /classes/:id */
+export interface ClassDetails {
+  className: string;
+  course?: string;
+  courseId: string;
+}
+
 export interface StudentInClass {
   id: string;
   userId: string;

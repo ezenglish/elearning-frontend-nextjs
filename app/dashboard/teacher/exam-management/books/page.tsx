@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import EditBookDialog from "@/components/teacher/EditBookDialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,7 +39,8 @@ type ExamBook = {
   book_id: string;
   title: string;
   publisher: string;
-  year: number;
+  year?: number;
+  description?: string;
   total_tests: number;
   is_published: boolean;
   created_at: string;
@@ -231,6 +233,7 @@ export default function ExamBooksPage() {
   const [loadError, setLoadError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<ExamBook | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -297,13 +300,8 @@ export default function ExamBooksPage() {
       {/* Header Card */}
       <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
-          <p className="text-sm font-medium text-gray-500 mb-1">Good afternoon 👋</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Bộ đề thi</h1>
           <p className="text-[#6B7280] text-sm">Quản lý các bộ đề thi TOEIC và bài test bên trong.</p>
-        </div>
-        <div className="hidden sm:block text-right">
-          <div className="text-xl font-bold text-gray-900">17:57</div>
-          <div className="text-sm text-gray-500">Wednesday, 22/07/2026</div>
         </div>
       </div>
 
@@ -356,7 +354,10 @@ export default function ExamBooksPage() {
                           Xem chi tiết
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                      <DropdownMenuItem
+                        className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                        onClick={() => setEditing(book)}
+                      >
                         <Edit className="mr-2 h-4 w-4" />
                         Chỉnh sửa
                       </DropdownMenuItem>
@@ -401,6 +402,13 @@ export default function ExamBooksPage() {
       </div>
 
       <CreateBookDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={b => setBooks(items => [b, ...items])} />
+      {editing && (
+        <EditBookDialog
+          book={editing}
+          onClose={() => setEditing(null)}
+          onSaved={changes => setBooks(items => items.map(b => b.book_id === editing.book_id ? { ...b, ...changes } : b))}
+        />
+      )}
     </div>
   );
 }

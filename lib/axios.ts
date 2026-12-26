@@ -1,4 +1,5 @@
 import axios from "axios";
+import { loginUrl } from "./login-redirect";
 import { storage } from "./storage";
 
 const api = axios.create({
@@ -93,7 +94,7 @@ api.interceptors.response.use(
           window.location.pathname !== "/" &&
           !window.location.pathname.includes("/login")
         ) {
-          window.location.href = "/login";
+          window.location.href = loginUrl();
         }
         return Promise.reject(refreshError);
       }

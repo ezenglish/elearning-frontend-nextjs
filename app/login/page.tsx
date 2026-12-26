@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
@@ -10,7 +10,9 @@ import AuthCentered from "@/components/auth/AuthCentered";
 import { authService } from "@/services/auth.service"; 
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
+import { afterLoginUrl } from "@/lib/login-redirect";
 import { storage } from "@/lib/storage";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type LoginForm = {
   email: string;
@@ -18,12 +20,14 @@ type LoginForm = {
   remember: boolean;
 };
 
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
 export default function LoginPage() {
   const router = useRouter();
+  const hydrated = useHydrated();
+
+  // Already signed in, e.g. a bookmarked login page.
+  useEffect(() => {
+    if (storage.getToken()) router.replace(afterLoginUrl());
+  }, [router]);
 
   const [form, setForm] = useState<LoginForm>({
     email: "",
@@ -68,11 +72,7 @@ export default function LoginPage() {
       storage.setUser(data.user);
       notify.success("Đăng nhập thành công.");
 
-      const role = normalizeRole(data?.user?.roles?.[0]);
-      if (role === "student") router.push("/dashboard/student");
-      else if (role === "teacher") router.push("/dashboard/teacher");
-      else if (role === "admin") router.push("/dashboard/admin");
-      else router.push("/");
+      router.replace(afterLoginUrl());
     } catch (error: unknown) {
       notify.error(
         getApiErrorMessage(error, "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.")
@@ -88,7 +88,7 @@ export default function LoginPage() {
       subtitle="Tiếp tục hành trình học tiếng Anh của bạn."
     >
       <AuthCard>
-        <form className="space-y-1" onSubmit={onSubmit} noValidate>
+        <form method="post" className="space-y-1" onSubmit={onSubmit} noValidate>
           <AuthInput
             id="email"
             name="email"
@@ -163,7 +163,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !hydrated}
             className="mt-1 h-12 w-full rounded-xl bg-[#2B6BF3] px-4 text-sm font-semibold text-white transition hover:bg-[#1F5AE0] disabled:opacity-60"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}

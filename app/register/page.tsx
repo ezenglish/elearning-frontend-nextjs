@@ -7,6 +7,7 @@ import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
 import SocialLogin from "@/components/auth/SocialLogin";
 import { notify } from "@/lib/notify";
+import { useHydrated } from "@/hooks/useHydrated";
 import { getApiErrorMessage } from "@/lib/api-error";
 
 type RegisterForm = {
@@ -18,6 +19,7 @@ type RegisterForm = {
 };
 
 export default function RegisterPage() {
+  const hydrated = useHydrated();
   const [form, setForm] = useState<RegisterForm>({
     fullName: "",
     email: "",
@@ -75,7 +77,7 @@ export default function RegisterPage() {
   return (
     <AuthCentered title="Tạo tài khoản" subtitle="Bắt đầu học tiếng Anh ngay hôm nay.">
       <AuthCard>
-        <form className="space-y-1" onSubmit={onSubmit} noValidate>
+        <form method="post" className="space-y-1" onSubmit={onSubmit} noValidate>
           <AuthInput
             id="fullName"
             name="fullName"
@@ -161,7 +163,7 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !hydrated}
             className="mt-1 h-12 w-full rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
           >
             {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}

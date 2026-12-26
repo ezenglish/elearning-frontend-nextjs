@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import ProfileSummary from "@/components/profile/ProfileSummary";
 import ProfileForm from "@/components/profile/ProfileForm";
 import ChangePassword from "@/components/profile/ChangePassword";
+import { loginUrl } from "@/lib/login-redirect";
 import { storage } from "@/lib/storage";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
@@ -41,7 +42,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     // The snapshot is still empty right after a page load, so ask storage.
-    if (!storage.getToken()) router.replace("/login");
+    if (!storage.getToken()) router.replace(loginUrl());
   }, [auth.token, router]);
 
   const user = auth.user as ProfileUser | null;

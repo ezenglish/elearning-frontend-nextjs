@@ -5,10 +5,12 @@ import { useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthCentered from "@/components/auth/AuthCentered";
 import AuthInput from "@/components/auth/AuthInput";
+import { useHydrated } from "@/hooks/useHydrated";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { authService } from "@/services/auth.service";
 
 export default function ForgotPasswordPage() {
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -44,7 +46,7 @@ export default function ForgotPasswordPage() {
             lực trong 30 phút và chỉ dùng được một lần. Nếu chưa thấy, hãy kiểm tra cả hộp thư rác.
           </p>
         ) : (
-          <form onSubmit={onSubmit} noValidate>
+          <form method="post" onSubmit={onSubmit} noValidate>
             <AuthInput
               id="email"
               type="email"
@@ -58,7 +60,7 @@ export default function ForgotPasswordPage() {
             />
             <button
               type="submit"
-              disabled={sending}
+              disabled={sending || !hydrated}
               className="mt-3 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
             >
               {sending ? "Đang gửi..." : "Gửi liên kết"}

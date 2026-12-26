@@ -139,7 +139,7 @@ export default function CancelSessionModal({
           <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
             <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                ⚠️ Buổi học sẽ bị hủy và không thể khôi phục.
+                ⚠️ Học viên trong lớp sẽ nhận được thông báo hủy buổi học.
               </div>
 
               <div>

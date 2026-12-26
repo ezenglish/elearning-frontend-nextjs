@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/Header";
+import { loginUrl } from "@/lib/login-redirect";
 import { storage } from "@/lib/storage";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
@@ -51,7 +52,7 @@ export default function DashboardLayout({
     // Read storage directly: right after a page load the snapshot is still the
     // empty server one, which would send signed-in users to the login page.
     if (!storage.getToken()) {
-      router.replace("/login");
+      router.replace(loginUrl());
       return;
     }
     if (!extractRoles(storage.getUser()).includes(requiredRole)) {

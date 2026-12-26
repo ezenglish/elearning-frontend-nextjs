@@ -111,7 +111,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
     const nextSessions = applySessionOrder(reordered);
     const payload = nextSessions.map((session, index) => ({
       sessionId: session.id,
-      orderIndex: index,
+      orderIndex: index + 1,
     }));
 
     setSessions(nextSessions);

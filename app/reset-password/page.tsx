@@ -5,11 +5,13 @@ import { useState } from "react";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthCentered from "@/components/auth/AuthCentered";
 import AuthInput from "@/components/auth/AuthInput";
+import { useHydrated } from "@/hooks/useHydrated";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { storage } from "@/lib/storage";
 import { authService } from "@/services/auth.service";
 
 export default function ResetPasswordPage() {
+  const hydrated = useHydrated();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
@@ -55,7 +57,7 @@ export default function ResetPasswordPage() {
             Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.
           </p>
         ) : (
-          <form onSubmit={onSubmit} noValidate>
+          <form method="post" onSubmit={onSubmit} noValidate>
             <AuthInput
               id="password"
               type="password"
@@ -79,7 +81,7 @@ export default function ResetPasswordPage() {
             />
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !hydrated}
               className="mt-3 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
             >
               {saving ? "Đang lưu..." : "Đặt lại mật khẩu"}
