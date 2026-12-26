@@ -93,6 +93,7 @@ export default function DashboardLayout({
               subtitle={subtitle}
               onOpenMobileMenu={!isFocusLayout ? () => setMobileOpen(true) : undefined}
               showAccountMenu={isFocusLayout}
+              dashboardHref={`/dashboard/${requiredRole}`}
             />
             <div className="animate-fade-in">
               {children}

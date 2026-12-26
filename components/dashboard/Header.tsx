@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
+import { ChevronDown, Home, LogOut, Menu, Settings, User } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { storage } from "@/lib/storage";
 import NotificationBell from "@/components/notifications/NotificationBell";
@@ -61,6 +61,7 @@ type DashboardHeaderProps = {
   onOpenMobileMenu?: () => void;
   /** Retain compact account menu only when Sidebar is absent (focus layout) */
   showAccountMenu?: boolean;
+  dashboardHref?: string;
 };
 
 export default function DashboardHeader({
@@ -68,6 +69,7 @@ export default function DashboardHeader({
   subtitle,
   onOpenMobileMenu,
   showAccountMenu = false,
+  dashboardHref,
 }: DashboardHeaderProps) {
   const router = useRouter();
   const auth = useAuthSnapshot();
@@ -161,6 +163,17 @@ export default function DashboardHeader({
               ) : null}
 
               <div className="py-1">
+                {dashboardHref ? (
+                  <DropdownMenuItem
+                    asChild
+                    className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
+                  >
+                    <Link href={dashboardHref}>
+                      <Home className="h-4 w-4 text-[var(--color-muted)]" />
+                      <span>Dashboard</span>
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
                   asChild
                   className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
