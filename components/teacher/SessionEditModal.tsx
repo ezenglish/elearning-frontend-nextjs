@@ -8,7 +8,6 @@ import FullscreenModal, {
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { sessionService } from "@/services/session.service";
 import type { CourseSession } from "@/types/session.type";
@@ -152,12 +151,6 @@ export default function SessionEditModal({
         description: form.description.trim() || undefined,
       });
       notify.success("Cập nhật buổi học thành công.");
-      addNotification({
-        category: "session_update",
-        title: "Cập nhật buổi học",
-        message: `Buổi học "${updated.title}" vừa được cập nhật thông tin.`,
-        href: `/dashboard/teacher/courses/${session.course_id}`,
-      });
       onSuccess(updated);
       closeWithAnimation();
     } catch (err) {

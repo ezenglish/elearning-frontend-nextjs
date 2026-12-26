@@ -1,3 +1,4 @@
+import { Megaphone } from "lucide-react";
 import type { SidebarItem } from "@/components/dashboard/Sidebar";
 
 // ── Icons ──────────────────────────────────────────────
@@ -200,6 +201,12 @@ export const ADMIN_SIDEBAR_ITEMS: SidebarItem[] = [
     label: "Thống kê",
     href: "/dashboard/admin#thong-ke",
     icon: <TrendingUpIcon />,
+    group: "Quản trị",
+  },
+  {
+    label: "Gửi thông báo",
+    href: "/dashboard/admin/notifications",
+    icon: <Megaphone className="h-4 w-4" />,
     group: "Quản trị",
   },
 ];

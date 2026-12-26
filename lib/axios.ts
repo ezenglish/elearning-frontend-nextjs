@@ -87,7 +87,12 @@ api.interceptors.response.use(
         processQueue(refreshError, null);
         isRefreshing = false;
         storage.clearAll();
-        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        // The home page is public: an expired session only signs the visitor out.
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname !== "/" &&
+          !window.location.pathname.includes("/login")
+        ) {
           window.location.href = "/login";
         }
         return Promise.reject(refreshError);

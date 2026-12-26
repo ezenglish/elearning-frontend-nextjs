@@ -4,7 +4,6 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { assignmentService } from "@/services/assignment.service";
 import type {
@@ -270,18 +269,6 @@ export default function HomeworkPage({ params }: PageProps) {
 
         setAssignment(full);
         document.title = `${full.title} | Easy English`;
-
-        const deadline = (full as FullAssignment & { deadline?: string | null })
-          .deadline;
-        if (deadline) {
-          addNotification({
-            category: "deadline",
-            title: "Nhắc nhở deadline bài tập",
-            message: `Bài tập "${full.title}" có hạn nộp: ${deadline}.`,
-            href: `/homework/${assignmentId}`,
-            dedupeKey: `deadline-reminder:${assignmentId}:${deadline}`,
-          });
-        }
 
         const qs = flattenQuestions(full);
         setQuestions(qs);

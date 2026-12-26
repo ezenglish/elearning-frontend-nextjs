@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { courseService } from "@/services/course.service";
 import type { CourseLevel, CreateCourseRequest } from "@/types/course.type";
@@ -168,12 +167,6 @@ export default function CourseCreateForm() {
     try {
       const course = await courseService.create(form);
       notify.success(`Đã tạo khóa học "${course.title}" thành công.`);
-      addNotification({
-        category: "course_status",
-        title: "Khóa học mới được tạo",
-        message: `Khóa học "${course.title}" đã được tạo và đang chờ xuất bản.`,
-        href: `/dashboard/teacher/courses/${course.id}`,
-      });
       setTimeout(() => router.push("/dashboard/teacher"), 1500);
     } catch (error: unknown) {
       const mapped = mapServerFieldErrors(getApiFieldErrors(error));

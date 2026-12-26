@@ -4,7 +4,6 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import {
   Card,
@@ -618,14 +617,6 @@ export default function BookDetailPage({
       notify.success(
         val ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp."
       );
-      addNotification({
-        category: "course_status",
-        title: val ? "Bộ đề đã xuất bản" : "Bộ đề chuyển về bản nháp",
-        message: `Bộ đề "${book?.title ?? params.id}" đã được ${
-          val ? "xuất bản" : "chuyển về bản nháp"
-        }.`,
-        href: `/dashboard/teacher/exam-management/books/${params.id}`,
-      });
     } catch (error) {
       setPublished(!val); // revert on error
       notify.error(

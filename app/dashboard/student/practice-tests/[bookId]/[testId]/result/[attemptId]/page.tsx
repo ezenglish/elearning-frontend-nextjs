@@ -55,11 +55,17 @@ export default function ResultPage(props: {
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Hoàn thành bài thi!</h1>
           <p className="text-gray-500 mb-6">{meta?.title || "Test Result"}</p>
           
-          <div className="inline-block border-[6px] border-[#3B82F6] rounded-full p-8 w-48 h-48 flex items-center justify-center flex-col">
+          <div className="inline-flex border-[6px] border-[#3B82F6] rounded-full p-8 w-48 h-48 items-center justify-center flex-col">
             <span className="text-5xl font-black text-gray-900">{result.score !== null ? result.score : "—"}</span>
             <span className="text-gray-500 font-medium">{result.score !== null ? "/ 990" : "Chưa quy đổi"}</span>
           </div>
           
+          <p className="mt-3 text-xs text-gray-500">
+            {result.score !== null
+              ? "Điểm ước tính theo bảng quy đổi tham khảo, có thể khác điểm thi TOEIC thật."
+              : "Chỉ quy đổi điểm khi thi thử đủ cả hai phần, mỗi phần 100 câu."}
+          </p>
+
           <div className="mt-6 flex items-center justify-center gap-4 text-sm text-gray-600">
             <div className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-green-500" /> Đúng: {result.total.correct}</div>
             <div className="flex items-center gap-1.5"><XCircle className="w-4 h-4 text-red-500" /> Sai: {result.total.wrong}</div>

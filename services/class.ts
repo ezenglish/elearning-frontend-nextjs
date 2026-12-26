@@ -135,8 +135,8 @@ export const classService = {
     return response.data;
   },
 
-  cancelSession: async (sessionId: string) => {
-    const response = await api.patch(`/sessions/${sessionId}/cancel`, {});
+  cancelSession: async (sessionId: string, reason: string) => {
+    const response = await api.patch(`/sessions/${sessionId}/cancel`, { reason });
     return response.data;
   },
 

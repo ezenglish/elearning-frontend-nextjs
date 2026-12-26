@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
-import { addNotification } from "@/lib/notifications";
 
 function actionButtonClass(variant: "default" | "primary" | "danger" = "default") {
   const base =
@@ -29,7 +28,6 @@ function actionButtonClass(variant: "default" | "primary" | "danger" = "default"
 
 type SessionActionsProps = {
   session: CourseSession;
-  courseId: string;
   onDeleted: () => void;
   onEdited?: (updated: CourseSession) => void;
   onManageAssignments?: () => void;
@@ -38,7 +36,6 @@ type SessionActionsProps = {
 
 export default function SessionActions({
   session,
-  courseId,
   onDeleted,
   onEdited,
   onManageAssignments,
@@ -62,12 +59,6 @@ export default function SessionActions({
     try {
       await sessionService.delete(session.id);
       notify.success("Đã xóa buổi học.");
-      addNotification({
-        category: "session_update",
-        title: "Đã xóa buổi học",
-        message: `Buổi học "${session.title}" đã được xóa khỏi khóa học.`,
-        href: `/dashboard/teacher/courses/${courseId}`,
-      });
       onDeleted();
     } catch (error) {
       notify.error(
@@ -88,12 +79,6 @@ export default function SessionActions({
 
   const handleEditSuccess = (updated: CourseSession) => {
     notify.success("Cập nhật buổi học thành công.");
-    addNotification({
-      category: "session_update",
-      title: "Cập nhật buổi học",
-      message: `Buổi học "${updated.title}" vừa được cập nhật thông tin.`,
-      href: `/dashboard/teacher/courses/${courseId}`,
-    });
     onEdited?.(updated);
   };
 

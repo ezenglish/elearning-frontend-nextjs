@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
 import {
@@ -284,25 +283,10 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     fetchSessions();
   }, [fetchSessions]);
 
-  const notifyScheduleChange = (title: string, message: string) => {
-    addNotification({
-      category: "session_update",
-      title,
-      message,
-      href: `/dashboard/teacher/classes/${classId}`,
-    });
-  };
-
   // Generate Schedule
   const handleGenerateSchedule = async (data: GenerateScheduleParams) => {
     await classService.generateSchedule(classId, data);
     notify.success("Sinh lịch học thành công.");
-    addNotification({
-      category: "schedule",
-      title: "Lịch học mới",
-      message: "Lịch học cho lớp đã được tạo. Học viên có thể xem lịch mới.",
-      href: `/dashboard/teacher/classes/${classId}`,
-    });
     fetchSessions();
   };
 
@@ -319,12 +303,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     await classService.regenerateSchedule(classId, { ...data, fingerprint });
     setSchedulePreview(null);
     notify.success("Điều chỉnh lịch học thành công.");
-    addNotification({
-      category: "schedule",
-      title: "Lịch học đã được điều chỉnh",
-      message: "Lịch học đã được cập nhật an toàn; các buổi có dữ liệu lịch sử được giữ lại.",
-      href: `/dashboard/teacher/classes/${classId}`,
-    });
     fetchSessions();
   };
 
@@ -332,10 +310,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   const handleCreateExtraSession = async (data: CreateExtraSessionParams) => {
     await classService.createExtraSession(classId, data);
     notify.success("Đã tạo buổi bổ sung.");
-    notifyScheduleChange(
-      "Buổi học bổ sung mới",
-      `Buổi bổ sung${data.title ? ` "${data.title}"` : ""} đã được thêm vào lịch lớp.`
-    );
     fetchSessions();
   };
 
@@ -344,10 +318,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     if (!selectedSession) return;
     await classService.rescheduleSession(selectedSession.sessionId, data);
     notify.success("Đổi lịch buổi học thành công.");
-    notifyScheduleChange(
-      "Buổi học đã được đổi lịch",
-      `Buổi ${selectedSession.orderIndex} đã được đổi sang ngày ${data.newDate} lúc ${data.newStartTime}.`
-    );
     fetchSessions();
   };
 
@@ -371,14 +341,10 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   // Cancel Session
-  const handleCancel = async () => {
+  const handleCancel = async (reason: string) => {
     if (!selectedSession) return;
-    await classService.cancelSession(selectedSession.sessionId);
+    await classService.cancelSession(selectedSession.sessionId, reason);
     notify.success("Đã hủy buổi học.");
-    notifyScheduleChange(
-      "Buổi học đã bị hủy",
-      `Buổi ${selectedSession.orderIndex} đã được hủy.`
-    );
     fetchSessions();
   };
 
@@ -389,10 +355,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     notify.success(
       data.days ? `Đã dời lịch ${data.days} ngày.` : `Đã dời lịch ${data.hours} giờ.`
     );
-    notifyScheduleChange(
-      "Dời lịch các buổi học",
-      `Các buổi từ buổi ${selectedSession.orderIndex} trở đi đã được dời lịch.`
-    );
     fetchSessions();
   };
 
@@ -401,10 +363,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
     if (!selectedSession) return;
     await classService.updateSession(selectedSession.sessionId, data);
     notify.success("Cập nhật buổi học thành công.");
-    notifyScheduleChange(
-      "Cập nhật buổi học",
-      `Buổi ${selectedSession.orderIndex} vừa được cập nhật thông tin.`
-    );
     fetchSessions();
   };
 
@@ -425,12 +383,6 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
       await classService.deleteSession(sessionId);
       fetchSessions();
       notify.success("Đã hủy buổi học khỏi lịch lớp.");
-      notifyScheduleChange(
-        "Đã xóa buổi học",
-        target
-          ? `Buổi ${target.orderIndex} đã được xóa khỏi lịch lớp.`
-          : "Một buổi học đã được xóa khỏi lịch lớp."
-      );
     } catch (error) {
       console.error("Failed to delete session", error);
       notify.error(

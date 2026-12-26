@@ -8,7 +8,6 @@ import SessionCreateForm from "@/components/teacher/SessionCreateForm";
 import SessionMaterialsPanel from "@/components/teacher/SessionMaterialsPanel";
 import { applySessionOrder } from "@/components/teacher/session-display";
 import { getApiErrorMessage } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { courseService } from "@/services/course.service";
 import { sessionService } from "@/services/session.service";
@@ -121,12 +120,6 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
     try {
       await sessionService.reorder(courseId, payload);
       notify.success("Sắp xếp lại buổi học thành công.");
-      addNotification({
-        category: "session_update",
-        title: "Sắp xếp lại buổi học",
-        message: "Thứ tự buổi học của khóa học vừa được cập nhật.",
-        href: `/dashboard/teacher/courses/${courseId}`,
-      });
     } catch (error) {
       setSessions(previous);
       notify.error(

@@ -35,7 +35,6 @@ import Link from "next/link";
 import api from "@/lib/axios";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
-import { addNotification } from "@/lib/notifications";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type ExamAssignment = {
@@ -121,13 +120,6 @@ function CreateAssignmentDialog({
       const raw = ((res.data as { data?: unknown })?.data ?? res.data) as Record<string, unknown>;
       const created = normalizeAssignment(raw);
       onCreated(created);
-      addNotification({
-        category: "assignment",
-        title: "Đề thi mới được tạo",
-        message: `Đề thi "${created.title}" đã được tạo và sẵn sàng để thêm câu hỏi.`,
-        href: `/dashboard/teacher/exam-management/assignments/${created.id}`,
-        dedupeKey: `assignment-created:${created.id}`,
-      });
       notify.success("Tạo đề thi thành công.");
       setTitle("");
       setDescription("");

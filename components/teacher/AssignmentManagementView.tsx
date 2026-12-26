@@ -11,7 +11,6 @@ import type { CourseSession } from "@/types/session.type";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import AssignmentFormModal from "./assignment/AssignmentFormModal";
 import CollapsibleSection from "./assignment/CollapsibleSection";
@@ -67,7 +66,6 @@ export default function AssignmentManagementView({
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const confirm = useConfirm();
-  const assignmentsHref = `/dashboard/teacher/courses/${courseId}/sessions/${sessionId}/assignments`;
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -123,23 +121,11 @@ export default function AssignmentManagementView({
         prev.map((a) => (a.id === result.id ? result : a))
       );
       notify.success("Đã cập nhật bài tập.");
-      addNotification({
-        category: "assignment",
-        title: "Cập nhật bài tập",
-        message: `Bài tập "${result.title}" vừa được cập nhật.`,
-        href: assignmentsHref,
-      });
     } else {
       // Add new
       setAssignments((prev) => [...prev, result]);
       setExpandedMap((prev) => ({ ...prev, [result.id]: true }));
       notify.success("Đã tạo bài tập mới.");
-      addNotification({
-        category: "assignment",
-        title: "Bài tập mới",
-        message: `Bài tập "${result.title}" đã được tạo cho buổi học.`,
-        href: assignmentsHref,
-      });
     }
   };
 
@@ -160,12 +146,6 @@ export default function AssignmentManagementView({
         prev.map((a) => (a.id === updated.id ? updated : a))
       );
       notify.success("Đã xuất bản bài tập thành công.");
-      addNotification({
-        category: "assignment",
-        title: "Đã xuất bản bài tập",
-        message: `Bài tập "${assignment.title}" đã được xuất bản và sẵn sàng cho học viên.`,
-        href: assignmentsHref,
-      });
     } catch (err) {
       notify.error(getApiErrorMessage(err, "Không thể xuất bản bài tập."));
     } finally {
@@ -188,12 +168,6 @@ export default function AssignmentManagementView({
       await assignmentService.delete(assignment.id);
       setAssignments((prev) => prev.filter((a) => a.id !== assignment.id));
       notify.success("Đã xóa bài tập.");
-      addNotification({
-        category: "assignment",
-        title: "Đã xóa bài tập",
-        message: `Bài tập "${assignment.title}" đã được xóa khỏi buổi học.`,
-        href: assignmentsHref,
-      });
     } catch (err) {
       notify.error(getApiErrorMessage(err, "Không thể xóa bài tập."));
     } finally {

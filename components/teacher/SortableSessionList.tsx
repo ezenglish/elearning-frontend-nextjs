@@ -112,7 +112,6 @@ function SessionCard({
         </button>
         <SessionActions
           session={session}
-          courseId={courseId}
           onDeleted={onDeleted}
           onEdited={onEdited}
           onManageAssignments={() => onManageAssignments(session)}

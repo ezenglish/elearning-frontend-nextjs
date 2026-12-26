@@ -8,7 +8,6 @@ import FullscreenModal, {
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
-import { addNotification } from "@/lib/notifications";
 import { notify } from "@/lib/notify";
 import { sessionService } from "@/services/session.service";
 import type { CreateCourseSessionRequest } from "@/types/session.type";
@@ -183,12 +182,6 @@ export default function SessionCreateForm({
     try {
       await sessionService.create(form);
       notify.success("Đã thêm buổi học mới.");
-      addNotification({
-        category: "schedule",
-        title: "Buổi học mới",
-        message: `Buổi học "${form.title.trim()}" đã được thêm vào khóa học.`,
-        href: `/dashboard/teacher/courses/${courseId}`,
-      });
       onSuccess();
       closeWithAnimation();
     } catch (error: unknown) {

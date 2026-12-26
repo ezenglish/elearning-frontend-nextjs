@@ -5,58 +5,59 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePortalPosition } from "@/hooks/usePortalPosition";
 import {
-  AlarmClock,
   Bell,
   BellOff,
-  BookOpen,
   CalendarClock,
-  CalendarDays,
+  CalendarX,
   CheckCheck,
   ClipboardList,
-  Info,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
-import {
-  useNotifications,
-  type AppNotification,
-  type NotificationCategory,
-} from "@/lib/notifications";
+import { useNotifications } from "@/hooks/useNotifications";
+import { storage } from "@/lib/storage";
+import type { AppNotification, NotificationType } from "@/services/notification.service";
 
-const CATEGORY_META: Record<
-  NotificationCategory,
-  { label: string; icon: LucideIcon; className: string }
-> = {
-  schedule: {
+const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; className: string }> = {
+  SCHEDULE_CHANGED: {
     label: "Lịch học",
-    icon: CalendarDays,
+    icon: CalendarClock,
     className: "bg-blue-50 text-blue-600",
   },
-  session_update: {
-    label: "Cập nhật buổi học",
-    icon: CalendarClock,
-    className: "bg-amber-50 text-amber-600",
+  SESSION_CANCELLED: {
+    label: "Hủy buổi học",
+    icon: CalendarX,
+    className: "bg-red-50 text-red-600",
   },
-  assignment: {
-    label: "Bài tập",
+  ASSIGNMENT_NEW: {
+    label: "Bài tập mới",
     icon: ClipboardList,
     className: "bg-violet-50 text-violet-600",
   },
-  deadline: {
-    label: "Sắp đến hạn",
-    icon: AlarmClock,
-    className: "bg-red-50 text-red-600",
+  ASSIGNMENT_UPDATED: {
+    label: "Cập nhật bài tập",
+    icon: ClipboardList,
+    className: "bg-amber-50 text-amber-600",
   },
-  course_status: {
-    label: "Khóa học",
-    icon: BookOpen,
+  CENTER: {
+    label: "Trung tâm",
+    icon: Megaphone,
     className: "bg-emerald-50 text-emerald-600",
   },
-  system: {
-    label: "Hệ thống",
-    icon: Info,
-    className: "bg-slate-100 text-slate-600",
-  },
 };
+
+/** Where a notification leads, or null when there is nothing (left) to open. */
+function getHref({ type, classId, sessionId, assignmentId }: AppNotification): string | null {
+  const roles = (storage.getUser() as { roles?: string[] } | null)?.roles ?? [];
+  if (!roles.includes("student")) {
+    return classId ? `/dashboard/teacher/classes/${classId}` : null;
+  }
+  if (type.startsWith("ASSIGNMENT")) return assignmentId ? `/homework/${assignmentId}` : null;
+  if (sessionId && type !== "SESSION_CANCELLED") {
+    return `/dashboard/student/schedule/session/${sessionId}`;
+  }
+  return classId ? `/dashboard/student/schedule/${classId}` : null;
+}
 
 function formatRelativeTime(iso: string): string {
   const date = new Date(iso);
@@ -87,9 +88,10 @@ function NotificationItem({
   notification: AppNotification;
   onSelect: (id: string) => void;
 }) {
-  const meta = CATEGORY_META[notification.category] ?? CATEGORY_META.system;
+  const meta = TYPE_META[notification.type];
   const Icon = meta.icon;
   const isUnread = !notification.read;
+  const href = getHref(notification);
 
   const content = (
     <>
@@ -132,10 +134,10 @@ function NotificationItem({
     isUnread ? "bg-blue-50/40" : "bg-white"
   }`;
 
-  if (notification.href) {
+  if (href) {
     return (
       <Link
-        href={notification.href}
+        href={href}
         className={itemClass}
         onClick={() => onSelect(notification.id)}
       >
@@ -156,8 +158,8 @@ function NotificationItem({
 }
 
 /**
- * Notification Center bell: shows persisted business notifications with
- * unread/read state, navigation to related content and retained history.
+ * Notification Center bell: the user's notifications from the server with
+ * unread/read state and navigation to related content.
  * Used in both the landing Navbar and the dashboard Header.
  */
 export default function NotificationBell() {
@@ -171,7 +173,7 @@ export default function NotificationBell() {
     contentRef: panelRef,
     align: "end",
   });
-  const { notifications, unreadCount, markNotificationRead, markAllNotificationsRead } =
+  const { items, unreadCount, status, hasMore, loadMore, markRead, markAllRead } =
     useNotifications();
 
   useEffect(() => {
@@ -245,7 +247,7 @@ export default function NotificationBell() {
             {unreadCount > 0 ? (
               <button
                 type="button"
-                onClick={() => markAllNotificationsRead()}
+                onClick={() => void markAllRead()}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -254,36 +256,46 @@ export default function NotificationBell() {
             ) : null}
           </div>
 
-          {notifications.length === 0 ? (
+          {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                 <BellOff className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-semibold text-slate-700">
-                Chưa có thông báo nào
+                {status === "loading"
+                  ? "Đang tải..."
+                  : status === "error"
+                    ? "Không thể tải thông báo"
+                    : "Chưa có thông báo nào"}
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                Lịch học mới, cập nhật buổi học, bài tập và nhắc hạn nộp sẽ xuất
-                hiện tại đây.
+                Thay đổi lịch học, bài tập và thông báo từ trung tâm sẽ xuất hiện
+                tại đây.
               </p>
             </div>
           ) : (
             <>
               <div className="max-h-[24rem] divide-y divide-slate-100 overflow-y-auto">
-                {notifications.map((notification) => (
+                {items.map((notification) => (
                   <NotificationItem
                     key={notification.id}
                     notification={notification}
                     onSelect={(id) => {
-                      markNotificationRead(id);
+                      void markRead(id);
                       setOpen(false);
                     }}
                   />
                 ))}
               </div>
-              <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] text-slate-500">
-                Lịch sử thông báo được lưu lại trên thiết bị này.
-              </div>
+              {hasMore ? (
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  className="w-full border-t border-slate-100 px-4 py-2.5 text-xs font-semibold text-blue-600 transition hover:bg-slate-50"
+                >
+                  Xem thêm
+                </button>
+              ) : null}
             </>
           )}
             </div>,

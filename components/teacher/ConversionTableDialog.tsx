@@ -55,7 +55,7 @@ export default function ConversionTableDialog({
     api
       .get(`/teacher/exam-tests/${testId}/conversion-table`)
       .then(({ data: { table } }) => {
-        if (cancelled || !table) return;
+        if (cancelled) return;
         setVersion(table.version);
         setText(
           Object.keys(table.listening_map)
@@ -105,11 +105,12 @@ export default function ConversionTableDialog({
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-gray-900">Bảng quy đổi điểm</DialogTitle>
           <DialogDescription className="text-[#6B7280]">
-            {testTitle} {version ? `(đang dùng phiên bản ${version})` : "(chưa có bảng, học viên chỉ thấy số câu đúng)"}
+            {testTitle} {version ? `(đang dùng phiên bản ${version})` : "(đang dùng bảng chung của hệ thống)"}
           </DialogDescription>
         </DialogHeader>
         <label className="block text-sm text-gray-700">
-          Dán 3 cột từ Excel: số câu đúng, điểm Listening, điểm Reading (đủ 101 dòng, từ 0 đến 100).
+          Mọi đề dùng chung một bảng ước tính. Chỉ sửa ở đây nếu đề này có bảng riêng, ví dụ bảng đi
+          kèm sách. Dán 3 cột từ Excel: số câu đúng, điểm Listening, điểm Reading (đủ 101 dòng, từ 0 đến 100).
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}

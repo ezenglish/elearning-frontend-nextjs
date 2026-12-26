@@ -32,7 +32,6 @@ import Link from "next/link";
 import api from "@/lib/axios";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
-import { addNotification } from "@/lib/notifications";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type ExamBook = {
@@ -278,20 +277,13 @@ export default function ExamBooksPage() {
     }
   }
 
-  async function togglePublish(id: string, title: string, currentStatus: boolean) {
+  async function togglePublish(id: string, currentStatus: boolean) {
     const nextStatus = !currentStatus;
     setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: nextStatus } : b));
     try {
       await api.patch(`/teacher/exam-books/${id}/publish`, { is_published: nextStatus });
       const message = nextStatus ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp.";
       notify.success(message);
-      addNotification({
-        category: "course_status",
-        title: "Trạng thái bộ đề thay đổi",
-        message: `Bộ đề "${title}" đã được ${nextStatus ? "xuất bản" : "chuyển về bản nháp"}.`,
-        href: "/dashboard/teacher/exam-management/books",
-        dedupeKey: `exam-book-status:${id}:${nextStatus ? "published" : "draft"}`,
-      });
     } catch (error) {
       setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: currentStatus } : b));
       notify.error(
@@ -397,7 +389,7 @@ export default function ExamBooksPage() {
                     <span className="text-sm text-gray-500">{book.is_published ? "Đã xuất bản" : "Bản nháp"}</span>
                     <Switch
                       checked={book.is_published}
-                      onCheckedChange={() => togglePublish(book.book_id, book.title, book.is_published)}
+                      onCheckedChange={() => togglePublish(book.book_id, book.is_published)}
                       className="data-[state=checked]:bg-[#2B59FF]"
                     />
                   </div>

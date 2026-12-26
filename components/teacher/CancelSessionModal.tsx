@@ -13,7 +13,7 @@ import { notify } from "@/lib/notify";
 interface CancelSessionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCancel: () => Promise<void>;
+  onCancel: (reason: string) => Promise<void>;
   sessionInfo?: {
     orderIndex: number;
     lessonPlanTitle?: string;
@@ -101,7 +101,7 @@ export default function CancelSessionModal({
     if (loading) return;
     setLoading(true);
     try {
-      await onCancel();
+      await onCancel(reason.trim());
       setReason("");
       closeWithAnimation();
     } catch (error) {
