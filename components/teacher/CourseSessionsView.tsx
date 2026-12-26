@@ -156,7 +156,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
     return (
       <div className="space-y-4">
         <Link
-          href="/dashboard/teacher#noi-dung"
+          href="/dashboard/teacher/courses"
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
         >
           ← Quay lại
@@ -183,7 +183,7 @@ export default function CourseSessionsView({ courseId }: CourseSessionsViewProps
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/dashboard/teacher#noi-dung"
+            href="/dashboard/teacher/courses"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
           >
             ← Quay lại
