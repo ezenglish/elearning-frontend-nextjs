@@ -147,19 +147,19 @@ export default function FlashcardFormModal({
   if (!isOpen) return null;
 
   const invalidClass =
-    "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+    "";
   const normalClass =
     "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20";
   const inputClass =
-    "w-full rounded-xl border px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:ring-2";
+    "ui-field";
   const textareaClass = `${inputClass} resize-y`;
   const normalTextareaClass =
     "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20";
 
   return (
     <FullscreenModal
-      title={initialData ? "Edit Flashcard" : "Add Flashcard"}
-      subtitle="Thông tin thẻ ghi nhớ"
+      title={initialData ? "Sửa từ" : "Thêm từ"}
+      subtitle="Thông tin trên thẻ"
       icon={<Layers className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -178,7 +178,7 @@ export default function FlashcardFormModal({
                     htmlFor="term"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Term <span className="text-red-500">*</span>
+                    Từ <span className="text-red-700">*</span>
                   </label>
                   <input
                     type="text"
@@ -193,7 +193,7 @@ export default function FlashcardFormModal({
                     }`}
                   />
                   {fieldError("term") ? (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-xs text-red-700">
                       {fieldError("term")}
                     </p>
                   ) : null}
@@ -204,7 +204,7 @@ export default function FlashcardFormModal({
                     htmlFor="definition"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Definition <span className="text-red-500">*</span>
+                    Nghĩa <span className="text-red-700">*</span>
                   </label>
                   <textarea
                     id="definition"
@@ -219,7 +219,7 @@ export default function FlashcardFormModal({
                     }`}
                   />
                   {fieldError("definition") ? (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-xs text-red-700">
                       {fieldError("definition")}
                     </p>
                   ) : null}
@@ -230,7 +230,7 @@ export default function FlashcardFormModal({
                     htmlFor="example"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Example
+                    Ví dụ
                   </label>
                   <textarea
                     id="example"
@@ -247,7 +247,7 @@ export default function FlashcardFormModal({
                     htmlFor="example_translation"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Example Translation
+                    Dịch ví dụ
                   </label>
                   <textarea
                     id="example_translation"
@@ -264,7 +264,7 @@ export default function FlashcardFormModal({
                     htmlFor="note"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Note
+                    Ghi chú
                   </label>
                   <input
                     type="text"
@@ -278,14 +278,14 @@ export default function FlashcardFormModal({
 
                 <div className="sm:col-span-2 border-t border-slate-200 pt-5">
                   <h3 className="mb-4 text-sm font-semibold text-slate-900">
-                    Media (Mock URLs)
+                    Hình ảnh
                   </h3>
                   <div>
                     <label
                       htmlFor="image_url"
                       className="mb-1.5 block text-sm font-medium text-slate-700"
                     >
-                      Image URL
+                      Đường dẫn ảnh
                     </label>
                     <input
                       type="text"
@@ -308,15 +308,15 @@ export default function FlashcardFormModal({
             <button
               type="button"
               onClick={requestClose}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900"
+              className="ui-btn ui-btn-outline"
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+              className="ui-btn ui-btn-primary"
             >
-              Save
+              Lưu
             </button>
           </div>
         </div>

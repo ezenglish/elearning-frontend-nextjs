@@ -22,15 +22,15 @@ export default function ClassSummary({ classData }: ClassSummaryProps) {
             <p className="mt-1 text-sm text-slate-500">{classData.course}</p>
             <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-600">
               <span>
-                <span className="text-slate-400">Giáo viên:</span>{" "}
+                <span className="text-slate-500">Giáo viên:</span>{" "}
                 <span className="font-medium text-slate-900">{classData.teacher}</span>
               </span>
               <span>
-                <span className="text-slate-400">Học viên:</span>{" "}
+                <span className="text-slate-500">Học viên:</span>{" "}
                 <span className="font-medium text-slate-900">{classData.studentCount}</span>
               </span>
               <span>
-                <span className="text-slate-400">Buổi hiện tại:</span>{" "}
+                <span className="text-slate-500">Buổi hiện tại:</span>{" "}
                 <span className="font-medium text-slate-900">
                   Buổi {classData.currentLesson}/{classData.totalLessons}
                 </span>

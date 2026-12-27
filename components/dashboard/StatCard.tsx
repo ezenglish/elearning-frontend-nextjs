@@ -11,27 +11,22 @@ type StatCardProps = {
 
 const accentMap = {
   blue: {
-    border: "border-t-[#2B6BF3]",
-    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
-    trend: "text-[#2B6BF3]",
+    icon: "bg-primary/10 text-primary",
+    trend: "text-primary",
   },
   emerald: {
-    border: "border-t-emerald-500",
     icon: "bg-emerald-50 text-emerald-600",
     trend: "text-emerald-600",
   },
   violet: {
-    border: "border-t-violet-500",
     icon: "bg-violet-50 text-violet-600",
     trend: "text-violet-600",
   },
   amber: {
-    border: "border-t-amber-400",
     icon: "bg-amber-50 text-amber-600",
     trend: "text-amber-600",
   },
   rose: {
-    border: "border-t-rose-500",
     icon: "bg-rose-50 text-rose-600",
     trend: "text-rose-600",
   },
@@ -50,10 +45,10 @@ export default function StatCard({
 
   return (
     <div
-      className={`soft-card border-t-4 ${colors.border} p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-18px_rgba(15,23,42,0.2)]`}
+      className="soft-card p-4 sm:p-5"
     >
       <div className="flex items-start justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-sm font-medium text-slate-600">
           {label}
         </p>
         {icon && (
@@ -63,12 +58,12 @@ export default function StatCard({
         )}
       </div>
 
-      <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
+      <p className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
         {value}
       </p>
 
       <div className="mt-2 flex items-center gap-2">
-        {hint && <p className="text-xs text-slate-500 flex-1">{hint}</p>}
+        {hint && <p className="flex-1 text-sm text-slate-600">{hint}</p>}
         {trend && (
           <span
             className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${
@@ -77,7 +72,7 @@ export default function StatCard({
                 : "bg-red-50 text-red-600"
             }`}
           >
-            {isPositive ? "↑" : "↓"} {trend}
+            {trend}
           </span>
         )}
       </div>

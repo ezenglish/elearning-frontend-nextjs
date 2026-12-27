@@ -88,7 +88,7 @@ export function MockExamLayout({
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[#F8FAFC]">
+    <div className="flex flex-col h-screen overflow-hidden bg-slate-50">
       <ExamTopBar
         title={meta.title}
         totalQuestions={meta.total_questions}
@@ -127,7 +127,7 @@ export function MockExamLayout({
 
       <div className="flex flex-1 min-h-0 flex-col lg:flex-row">
         {/* Left Panel: Media/Context */}
-        <section className="w-full lg:w-1/2 overflow-y-auto bg-white border-b lg:border-b-0 lg:border-r border-[#E2E8F0] p-4 lg:p-6 custom-scrollbar">
+        <section className="w-full lg:w-1/2 overflow-y-auto bg-white border-b lg:border-b-0 lg:border-r border-border p-4 lg:p-6 custom-scrollbar">
             <div className="max-w-3xl mx-auto space-y-8">
               <div className="text-gray-600 font-medium pb-2 border-b">
                  Part {activePart.part_no} Instructions
@@ -173,7 +173,7 @@ export function MockExamLayout({
               })}
               
               {!activePart.groups.some(g => g.passage_text || g.image_url || g.audio_url) && (
-                 <div className="flex h-full items-center justify-center text-gray-400 italic py-20">
+                 <div className="flex h-full items-center justify-center text-slate-500 italic py-20">
                     No media content for this part.
                  </div>
               )}

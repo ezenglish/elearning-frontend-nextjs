@@ -74,7 +74,7 @@ export default function PreviewPanel({
             type="button"
             onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
             disabled={currentIndex === 0}
-            className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40"
+            className="ui-btn ui-btn-outline"
           >
             Câu trước
           </button>
@@ -82,7 +82,7 @@ export default function PreviewPanel({
             type="button"
             onClick={() => setCurrentIndex((i) => Math.min(total - 1, i + 1))}
             disabled={currentIndex === total - 1}
-            className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-40"
+            className="ui-btn ui-btn-primary"
           >
             Câu sau
           </button>

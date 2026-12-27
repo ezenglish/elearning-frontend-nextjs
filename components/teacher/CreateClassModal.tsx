@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen } from "lucide-react";
 import FullscreenModal, {
@@ -242,7 +243,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
     }
   };
 
-  const invalidClass = "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+  const invalidClass = "";
 
   return (
     <FullscreenModal
@@ -262,7 +263,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
             <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
               <div>
                 <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Tên lớp học <span className="text-red-500">*</span>
+                  Tên lớp học <span className="text-red-700">*</span>
                 </label>
                 <Input
                   type="text"
@@ -276,29 +277,16 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
                   disabled={loading}
                 />
                 {fieldError("name") ? (
-                  <p className="mt-1 text-xs text-red-600">{fieldError("name")}</p>
+                  <p className="mt-1 text-xs text-red-700">{fieldError("name")}</p>
                 ) : null}
               </div>
 
               <div>
                 <label htmlFor="courseId" className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Khóa học <span className="text-red-500">*</span>
+                  Khóa học <span className="text-red-700">*</span>
                 </label>
                 {coursesError ? (
-                  <div
-                    role="alert"
-                    className="mb-2 flex flex-col items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span>{coursesError}</span>
-                    <button
-                      type="button"
-                      onClick={fetchCourses}
-                      disabled={coursesLoading}
-                      className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-                    >
-                      Thử lại
-                    </button>
-                  </div>
+                  <ErrorState message={coursesError} onRetry={coursesLoading ? undefined : fetchCourses} />
                 ) : null}
                 <select
                   id="courseId"
@@ -306,11 +294,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
                   onChange={(e) => updateField("courseId", e.target.value)}
                   onBlur={() => setTouched((prev) => ({ ...prev, courseId: true }))}
                   aria-invalid={Boolean(fieldError("courseId")) || undefined}
-                  className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 bg-white ${
-                    fieldError("courseId")
-                      ? invalidClass
-                      : "border-slate-200 focus:border-blue-500 focus:ring-blue-100"
-                  }`}
+                  className="ui-field"
                   disabled={loading || coursesLoading || courses.length === 0}
                 >
                   {coursesLoading && <option value="">Đang tải danh sách khóa học...</option>}
@@ -322,20 +306,20 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
                   ))}
                 </select>
                 {fieldError("courseId") ? (
-                  <p className="mt-1 text-xs text-red-600">{fieldError("courseId")}</p>
+                  <p className="mt-1 text-xs text-red-700">{fieldError("courseId")}</p>
                 ) : null}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="classType" className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Loại lớp học <span className="text-red-500">*</span>
+                    Loại lớp học <span className="text-red-700">*</span>
                   </label>
                   <select
                     id="classType"
                     value={classType}
                     onChange={(e) => setClassType(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white"
+                    className="ui-field"
                     disabled={loading}
                   >
                     <option value="ONE_ON_ONE">1-1 (One on One)</option>
@@ -345,7 +329,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
 
                 <div>
                   <label htmlFor="maxStudents" className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Số lượng HV tối đa <span className="text-red-500">*</span>
+                    Số lượng HV tối đa <span className="text-red-700">*</span>
                   </label>
                   <Input
                     type="number"
@@ -359,7 +343,7 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
                     disabled={loading}
                   />
                   {fieldError("maxStudents") ? (
-                    <p className="mt-1 text-xs text-red-600">{fieldError("maxStudents")}</p>
+                    <p className="mt-1 text-xs text-red-700">{fieldError("maxStudents")}</p>
                   ) : null}
                 </div>
               </div>
@@ -373,14 +357,14 @@ export default function CreateClassModal({ isOpen, onClose, onSuccess }: CreateC
               type="button"
               variant="outline"
               onClick={requestClose}
-              className="rounded-xl border-slate-300 px-5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              className="border-slate-300 px-5 py-2 text-sm font-semibold transition"
               disabled={loading}
             >
               Hủy
             </Button>
             <Button
               type="submit"
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:opacity-50"
+              className="bg-blue-600 px-6 py-2 text-sm font-semibold shadow-lg transition disabled:opacity-50"
               disabled={loading}
             >
               {loading ? "Đang tạo..." : "Tạo lớp học"}

@@ -210,11 +210,7 @@ export default function ShiftSessionsModal({
                       }}
                       min={1}
                       aria-invalid={Boolean(fieldError) || undefined}
-                      className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
-                        fieldError
-                          ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
-                          : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
-                      }`}
+                      className="ui-field"
                       disabled={loading}
                     />
                     <button
@@ -227,7 +223,7 @@ export default function ShiftSessionsModal({
                     </button>
                     <span className="text-sm text-slate-500">ngày</span>
                   </div>
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError}
                   </p>
                 </div>
@@ -254,11 +250,7 @@ export default function ShiftSessionsModal({
                       }}
                       min={1}
                       aria-invalid={Boolean(fieldError) || undefined}
-                      className={`w-20 rounded-lg border px-3 py-2 text-center text-sm focus:outline-none focus:ring-1 ${
-                        fieldError
-                          ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400"
-                          : "border-slate-300 focus:border-blue-500 focus:ring-blue-500"
-                      }`}
+                      className="ui-field"
                       disabled={loading}
                     />
                     <button
@@ -271,7 +263,7 @@ export default function ShiftSessionsModal({
                     </button>
                     <span className="text-sm text-slate-500">giờ</span>
                   </div>
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError}
                   </p>
                 </div>
@@ -279,7 +271,7 @@ export default function ShiftSessionsModal({
 
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
                 {totalSessions
-                  ? `⚠️ ${totalSessions} buổi chưa học sau Buổi ${sessionInfo?.orderIndex} sẽ được dời lịch. Buổi ${sessionInfo?.orderIndex} giữ nguyên.`
+                  ? `${totalSessions} buổi chưa học sau Buổi ${sessionInfo?.orderIndex} sẽ được dời lịch. Buổi ${sessionInfo?.orderIndex} giữ nguyên.`
                   : `Không có buổi nào sau Buổi ${sessionInfo?.orderIndex} để dời.`}
               </div>
             </div>
@@ -292,14 +284,14 @@ export default function ShiftSessionsModal({
               type="button"
               onClick={requestClose}
               disabled={loading}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={loading || !totalSessions}
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary"
             >
               {loading ? "Đang xử lý..." : "Dời lịch"}
             </button>

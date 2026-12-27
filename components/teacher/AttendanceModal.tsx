@@ -107,7 +107,7 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
                         <span className="block truncate text-xs text-slate-500">{student.email}</span>
                       </span>
                       <span
-                        className={`text-xs font-semibold ${student.attended ? "text-emerald-600" : "text-red-500"}`}
+                        className={`text-xs font-semibold ${student.attended ? "text-emerald-700" : "text-red-700"}`}
                       >
                         {student.attended ? "Có mặt" : "Vắng"}
                       </span>
@@ -126,7 +126,7 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+            className="ui-btn ui-btn-outline"
           >
             Đóng
           </button>
@@ -134,7 +134,7 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
             type="button"
             onClick={save}
             disabled={saving || !students?.length}
-            className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="ui-btn ui-btn-primary"
           >
             {saving ? "Đang lưu..." : "Lưu điểm danh"}
           </button>

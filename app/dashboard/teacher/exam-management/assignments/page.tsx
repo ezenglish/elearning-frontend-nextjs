@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import {
   Clock,
   HelpCircle,
 } from "lucide-react";
+import StatusBadge from "@/components/dashboard/StatusBadge";
 import Link from "next/link";
 import api from "@/lib/axios";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
@@ -159,12 +161,12 @@ function AssignmentDialog({
 
   return (
     <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">
             {assignment ? "Sửa đề thi" : "Tạo đề thi"}
           </DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogDescription className="text-slate-600">
             {assignment
               ? "Để sửa câu hỏi, hãy bấm Quản lý ở thẻ đề thi."
               : "Tạo một đề thi mới. Bạn có thể thêm câu hỏi sau khi tạo."}
@@ -182,10 +184,10 @@ function AssignmentDialog({
               }}
               required
               aria-invalid={!!errors.title}
-              placeholder="e.g. ETS 2024 Test 1"
-              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.title ? "border-red-500" : "border-gray-200"}`}
+              placeholder="VD: ETS 2024 Test 1"
+              className={`rounded-xl focus-visible:ring-primary ${errors.title ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.title && <p className="text-xs text-red-600">{errors.title}</p>}
+            {errors.title && <p className="text-xs text-red-700">{errors.title}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
@@ -199,9 +201,9 @@ function AssignmentDialog({
               aria-invalid={!!errors.description}
               placeholder="Mô tả ngắn về đề thi"
               rows={3}
-              className={`rounded-xl focus-visible:ring-[#2B59FF] resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
+              className={`rounded-xl focus-visible:ring-primary resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.description && <p className="text-xs text-red-600">{errors.description}</p>}
+            {errors.description && <p className="text-xs text-red-700">{errors.description}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="duration" className="font-medium text-gray-700">Thời gian (phút)</Label>
@@ -217,15 +219,15 @@ function AssignmentDialog({
               required
               aria-invalid={!!errors.durationMinutes}
               placeholder="120"
-              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.durationMinutes ? "border-red-500" : "border-gray-200"}`}
+              className={`rounded-xl focus-visible:ring-primary ${errors.durationMinutes ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.durationMinutes && <p className="text-xs text-red-600">{errors.durationMinutes}</p>}
+            {errors.durationMinutes && <p className="text-xs text-red-700">{errors.durationMinutes}</p>}
           </div>
           <DialogFooter className="mt-6 gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+            <Button type="button" variant="outline" onClick={onClose}>
               Hủy
             </Button>
-            <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            <Button type="submit" disabled={submitting}>
               {submitting ? "Đang lưu..." : assignment ? "Lưu thay đổi" : "Tạo đề thi"}
             </Button>
           </DialogFooter>
@@ -244,10 +246,10 @@ function ImportDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Import Excel</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogTitle className="text-xl font-bold text-gray-900">Nhập từ Excel</DialogTitle>
+          <DialogDescription className="text-slate-600">
             Tải lên file Excel hoặc CSV. Hỗ trợ import câu hỏi, đáp án, giải thích,
             hình ảnh, và âm thanh.
           </DialogDescription>
@@ -255,21 +257,21 @@ function ImportDialog({
         <div className="space-y-4 py-4">
           <div className="border-2 border-dashed border-blue-100 bg-blue-50/50 rounded-2xl p-10 text-center transition-colors hover:bg-blue-50">
             <div className="mx-auto w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm mb-4">
-              <Upload className="h-6 w-6 text-[#2B59FF]" />
+              <Upload className="h-6 w-6 text-primary" />
             </div>
             <p className="text-sm font-medium text-gray-700 mb-1">
               Nhấn để tải lên hoặc kéo thả vào đây
             </p>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-slate-600">
               Excel (.xlsx, .xls) hoặc CSV tối đa 10MB
             </p>
           </div>
         </div>
         <DialogFooter className="mt-2 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Hủy
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+          <Button onClick={() => onOpenChange(false)}>
             Tải lên
           </Button>
         </DialogFooter>
@@ -346,101 +348,79 @@ export default function ExamAssignmentsPage() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Active":
-        return <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">Active</Badge>;
-      case "Draft":
-        return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 border-0 font-medium px-2.5 py-0.5 rounded-full">Draft</Badge>;
-      default:
-        return <Badge className="bg-gray-100 text-gray-600 hover:bg-gray-100 border-0 font-medium px-2.5 py-0.5 rounded-full">{status}</Badge>;
-    }
-  };
 
   return (
-    <div className="space-y-6 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6">
+    <div className="space-y-6 bg-slate-50 min-h-full p-2 sm:p-4 md:p-6">
       {/* Header Card */}
-      <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Ngân hàng đề thi</h1>
-          <p className="text-[#6B7280] text-sm">Quản lý ngân hàng câu hỏi và nội dung đề thi TOEIC.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">Ngân hàng đề thi</h2>
+          <p className="text-slate-600 text-sm">Quản lý ngân hàng câu hỏi và nội dung đề thi TOEIC.</p>
         </div>
       </div>
 
       {/* Main Content Card */}
-      <div className="bg-white rounded-[24px] border border-gray-100 p-6">
+      <div className="bg-white rounded-2xl border border-gray-100 p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Tất cả đề thi</h2>
-            <p className="text-[#6B7280] text-sm mt-1">Duyệt và quản lý tất cả các đề thi bạn đã tạo.</p>
+            <p className="text-slate-600 text-sm mt-1">Duyệt và quản lý tất cả các đề thi bạn đã tạo.</p>
           </div>
           <div className="flex gap-3 w-full sm:w-auto">
-            <Button variant="outline" onClick={() => setImportOpen(true)} className="rounded-[12px] border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm flex-1 sm:flex-none h-11 px-6">
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="flex-1 sm:flex-none h-11 px-6">
               <Upload className="mr-2 h-4 w-4" />
-              Import Excel
+              Nhập từ Excel
             </Button>
-            <Button onClick={() => setCreateOpen(true)} className="rounded-[12px] bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm flex-1 sm:flex-none h-11 px-6">
-              + Tạo đề thi
+            <Button onClick={() => setCreateOpen(true)} className="flex-1 sm:flex-none h-11 px-6">
+              Tạo đề thi
             </Button>
           </div>
         </div>
 
         {loading ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
+          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">
             Đang tải dữ liệu...
           </div>
         ) : loadError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={loadAssignments}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={loadAssignments} />
         ) : assignments.length === 0 ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">
+          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">
             Chưa có đề thi nào.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {assignments.map((a) => (
-            <div key={a.id} className="border border-gray-100 rounded-[20px] p-5 hover:border-blue-100 hover:shadow-sm transition-all bg-white flex flex-col">
+            <div key={a.id} className="border border-gray-100 rounded-2xl p-5 hover:border-blue-100 transition-all bg-white flex flex-col">
               <div className="flex justify-between items-start mb-1">
                 <h3 className="font-bold text-gray-900 text-lg">{a.title}</h3>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-50 text-gray-400 -mr-2 -mt-1">
+                    <Button variant="ghost" size="icon" className="-mr-2 -mt-1" aria-label="Mở thao tác">
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
-                    <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
                       <Link href={`/dashboard/teacher/exam-management/assignments/${a.id}`}>
                         <Eye className="mr-2 h-4 w-4" />
                         Xem chi tiết
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                      className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
                       onClick={() => setEditing(a)}
                     >
                       <Edit className="mr-2 h-4 w-4" />
                       Chỉnh sửa
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]" onClick={() => exportAssignment(a.id, a.title)}>
+                    <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary" onClick={() => exportAssignment(a.id, a.title)}>
                       <Download className="mr-2 h-4 w-4" />
                       Xuất đề
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-gray-100 my-1" />
                     <DropdownMenuItem
-                      className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
+                      className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700"
                       onClick={() => deleteAssignment(a.id, a.title)}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
@@ -449,22 +429,22 @@ export default function ExamAssignmentsPage() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              <p className="text-[#6B7280] text-sm mb-4 line-clamp-1">{a.description}</p>
+              <p className="text-slate-600 text-sm mb-4 line-clamp-1">{a.description}</p>
               
-              <div className="flex items-center gap-4 text-sm text-[#6B7280] mb-6">
+              <div className="flex items-center gap-4 text-sm text-slate-600 mb-6">
                 <div className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" /> {a.durationMinutes} min
+                  <Clock className="h-4 w-4" /> {a.durationMinutes} phút
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <HelpCircle className="h-4 w-4" /> {a.totalQuestions} qs
+                  <HelpCircle className="h-4 w-4" /> {a.totalQuestions} câu
                 </div>
               </div>
 
               <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
+                <Button variant="outline" asChild>
                   <Link href={`/dashboard/teacher/exam-management/assignments/${a.id}`}>Quản lý</Link>
                 </Button>
-                {getStatusBadge(a.status)}
+                {a.status === "Active" ? <Badge>Đang dùng</Badge> : <StatusBadge status={a.status} />}
               </div>
             </div>
             ))}

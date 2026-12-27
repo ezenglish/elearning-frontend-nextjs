@@ -82,7 +82,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={saving || !hydrated}
-              className="mt-3 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+              className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
             >
               {saving ? "Đang lưu..." : "Đặt lại mật khẩu"}
             </button>

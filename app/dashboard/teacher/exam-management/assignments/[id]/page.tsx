@@ -62,6 +62,9 @@ import {
   Eye,
   Trash2,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import ErrorState from "@/components/dashboard/ErrorState";
+import StatusBadge from "@/components/dashboard/StatusBadge";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -142,42 +145,42 @@ function EditAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Edit Assignment</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">Update assignment information.</DialogDescription>
+          <DialogTitle className="text-xl font-bold text-gray-900">Sửa đề thi</DialogTitle>
+          <DialogDescription className="text-slate-600">Cập nhật thông tin đề thi.</DialogDescription>
         </DialogHeader>
         <div className="space-y-5 py-2">
           <div className="space-y-2">
-            <Label htmlFor="title" className="font-medium text-gray-700">Title</Label>
-            <Input id="title" value={title} onChange={e => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Label htmlFor="title" className="font-medium text-gray-700">Tiêu đề</Label>
+            <Input id="title" value={title} onChange={e => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description" className="font-medium text-gray-700">Description</Label>
+            <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
             <Textarea
               id="description"
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={3}
-              className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF] resize-none"
+              className="rounded-xl border-gray-200 focus-visible:ring-primary resize-none"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="duration" className="font-medium text-gray-700">Duration (minutes)</Label>
+            <Label htmlFor="duration" className="font-medium text-gray-700">Thời gian (phút)</Label>
             <Input
               id="duration"
               type="number"
               value={durationMinutes}
               onChange={e => setDurationMinutes(e.target.value)}
-              className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]"
+              className="rounded-xl border-gray-200 focus-visible:ring-primary"
             />
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Hủy
           </Button>
-          <Button onClick={() => onSave({ title, description, durationMinutes: Number(durationMinutes) })} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">Save Changes</Button>
+          <Button onClick={() => onSave({ title, description, durationMinutes: Number(durationMinutes) })}>Lưu thay đổi</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -193,30 +196,30 @@ function ExportDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[400px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Export Assignment</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">Choose export format for this assignment.</DialogDescription>
+          <DialogTitle className="text-xl font-bold text-gray-900">Xuất đề thi</DialogTitle>
+          <DialogDescription className="text-slate-600">Chọn định dạng tệp muốn xuất.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <Select defaultValue="excel">
-            <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
+            <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-              <SelectItem value="excel" className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">Excel (.xlsx)</SelectItem>
-              <SelectItem value="csv" className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">CSV (.csv)</SelectItem>
-              <SelectItem value="json" className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">JSON (.json)</SelectItem>
+              <SelectItem value="excel" className="rounded-lg focus:bg-blue-50 focus:text-primary">Excel (.xlsx)</SelectItem>
+              <SelectItem value="csv" className="rounded-lg focus:bg-blue-50 focus:text-primary">CSV (.csv)</SelectItem>
+              <SelectItem value="json" className="rounded-lg focus:bg-blue-50 focus:text-primary">JSON (.json)</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
-            Cancel
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Hủy
           </Button>
-          <Button onClick={() => onOpenChange(false)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+          <Button onClick={() => onOpenChange(false)}>
             <Download className="mr-2 h-4 w-4" />
-            Export
+            Xuất đề
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -228,8 +231,8 @@ const partColors: Record<number, { bg: string, text: string }> = {
   1: { bg: "bg-blue-100", text: "text-blue-700" },
   2: { bg: "bg-green-100", text: "text-green-700" },
   3: { bg: "bg-yellow-100", text: "text-yellow-700" },
-  4: { bg: "bg-orange-100", text: "text-orange-700" },
-  5: { bg: "bg-purple-100", text: "text-purple-700" },
+  4: { bg: "bg-primary-light", text: "text-primary" },
+  5: { bg: "bg-primary-light", text: "text-primary-hover" },
   6: { bg: "bg-pink-100", text: "text-pink-700" },
   7: { bg: "bg-red-100", text: "text-red-700" },
 };
@@ -274,26 +277,19 @@ export default function AssignmentDetailPage() {
   }, [id]);
 
   if (loading) {
-    return <div className="p-8 text-center text-gray-500">Loading...</div>;
+    return <div role="status" className="space-y-4">
+        <span className="sr-only">Đang tải đề thi...</span>
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>;
   }
 
   if (!assignment) {
     return (
-      <div className="p-8">
-        <div
-          role="alert"
-          className="mx-auto flex max-w-xl flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError || "Không tìm thấy bài kiểm tra."}</span>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
-      </div>
+      <ErrorState
+        message={loadError || "Không tìm thấy bài kiểm tra."}
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -334,96 +330,94 @@ export default function AssignmentDetailPage() {
   };
 
   return (
-    <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-full hover:bg-white shrink-0">
-          <Link href="/dashboard/teacher/exam-management/assignments">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4">
+        <Button variant="ghost" size="icon" asChild className="h-10 w-10 shrink-0">
+          <Link href="/dashboard/teacher/exam-management/assignments" aria-label="Về ngân hàng đề thi">
             <ArrowLeft className="h-5 w-5 text-gray-600" />
           </Link>
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">
               {assignment.title}
-            </h1>
-            <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
-              {assignment.status || "Active"}
-            </Badge>
+            </h2>
+            {assignment.status ? <StatusBadge status={assignment.status} /> : null}
           </div>
-          <p className="text-[#6B7280] text-sm sm:text-base">{assignment.description}</p>
+          <p className="text-slate-600 text-sm sm:text-base">{assignment.description}</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={() => setExportOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
+          <Button variant="outline" onClick={() => setExportOpen(true)} className="flex-1 sm:flex-none">
             <Download className="mr-2 h-4 w-4" />
-            Export
+            Xuất đề
           </Button>
-          <Button variant="outline" className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
+          <Button variant="outline" className="flex-1 sm:flex-none">
             <Upload className="mr-2 h-4 w-4" />
-            Import
+            Nhập đề
           </Button>
-          <Button onClick={() => setEditOpen(true)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm shadow-blue-500/20 flex-1 sm:flex-none">
+          <Button onClick={() => setEditOpen(true)} className="flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
-            Edit
+            Sửa
           </Button>
-          <Button onClick={handleDelete} variant="destructive" className="rounded-xl shadow-sm flex-1 sm:flex-none">
+          <Button onClick={handleDelete} variant="destructive" className="flex-1 sm:flex-none">
             <Trash2 className="mr-2 h-4 w-4" />
-            Delete
+            Xóa
           </Button>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-blue-50 rounded-2xl">
-              <Clock className="h-6 w-6 text-[#2B59FF]" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-blue-50 rounded-2xl">
+              <Clock className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Duration</p>
+              <p className="text-sm font-medium text-slate-600">Thời gian</p>
               <div className="flex items-baseline gap-1 mt-0.5">
                 <span className="text-2xl font-bold text-gray-900">{assignment.durationMinutes || assignment.duration_minutes || assignment.duration || 0}</span>
-                <span className="text-sm font-medium text-gray-500">min</span>
+                <span className="text-sm font-medium text-gray-500">phút</span>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-purple-50 rounded-2xl">
-              <HelpCircle className="h-6 w-6 text-purple-600" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-primary-light rounded-2xl">
+              <HelpCircle className="h-6 w-6 text-primary-hover" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Total Questions</p>
+              <p className="text-sm font-medium text-slate-600">Số câu hỏi</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
                 {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0}
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-orange-50 rounded-2xl">
-              <LayoutList className="h-6 w-6 text-orange-600" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-primary-light rounded-2xl">
+              <LayoutList className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Parts</p>
+              <p className="text-sm font-medium text-slate-600">Số part</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
                 {assignment.totalParts || assignment.total_parts || 0}
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-green-50 rounded-2xl">
-              <Calendar className="h-6 w-6 text-green-600" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-primary-light rounded-2xl">
+              <Calendar className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Created</p>
+              <p className="text-sm font-medium text-slate-600">Ngày tạo</p>
               <div className="text-sm font-bold text-gray-900 mt-1 truncate">
-                {assignment.createdAt || assignment.created_at ? new Date(assignment.createdAt || assignment.created_at).toLocaleDateString() : ""}
+                {assignment.createdAt || assignment.created_at ? new Date(assignment.createdAt || assignment.created_at).toLocaleDateString("vi-VN") : ""}
               </div>
             </div>
           </CardContent>
@@ -431,26 +425,26 @@ export default function AssignmentDetailPage() {
       </div>
 
       {/* Questions Table */}
-      <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
+      <Card className="overflow-hidden">
         <CardHeader className="px-6 py-6 border-b border-gray-50 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-bold text-gray-900">Questions</CardTitle>
-            <CardDescription className="text-[#6B7280] text-sm mt-1">
-              Showing {assignment.questions?.length || mockQuestions.length} of {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0} questions
+            <CardTitle className="text-lg font-bold text-gray-900">Câu hỏi</CardTitle>
+            <CardDescription className="text-slate-600 text-sm mt-1">
+              Đề có {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0} câu. Bảng dưới là dữ liệu mẫu, chưa phải câu hỏi thật của đề.
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-[#F8F9FB]/50">
+              <TableHeader className="bg-slate-50/50">
                 <TableRow className="border-b-0 hover:bg-transparent">
                   <TableHead className="w-[100px] font-semibold text-gray-500 pl-6 h-12">Part</TableHead>
-                  <TableHead className="w-[100px] font-semibold text-gray-500 h-12">No.</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Type</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Media</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Options</TableHead>
-                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Actions</TableHead>
+                  <TableHead className="w-[100px] font-semibold text-gray-500 h-12">Câu</TableHead>
+                  <TableHead className="font-semibold text-gray-500 h-12">Dạng</TableHead>
+                  <TableHead className="text-center font-semibold text-gray-500 h-12">Tệp kèm</TableHead>
+                  <TableHead className="text-center font-semibold text-gray-500 h-12">Lựa chọn</TableHead>
+                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -464,47 +458,47 @@ export default function AssignmentDetailPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="font-medium text-gray-900 py-4">#{q.questionNo}</TableCell>
-                      <TableCell className="text-[#6B7280] py-4">{q.type}</TableCell>
+                      <TableCell className="text-slate-600 py-4">{q.type}</TableCell>
                       <TableCell className="py-4">
                         <div className="flex justify-center items-center gap-2">
                           {q.hasAudio && (
-                            <div className="p-1.5 bg-blue-50 rounded-lg" title="Has Audio">
-                              <Volume2 className="h-4 w-4 text-[#2B59FF]" />
+                            <div className="p-1.5 bg-blue-50 rounded-lg" title="Có âm thanh">
+                              <Volume2 className="h-4 w-4 text-primary" />
                             </div>
                           )}
                           {q.hasImage && (
-                            <div className="p-1.5 bg-emerald-50 rounded-lg" title="Has Image">
-                              <ImageIcon className="h-4 w-4 text-emerald-600" />
+                            <div className="p-1.5 bg-emerald-50 rounded-lg" title="Có hình ảnh">
+                              <ImageIcon className="h-4 w-4 text-emerald-700" />
                             </div>
                           )}
                           {!q.hasAudio && !q.hasImage && (
-                            <div className="p-1.5 bg-gray-50 rounded-lg" title="Text Only">
-                              <FileText className="h-4 w-4 text-gray-400" />
+                            <div className="p-1.5 bg-gray-50 rounded-lg" title="Chỉ có chữ">
+                              <FileText className="h-4 w-4 text-slate-500" />
                             </div>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-center text-[#6B7280] py-4">{q.options}</TableCell>
+                      <TableCell className="text-center text-slate-600 py-4">{q.options}</TableCell>
                       <TableCell className="pr-6 py-4 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-100 text-gray-500">
+                            <Button variant="ghost" size="icon" aria-label="Mở thao tác">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-36 rounded-xl shadow-lg border-gray-100 p-1.5">
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
                               <Eye className="mr-2 h-4 w-4" />
-                              View
+                              Xem
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
                               <Edit className="mr-2 h-4 w-4" />
-                              Edit
+                              Sửa
                             </DropdownMenuItem>
                             <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700">
+                            <DropdownMenuItem className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700">
                               <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
+                              Xóa
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

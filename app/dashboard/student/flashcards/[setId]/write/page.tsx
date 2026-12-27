@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, use, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Volume2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -298,104 +300,105 @@ export default function WriteModePage({ params }: PageProps) {
   };
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Write Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Viết" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : isCompleted ? (
         <div className="mx-auto max-w-3xl">
-          <section className="rounded-[2rem] bg-white p-10 text-center shadow-sm ring-1 ring-slate-200">
-            <div className="text-6xl">🎉</div>
-            <h1 className="mt-4 text-4xl font-black text-slate-900">Completed!</h1>
-            <p className="mt-2 text-sm text-slate-500">Bạn đã hoàn thành Write Mode của bộ từ này.</p>
+          <section className="soft-card p-10 text-center ">
+            <h2 className="mt-4 text-4xl font-bold text-slate-900">Đã viết xong</h2>
+            <p className="mt-2 text-sm text-slate-500">Bạn đã viết hết các từ trong bộ thẻ này.</p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-blue-50 p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-blue-500">Accuracy</p>
-                <p className="mt-2 text-3xl font-black text-blue-700">{accuracy}%</p>
+                <p className="text-xs font-bold text-blue-700">Tỉ lệ đúng</p>
+                <p className="mt-2 text-3xl font-bold text-blue-700">{accuracy}%</p>
               </div>
               <div className="rounded-2xl bg-emerald-50 p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-500">Correct</p>
-                <p className="mt-2 text-3xl font-black text-emerald-700">{correctCount}</p>
+                <p className="text-xs font-bold text-emerald-700">Đúng</p>
+                <p className="mt-2 text-3xl font-bold text-emerald-700">{correctCount}</p>
               </div>
-              <div className="rounded-2xl bg-rose-50 p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-rose-500">Incorrect</p>
-                <p className="mt-2 text-3xl font-black text-rose-700">{incorrectCount}</p>
+              <div className="rounded-2xl bg-red-50 p-5">
+                <p className="text-xs font-bold text-red-700">Sai</p>
+                <p className="mt-2 text-3xl font-bold text-red-700">{incorrectCount}</p>
               </div>
             </div>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <button type="button" onClick={restart} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700">
-                Restart
+              <button type="button" onClick={restart} className="ui-btn ui-btn-primary ui-btn-lg">
+                Viết lại từ đầu
               </button>
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="rounded-2xl bg-slate-900 px-6 py-3 text-sm font-bold text-white transition hover:bg-slate-800">
-                Back to Study Set
+              <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline ui-btn-lg">
+                Về bộ thẻ
               </Link>
             </div>
           </section>
         </div>
       ) : !question ? (
         <div className="soft-card p-10 text-center">
-          <h1 className="text-xl font-bold text-slate-900">Chưa có câu hỏi Write Mode</h1>
-          <Link href={`/dashboard/student/flashcards/${setId}`} className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-            Quay lại Study Set
+          <h2 className="text-xl font-bold text-slate-900">Bộ thẻ này chưa có từ để viết</h2>
+          <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-primary ui-btn-lg mt-4">
+            Về bộ thẻ
           </Link>
         </div>
       ) : (
         <div className="mx-auto max-w-5xl space-y-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                ← Study Set Detail
-              </Link>
-              <p className="mt-3 text-sm font-bold uppercase tracking-[0.18em] text-blue-500">{studySet?.title || "Business Vocabulary"}</p>
-              <h1 className="mt-1 text-3xl font-black text-slate-900">Write Mode</h1>
-              <p className="mt-1 text-sm text-slate-500">Nhìn definition và nhập đúng term.</p>
+              <Link href={`/dashboard/student/flashcards/${setId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Về bộ thẻ
+                </Link>
+              <p className="mt-3 text-sm font-bold text-blue-700">{studySet?.title || "Bộ thẻ"}</p>
+              <h2 className="mt-1 text-3xl font-bold text-slate-900">Viết từ theo nghĩa</h2>
+              <p className="mt-1 text-sm text-slate-500">Đọc nghĩa và gõ đúng từ tiếng Anh.</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-3xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200">
+            <div className="grid grid-cols-3 gap-2 soft-card p-3 text-center ">
               <div className="rounded-2xl bg-emerald-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-emerald-500">Correct</p>
-                <p className="text-xl font-black text-emerald-700">{correctCount}</p>
+                <p className="text-xs font-bold text-emerald-700">Đúng</p>
+                <p className="text-xl font-bold text-emerald-700">{correctCount}</p>
               </div>
-              <div className="rounded-2xl bg-rose-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-rose-500">Incorrect</p>
-                <p className="text-xl font-black text-rose-700">{incorrectCount}</p>
+              <div className="rounded-2xl bg-red-50 px-4 py-3">
+                <p className="text-xs font-bold text-red-700">Sai</p>
+                <p className="text-xl font-bold text-red-700">{incorrectCount}</p>
               </div>
               <div className="rounded-2xl bg-blue-50 px-4 py-3">
-                <p className="text-[10px] font-bold uppercase text-blue-500">Accuracy</p>
-                <p className="text-xl font-black text-blue-700">{accuracy}%</p>
+                <p className="text-xs font-bold text-blue-700">Tỉ lệ đúng</p>
+                <p className="text-xl font-bold text-blue-700">{accuracy}%</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+          <div className="soft-card p-5 ">
             <div className="flex items-center justify-between text-sm font-bold text-slate-700">
               <span>
-                Question {currentQuestionNumber} / {totalQuestions}
+                Câu {currentQuestionNumber} / {totalQuestions}
               </span>
               <span>{progressPercent}%</span>
             </div>
             <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+              <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
 
-          <section className={`rounded-[2rem] bg-white p-6 shadow-sm ring-1 ring-slate-200 transition ${result ? (isCorrect ? "ring-emerald-200" : "ring-rose-200") : ""}`}>
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-blue-500">Write the correct English word</p>
-              <p className="mt-4 text-sm font-bold text-slate-500">Definition</p>
-              <h2 className="mt-2 text-2xl font-black leading-tight text-slate-900">“{definition || "No definition available"}”</h2>
+          <section className={`soft-card p-6  transition ${result ? (isCorrect ? "ring-emerald-200" : "ring-red-200") : ""}`}>
+            <div className="rounded-2xl bg-slate-50 p-5">
+              <p className="mt-4 text-sm font-bold text-slate-500">Nghĩa</p>
+              <h2 className="mt-2 text-2xl font-bold leading-tight text-slate-900">{definition || "Chưa có nghĩa"}</h2>
             </div>
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="block text-sm font-bold text-slate-700" htmlFor="write-answer">
-                    Type your answer
+                    Câu trả lời
                   </label>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{correctTerm.length || 0} letters</span>
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{correctTerm.length || 0} ký tự</span>
                 </div>
                 <input
                   ref={inputRef}
@@ -403,9 +406,9 @@ export default function WriteModePage({ params }: PageProps) {
                   value={answer}
                   disabled={isCorrect}
                   onChange={(event) => setAnswer(event.target.value)}
-                  placeholder={currentQuestionFailed ? "Try again..." : "Type the correct term..."}
-                  className={`mt-2 w-full max-w-2xl rounded-2xl border px-5 py-4 text-lg font-semibold text-slate-900 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50 disabled:bg-slate-50 md:w-2/3 ${
-                    result && isCorrect ? "border-emerald-300 bg-emerald-50" : result ? "border-rose-300 bg-rose-50" : "border-slate-200"
+                  placeholder={currentQuestionFailed ? "Thử lại" : "Gõ từ tiếng Anh"}
+                  className={`mt-2 w-full max-w-2xl rounded-2xl border px-5 py-4 text-lg font-semibold text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-primary disabled:bg-slate-50 md:w-2/3 ${
+                    result && isCorrect ? "border-emerald-300 bg-emerald-50" : result ? "border-red-300 bg-red-50" : "border-slate-200"
                   } ${shakeInput ? "animate-pulse" : ""}`}
                 />
               </div>
@@ -414,52 +417,52 @@ export default function WriteModePage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setShowHint((value) => !value)}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                  className="ui-btn ui-btn-outline ui-btn-lg"
                 >
-                  Hint
+                  Gợi ý
                 </button>
                 <button
                   type="button"
                   onClick={skip}
                   disabled={isCorrect}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-btn ui-btn-outline ui-btn-lg"
                 >
-                  Skip
+                  Bỏ qua
                 </button>
                 <button
                   type="submit"
                   disabled={!answer.trim() && !isCorrect}
-                  className="min-w-44 rounded-2xl bg-blue-600 px-8 py-4 text-base font-black text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ui-btn ui-btn-primary ui-btn-lg min-w-44"
                 >
-                  {isCorrect ? "Continue →" : currentQuestionFailed ? "Try Again" : "Submit"}
+                  {isCorrect ? "Tiếp tục" : currentQuestionFailed ? "Thử lại" : "Kiểm tra"}
                 </button>
               </div>
 
               {showHint && (
                 <div className="rounded-2xl bg-amber-50 p-4 text-sm font-bold text-amber-700 ring-1 ring-amber-100">
-                  Hint: <span className="tracking-[0.2em]">{hint}</span>
+                  Gợi ý: {hint}
                 </div>
               )}
             </form>
           </section>
 
           {result && (
-            <section className={`rounded-3xl p-6 transition ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-rose-50 ring-1 ring-rose-200"}`}>
-              <p className={`text-2xl font-black ${isCorrect ? "text-emerald-700" : "text-rose-700"}`}>
-                {isCorrect ? "✓ Correct!" : "✗ Incorrect — Try again"}
+            <section className={`rounded-2xl p-6 transition ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-red-50 ring-1 ring-red-200"}`}>
+              <p className={`text-2xl font-bold ${isCorrect ? "text-emerald-700" : "text-red-700"}`}>
+                {isCorrect ? "Chính xác" : "Chưa đúng, thử lại nhé"}
               </p>
 
               {!isCorrect && (
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <p className="text-sm font-bold uppercase tracking-wide text-rose-500">Correct Answer</p>
+                  <p className="text-sm font-bold text-red-700">Đáp án đúng</p>
                   <button
                     type="button"
                     onClick={() => setShowIncorrectAnswer((value) => !value)}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-700"
                     aria-label={showIncorrectAnswer ? "Ẩn đáp án đúng" : "Xem đáp án đúng"}
                     title={showIncorrectAnswer ? "Ẩn đáp án đúng" : "Xem đáp án đúng"}
                   >
-                    {showIncorrectAnswer ? "🙈 Hide" : "👁 View"}
+                    {showIncorrectAnswer ? "Ẩn" : "Xem"}
                   </button>
                 </div>
               )}
@@ -467,7 +470,7 @@ export default function WriteModePage({ params }: PageProps) {
               {(isCorrect || showIncorrectAnswer) ? (
                 <>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <p className="text-3xl font-black text-slate-900">{result.correctAnswer ?? correctTerm}</p>
+                    <p className="text-3xl font-bold text-slate-900">{result.correctAnswer ?? correctTerm}</p>
                     <button
                       type="button"
                       onClick={() => playPronunciation(question)}
@@ -475,34 +478,34 @@ export default function WriteModePage({ params }: PageProps) {
                       aria-label={`Nghe phát âm ${result.correctAnswer ?? correctTerm}`}
                       title="Nghe phát âm"
                     >
-                      🔊
+                      <Volume2 className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
 
                   <div className="mt-2 flex flex-wrap gap-2 text-sm">
                     {pronunciation && <span className="rounded-full bg-white px-3 py-1 font-bold text-slate-600">/{pronunciation.replace(/^\/|\/$/g, "")}/</span>}
-                    {partOfSpeech && <span className="rounded-full bg-white px-3 py-1 font-bold text-indigo-600">{partOfSpeech}</span>}
+                    {partOfSpeech && <span className="rounded-full bg-white px-3 py-1 font-bold text-blue-700">{partOfSpeech}</span>}
                   </div>
                 </>
               ) : (
                 <div className="mt-3 rounded-2xl bg-white/70 p-4 text-sm font-bold text-slate-500 ring-1 ring-white">
-                  Đáp án đúng đang được ẩn. Nhấn 👁 View để xem lại.
+                  Đáp án đúng đang được ẩn. Bấm Xem để hiện.
                 </div>
               )}
 
-              <p className="mt-4 text-sm font-bold text-slate-500">Definition</p>
+              <p className="mt-4 text-sm font-bold text-slate-500">Nghĩa</p>
               <p className="mt-1 text-base font-semibold text-slate-800">{definition}</p>
 
               {example && (
                 <div className="mt-4 rounded-2xl bg-white/80 p-4">
-                  <p className="text-xs font-black uppercase tracking-wide text-slate-400">Example</p>
+                  <p className="text-xs font-bold text-slate-500">Ví dụ</p>
                   <p className="mt-1 text-sm font-semibold text-slate-700">{example}</p>
                   {exampleTranslation && <p className="mt-2 text-sm font-medium italic text-slate-500">{exampleTranslation}</p>}
                 </div>
               )}
 
-              <button type="button" onClick={next} className="mt-5 min-w-44 rounded-2xl bg-slate-900 px-6 py-4 text-base font-black text-white transition hover:bg-slate-800">
-                {isCorrect ? "Continue →" : "Skip this question →"}
+              <button type="button" onClick={next} className="ui-btn ui-btn-outline ui-btn-lg mt-5 min-w-44">
+                {isCorrect ? "Tiếp tục" : "Bỏ qua câu này"}
               </button>
             </section>
           )}

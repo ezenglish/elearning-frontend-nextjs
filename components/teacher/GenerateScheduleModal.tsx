@@ -311,7 +311,7 @@ export default function GenerateScheduleModal({
                   htmlFor="generate-start-date"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  Ngày bắt đầu <span className="text-red-500">*</span>
+                  Ngày bắt đầu <span className="text-red-700">*</span>
                 </label>
                 <input
                   id="generate-start-date"
@@ -323,14 +323,14 @@ export default function GenerateScheduleModal({
                   className={inputClass("startDate")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-500">
+                <p className="mt-1 min-h-4 text-xs text-red-700">
                   {fieldError("startDate")}
                 </p>
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Lặp vào các ngày <span className="text-red-500">*</span>
+                  Lặp vào các ngày <span className="text-red-700">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {WEEKDAYS.map((day) => (
@@ -349,7 +349,7 @@ export default function GenerateScheduleModal({
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 min-h-4 text-xs text-red-500">
+                <p className="mt-1 min-h-4 text-xs text-red-700">
                   {fieldError("weekdays")}
                 </p>
               </div>
@@ -360,7 +360,7 @@ export default function GenerateScheduleModal({
                     htmlFor="generate-start-time"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Giờ bắt đầu <span className="text-red-500">*</span>
+                    Giờ bắt đầu <span className="text-red-700">*</span>
                   </label>
                   <input
                     id="generate-start-time"
@@ -372,7 +372,7 @@ export default function GenerateScheduleModal({
                     className={inputClass("startTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError("startTime")}
                   </p>
                 </div>
@@ -393,7 +393,7 @@ export default function GenerateScheduleModal({
                     className={inputClass("endTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError("endTime")}
                   </p>
                 </div>
@@ -417,7 +417,7 @@ export default function GenerateScheduleModal({
                   className={inputClass("meetingUrl")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-500">
+                <p className="mt-1 min-h-4 text-xs text-red-700">
                   {fieldError("meetingUrl")}
                 </p>
               </div>
@@ -447,7 +447,7 @@ export default function GenerateScheduleModal({
           <div role="status" className="shrink-0 border-t border-amber-200 bg-amber-50 text-sm text-amber-900">
             <div className="mx-auto max-h-60 w-full max-w-3xl overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
               <p className="font-semibold">
-                Lịch mới: {activePreview.currentCount} buổi hiện tại → {activePreview.proposedCount} buổi
+                Lịch mới: {activePreview.currentCount} buổi hiện tại, sẽ thành {activePreview.proposedCount} buổi
               </p>
               <p className="mt-1">
                 Giữ nguyên {activePreview.keptCount} buổi (đã học, đã đổi lịch riêng, buổi bổ sung).
@@ -474,14 +474,14 @@ export default function GenerateScheduleModal({
               type="button"
               onClick={requestClose}
               disabled={loading}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary"
             >
               {loading
                 ? "Đang xử lý..."

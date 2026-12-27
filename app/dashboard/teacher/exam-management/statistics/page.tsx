@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,12 +93,12 @@ function StatCard({
   iconColor?: string;
 }) {
   return (
-    <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-      <CardContent className="p-6">
+    <Card className="overflow-hidden">
+      <CardContent className="p-6 pt-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-sm font-medium text-[#6B7280]">{label}</p>
-            <div className={`text-2xl sm:text-3xl font-bold mt-1.5 ${color}`}>{value}</div>
+            <p className="text-sm font-medium text-slate-600">{label}</p>
+            <div className={`text-xl sm:text-2xl font-bold mt-1.5 ${color}`}>{value}</div>
             {sub && <p className="text-xs font-medium text-gray-500 mt-1.5">{sub}</p>}
           </div>
           <div className={`p-3 rounded-2xl ${iconBg}`}>
@@ -214,7 +215,7 @@ export default function ExamStatisticsPage() {
           student: a.student_name || "Không rõ",
           score: a.score,
           correct: a.correct ?? 0,
-          time: `${Math.floor((a.time_spent_seconds ?? 0) / 60)}m ${(a.time_spent_seconds ?? 0) % 60}s`,
+          time: `${Math.floor((a.time_spent_seconds ?? 0) / 60)} phút ${(a.time_spent_seconds ?? 0) % 60} giây`,
           mode: a.mode === "exam" ? "Thi thử" : "Luyện tập",
           date: formatDate(a.submitted_at),
         })));
@@ -231,59 +232,47 @@ export default function ExamStatisticsPage() {
   }, [selectedTest, retryKey]);
 
   return (
-    <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">Thống kê</h1>
-        <p className="text-[#6B7280] mt-1.5 text-sm sm:text-base">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Thống kê</h2>
+        <p className="text-slate-600 mt-1.5 text-sm sm:text-base">
           Xem phân tích hiệu quả cho các bộ đề và bài kiểm tra.
         </p>
       </div>
 
       {loadError ? (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={() => {
+        <ErrorState message={loadError} onRetry={() => {
               setLoadError("");
               setRetryKey((key) => key + 1);
-            }}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+            }} />
       ) : null}
 
       <Tabs defaultValue="book" className="w-full">
         <TabsList className="bg-white p-1 rounded-2xl border border-gray-100 shadow-sm mb-6 h-auto flex flex-wrap sm:flex-nowrap">
-          <TabsTrigger value="book" className="rounded-xl data-[state=active]:bg-[#2B59FF] data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
+          <TabsTrigger value="book" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
             Tổng quan Bộ đề
           </TabsTrigger>
-          <TabsTrigger value="test" className="rounded-xl data-[state=active]:bg-[#2B59FF] data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
+          <TabsTrigger value="test" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
             Chi tiết Test
           </TabsTrigger>
-          <TabsTrigger value="attempts" className="rounded-xl data-[state=active]:bg-[#2B59FF] data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
+          <TabsTrigger value="attempts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
             Lượt làm bài
           </TabsTrigger>
         </TabsList>
 
         {/* ─── Book Statistics ─── */}
         <TabsContent value="book" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white p-4 rounded-[24px] shadow-sm border-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white p-4 rounded-2xl shadow-sm border-0">
             <Label className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[80px]">
               Chọn bộ đề
             </Label>
             <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-              <SelectTrigger className="w-full sm:w-[280px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
+              <SelectTrigger className="w-full sm:w-[280px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                 {books.map((b) => (
-                  <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                     {b.title}
                   </SelectItem>
                 ))}
@@ -297,46 +286,46 @@ export default function ExamStatisticsPage() {
               label="Tổng lượt làm bài"
               value={bookStats?.total_attempts ?? 0}
               iconBg="bg-blue-50"
-              iconColor="text-[#2B59FF]"
+              iconColor="text-primary"
             />
             <StatCard
               icon={Users}
               label="Số học sinh"
               value={bookStats?.students ?? 0}
-              iconBg="bg-purple-50"
-              iconColor="text-purple-600"
+              iconBg="bg-primary-light"
+              iconColor="text-primary-hover"
             />
             <StatCard
               icon={Award}
               label="Điểm trung bình"
               value={bookStats?.average_score ?? NO_SCORE}
               color="text-blue-600"
-              iconBg="bg-orange-50"
-              iconColor="text-orange-600"
+              iconBg="bg-primary-light"
+              iconColor="text-primary"
             />
             <StatCard
               icon={Award}
               label="Điểm cao nhất"
               value={bookStats?.highest_score ?? NO_SCORE}
-              color="text-emerald-600"
+              color="text-emerald-700"
               iconBg="bg-emerald-50"
-              iconColor="text-emerald-600"
+              iconColor="text-emerald-700"
             />
           </div>
         </TabsContent>
 
         {/* ─── Test Statistics ─── */}
         <TabsContent value="test" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-[24px] shadow-sm border-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
               <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
+                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                   {books.map((b) => (
-                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                       {b.title}
                     </SelectItem>
                   ))}
@@ -347,12 +336,12 @@ export default function ExamStatisticsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
               <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
-                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
+                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
                   <SelectValue placeholder="Chọn test..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                   {tests.map((t) => (
-                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                       {t.title}
                     </SelectItem>
                   ))}
@@ -374,43 +363,43 @@ export default function ExamStatisticsPage() {
               icon={Award}
               label="Điểm cao nhất"
               value={testStats?.highest_score ?? NO_SCORE}
-              color="text-emerald-600"
+              color="text-emerald-700"
               iconBg="bg-emerald-50"
-              iconColor="text-emerald-600"
+              iconColor="text-emerald-700"
             />
             <StatCard
               icon={Award}
               label="Điểm thấp nhất"
               value={testStats?.lowest_score ?? NO_SCORE}
-              color="text-red-500"
+              color="text-red-700"
               iconBg="bg-red-50"
-              iconColor="text-red-500"
+              iconColor="text-red-700"
             />
             <StatCard
               icon={CheckCircle}
               label="Tỷ lệ đạt"
               value={testStats?.pass_rate == null ? NO_SCORE : `${testStats.pass_rate}%`}
               sub="Điểm ≥ 450"
-              color="text-purple-600"
-              iconBg="bg-purple-50"
-              iconColor="text-purple-600"
+              color="text-primary-hover"
+              iconBg="bg-primary-light"
+              iconColor="text-primary-hover"
             />
           </div>
 
-          <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
+          <Card className="overflow-hidden">
             <CardHeader className="px-6 py-6 border-b border-gray-50">
               <CardTitle className="text-lg font-bold text-gray-900">Độ chính xác từng Phần</CardTitle>
-              <CardDescription className="text-[#6B7280] text-sm mt-1">
+              <CardDescription className="text-slate-600 text-sm mt-1">
                 Độ chính xác trung bình mỗi phần qua tất cả các lượt làm bài.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-6 space-y-5">
+            <CardContent className="p-6 space-y-5 pt-5">
               {partStats.map((p) => (
                 <div key={p.part} className="space-y-2">
                   <div className="flex justify-between items-center text-sm">
                     <span className="font-bold text-gray-700">Part {p.part}</span>
-                    <span className="text-[#6B7280] font-medium bg-gray-50 px-2.5 py-1 rounded-lg">
-                      <span className={p.correct_rate >= 70 ? "text-emerald-600 font-bold" : p.correct_rate >= 50 ? "text-blue-600 font-bold" : "text-orange-600 font-bold"}>{p.correct_rate}%</span>
+                    <span className="text-slate-600 font-medium bg-gray-50 px-2.5 py-1 rounded-lg">
+                      <span className={p.correct_rate >= 70 ? "text-emerald-700 font-bold" : p.correct_rate >= 50 ? "text-blue-600 font-bold" : "text-primary font-bold"}>{p.correct_rate}%</span>
                       <span className="mx-1.5 text-gray-300">|</span>
                       {p.question_count} câu hỏi
                     </span>
@@ -418,7 +407,7 @@ export default function ExamStatisticsPage() {
                   <Progress 
                     value={p.correct_rate} 
                     className="h-2.5 bg-gray-100" 
-                    indicatorClassName={p.correct_rate >= 70 ? "bg-emerald-500" : p.correct_rate >= 50 ? "bg-[#2B59FF]" : "bg-orange-500"}
+                    indicatorClassName={p.correct_rate >= 70 ? "bg-emerald-500" : p.correct_rate >= 50 ? "bg-primary" : "bg-orange-500"}
                   />
                 </div>
               ))}
@@ -428,16 +417,16 @@ export default function ExamStatisticsPage() {
 
         {/* ─── Attempts ─── */}
         <TabsContent value="attempts" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-[24px] shadow-sm border-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
               <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
+                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                   {books.map((b) => (
-                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                       {b.title}
                     </SelectItem>
                   ))}
@@ -448,12 +437,12 @@ export default function ExamStatisticsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
               <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
-                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-[#2B59FF] bg-[#F8F9FB]">
+                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
                   <SelectValue placeholder="Chọn test..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                   {tests.map((t) => (
-                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                       {t.title}
                     </SelectItem>
                   ))}
@@ -462,17 +451,17 @@ export default function ExamStatisticsPage() {
             </div>
           </div>
 
-          <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
+          <Card className="overflow-hidden">
             <CardHeader className="px-6 py-6 border-b border-gray-50">
               <CardTitle className="text-lg font-bold text-gray-900">Lượt làm bài của học sinh</CardTitle>
-              <CardDescription className="text-[#6B7280] text-sm mt-1">
+              <CardDescription className="text-slate-600 text-sm mt-1">
                 Tất cả các bài làm của học sinh cho bài test đã chọn.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 pt-5">
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-[#F8F9FB]/50">
+                  <TableHeader className="bg-slate-50/50">
                     <TableRow className="border-b-0 hover:bg-transparent">
                       <TableHead className="font-semibold text-gray-500 pl-6 h-12">Học sinh</TableHead>
                       <TableHead className="text-center font-semibold text-gray-500 h-12">Điểm</TableHead>
@@ -485,7 +474,7 @@ export default function ExamStatisticsPage() {
                   <TableBody>
                     {attempts.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-6 text-[#6B7280]">Không tìm thấy lượt làm bài nào.</TableCell>
+                        <TableCell colSpan={6} className="text-center py-6 text-slate-600">Không tìm thấy lượt làm bài nào.</TableCell>
                       </TableRow>
                     ) : attempts.map((attempt) => (
                       <TableRow key={attempt.attempt_id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
@@ -509,21 +498,21 @@ export default function ExamStatisticsPage() {
                           {attempt.correct}
                         </TableCell>
                         <TableCell className="text-center py-4">
-                          <div className="inline-flex items-center justify-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-lg text-[#6B7280] font-medium text-sm">
-                            <Clock className="h-3.5 w-3.5 text-gray-400" />
+                          <div className="inline-flex items-center justify-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-lg text-slate-600 font-medium text-sm">
+                            <Clock className="h-3.5 w-3.5 text-slate-500" />
                             {attempt.time}
                           </div>
                         </TableCell>
                         <TableCell className="py-4">
                           <Badge
                             className={`border-0 font-medium px-2.5 py-0.5 rounded-md ${
-                              attempt.mode === "Thi thử" ? "bg-purple-50 text-purple-700 hover:bg-purple-100" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                              attempt.mode === "Thi thử" ? "bg-primary-light text-primary-hover hover:bg-primary-light" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                             }`}
                           >
                             {attempt.mode}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-[#6B7280] font-medium py-4">
+                        <TableCell className="text-slate-600 font-medium py-4">
                           {attempt.date}
                         </TableCell>
                       </TableRow>

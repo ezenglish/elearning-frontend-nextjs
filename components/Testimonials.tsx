@@ -21,24 +21,20 @@ const testimonials = [
 
 export default function Testimonials() {
   return (
-    <section id="danh-gia" className="section-spacing scroll-mt-24 bg-white">
+    <section id="danh-gia" className="section-spacing scroll-mt-20 bg-white">
       <div className="section-container">
-        <div className="mb-10 text-center">
-          <p className="text-sm font-semibold text-[#2B6BF3]">Cảm nhận học viên</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
-            Được yêu thích bởi học viên trên toàn thế giới
-          </h2>
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-3">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          Cảm nhận học viên
+        </h2>
+        <div className="mt-8 grid gap-8 md:grid-cols-3">
           {testimonials.map((item) => (
-            <article key={item.name} className="edtech-card-green p-6">
-              <p className="text-sm leading-relaxed text-slate-700">
-                &ldquo;{item.quote}&rdquo;
-              </p>
-              <p className="mt-5 text-sm font-semibold text-slate-900">{item.name}</p>
-              <p className="text-xs text-slate-500">{item.role}</p>
-            </article>
+            <figure key={item.name} className="flex flex-col border-t-2 border-primary pt-5">
+              <blockquote className="flex-1 leading-relaxed text-slate-800">“{item.quote}”</blockquote>
+              <figcaption className="mt-5 text-sm">
+                <span className="block font-semibold text-slate-900">{item.name}</span>
+                <span className="text-slate-600">{item.role}</span>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </div>

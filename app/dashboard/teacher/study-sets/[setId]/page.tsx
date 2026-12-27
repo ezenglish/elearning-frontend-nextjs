@@ -1,5 +1,8 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChevronLeft, Plus, Upload } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
@@ -160,13 +163,15 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
     return (
       <DashboardLayout
         requiredRole="teacher"
-        roleLabel="Giáo viên"
-        title="Manage Flashcards"
+        roleLabel="Giảng viên"
+        title="Bộ thẻ"
         sidebarItems={TEACHER_SIDEBAR_ITEMS}
       >
-        <div className="flex justify-center items-center py-20">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        </div>
+        <div role="status" className="space-y-4">
+            <span className="sr-only">Đang tải...</span>
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-64 rounded-2xl" />
+          </div>
       </DashboardLayout>
     );
   }
@@ -174,97 +179,48 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
   return (
     <DashboardLayout
       requiredRole="teacher"
-      roleLabel="Giáo viên"
-      title="Manage Flashcards"
+      roleLabel="Giảng viên"
+      title={studySet?.title ?? "Bộ thẻ"}
+      subtitle={studySet?.description || undefined}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <div className="space-y-8 max-w-5xl mx-auto">
+      <div className="max-w-5xl space-y-6">
         {loadError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={() => fetchData()}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={() => fetchData()} />
         ) : null}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <Link
-                  href="/dashboard/teacher/study-sets"
-                  className="text-slate-400 hover:text-slate-600 transition-colors p-1 -ml-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                </Link>
-                <h1 className="text-2xl font-bold text-slate-900">{studySet?.title}</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                  {flashcards.length} terms
-                </span>
-              </div>
-              <p className="text-slate-600 text-sm">{studySet?.description}</p>
-            </div>
-            
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <button
-                className="flex-1 sm:flex-none px-4 py-2 bg-white text-slate-700 font-medium rounded-lg border border-slate-300 hover:bg-slate-50 transition-colors"
-              >
-                Study Preview
+        <div>
+          <Link
+            href="/dashboard/teacher/study-sets"
+            className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Tất cả bộ thẻ
+          </Link>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-semibold text-slate-900">{flashcards.length} từ trong bộ thẻ</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => setIsImportModalOpen(true)} className="ui-btn ui-btn-outline">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Nhập từ Excel
               </button>
-              <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Import Excel
-              </button>
-              <button
-                onClick={openCreateModal}
-                className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add Card
+              <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-primary">
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                Thêm từ
               </button>
             </div>
           </div>
         </div>
 
         {flashcards.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 border-dashed py-16 text-center">
-            <div className="mx-auto flex justify-center text-slate-300 mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-            </div>
-            <h3 className="text-lg font-medium text-slate-900 mb-1">No flashcards yet</h3>
-            <p className="text-slate-500 mb-6">Start building this study set by adding some terms.</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-3">
-              <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Import Excel
-              </button>
-              <button
-                onClick={openCreateModal}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add First Card
-              </button>
-            </div>
+          <div className="soft-card px-6 py-14 text-center">
+            <p className="font-bold text-slate-900">Bộ thẻ chưa có từ nào</p>
+            <p className="mt-1 text-slate-600">Thêm từng từ hoặc nhập cả danh sách từ file Excel.</p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="flex justify-between items-center px-1">
-              <h2 className="text-lg font-semibold text-slate-800">Terms in this set</h2>
-              <span className="text-sm text-slate-500">Drag to reorder</span>
+              <h2 className="text-lg font-semibold text-slate-800">Danh sách từ</h2>
+              <span className="text-sm text-slate-500">Kéo để đổi thứ tự</span>
             </div>
             
             <DndContext 
@@ -292,10 +248,10 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
             <div className="pt-6 pb-20 flex justify-center border-t border-slate-200 mt-8">
               <button
                 onClick={openCreateModal}
-                className="inline-flex justify-center items-center gap-2 px-6 py-3 bg-white text-blue-600 border border-blue-200 font-medium rounded-xl hover:bg-blue-50 transition-colors shadow-sm w-full max-w-sm"
+                className="ui-btn ui-btn-outline w-full max-w-sm"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add another card
+                <Plus className="h-5 w-5" aria-hidden="true" />
+                Thêm từ khác
               </button>
             </div>
           </div>

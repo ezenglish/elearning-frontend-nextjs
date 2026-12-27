@@ -159,7 +159,7 @@ export default function AddStudentModal({
                   htmlFor="add-student-email"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  Email học viên <span className="text-red-500">*</span>
+                  Email học viên <span className="text-red-700">*</span>
                 </label>
                 <input
                   type="email"
@@ -172,15 +172,11 @@ export default function AddStudentModal({
                   onBlur={() => setTouched(true)}
                   placeholder="nhapemail@example.com"
                   aria-invalid={Boolean(error) || undefined}
-                  className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 ${
-                    error
-                      ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
-                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20"
-                  }`}
+                  className="ui-field"
                   disabled={loading}
                 />
                 {error ? (
-                  <p className="mt-1.5 text-sm text-red-500">{error}</p>
+                  <p className="mt-1.5 text-sm text-red-700">{error}</p>
                 ) : null}
                 <p className="mt-2 text-xs text-slate-500">
                   Học viên cần có tài khoản với email này để được thêm vào lớp.
@@ -195,14 +191,14 @@ export default function AddStudentModal({
             <button
               type="button"
               onClick={requestClose}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
               disabled={loading}
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary"
               disabled={loading}
             >
               {loading ? "Đang thêm..." : "Thêm học viên"}

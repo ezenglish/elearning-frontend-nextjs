@@ -234,7 +234,7 @@ export default function SessionCreateForm({
                   disabled={isSubmitting}
                 />
                 {fieldError("title") ? (
-                  <p className="mt-1 text-xs text-red-600">{fieldError("title")}</p>
+                  <p className="mt-1 text-xs text-red-700">{fieldError("title")}</p>
                 ) : null}
               </div>
 
@@ -259,7 +259,7 @@ export default function SessionCreateForm({
                   disabled={isSubmitting}
                 />
                 {fieldError("description") ? (
-                  <p className="mt-1 text-xs text-red-600">
+                  <p className="mt-1 text-xs text-red-700">
                     {fieldError("description")}
                   </p>
                 ) : null}
@@ -288,7 +288,7 @@ export default function SessionCreateForm({
                   disabled={isSubmitting}
                 />
                 {fieldError("order_index") ? (
-                  <p className="mt-1 text-xs text-red-600">
+                  <p className="mt-1 text-xs text-red-700">
                     {fieldError("order_index")}
                   </p>
                 ) : null}
@@ -304,14 +304,14 @@ export default function SessionCreateForm({
               variant="outline"
               onClick={requestClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 disabled:opacity-50"
+              className="border border-slate-300 px-6 py-2.5 text-sm font-semibold transition disabled:opacity-50"
             >
               Hủy
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="bg-blue-600 px-6 py-2.5 text-sm font-semibold shadow-lg transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Đang tạo..." : "Tạo buổi học"}
             </Button>

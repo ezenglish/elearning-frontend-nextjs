@@ -74,15 +74,8 @@ export default function ChangePassword() {
     }
   };
 
-  const inputClass = (invalid: boolean) =>
-    `h-12 w-full rounded-xl border px-4 text-sm text-slate-900 outline-none transition focus:ring-2 ${
-      invalid
-        ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-200"
-        : "border-slate-300 focus:border-blue-500 focus:ring-blue-200"
-    }`;
-
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="soft-card p-5 sm:p-6">
       <h2 className="text-xl font-bold tracking-tight text-slate-900">Đổi mật khẩu</h2>
       <p className="mt-1 text-sm text-slate-600">
         Đảm bảo mật khẩu đủ mạnh để bảo vệ tài khoản của bạn.
@@ -100,9 +93,9 @@ export default function ChangePassword() {
             onBlur={() => touch("currentPassword")}
             aria-invalid={Boolean(fieldError("currentPassword")) || undefined}
             autoComplete="current-password"
-            className={inputClass(Boolean(fieldError("currentPassword")))}
+            className="ui-field h-12"
           />
-          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
             {fieldError("currentPassword")}
           </span>
         </label>
@@ -117,9 +110,9 @@ export default function ChangePassword() {
             onBlur={() => touch("newPassword")}
             aria-invalid={Boolean(fieldError("newPassword")) || undefined}
             autoComplete="new-password"
-            className={inputClass(Boolean(fieldError("newPassword")))}
+            className="ui-field h-12"
           />
-          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
             {fieldError("newPassword")}
           </span>
         </label>
@@ -134,9 +127,9 @@ export default function ChangePassword() {
             onBlur={() => touch("confirmPassword")}
             aria-invalid={Boolean(fieldError("confirmPassword")) || undefined}
             autoComplete="new-password"
-            className={inputClass(Boolean(fieldError("confirmPassword")))}
+            className="ui-field h-12"
           />
-          <span className="mt-1.5 block min-h-4 text-xs text-red-500">
+          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
             {fieldError("confirmPassword")}
           </span>
         </label>
@@ -147,7 +140,7 @@ export default function ChangePassword() {
           type="button"
           onClick={onUpdatePassword}
           disabled={isUpdating}
-          className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+          className="ui-btn ui-btn-primary ui-btn-lg"
         >
           {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
         </button>

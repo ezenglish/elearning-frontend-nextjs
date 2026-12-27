@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 const faqs = [
   {
     question: "Mình có thể cải thiện giao tiếp nhanh đến mức nào?",
@@ -23,23 +25,23 @@ const faqs = [
 
 export default function FAQ() {
   return (
-    <section id="faq" className="section-spacing bg-white">
-      <div className="section-container">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-blue-600">Câu hỏi thường gặp</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Mọi thông tin bạn cần trước khi bắt đầu
-          </h2>
-        </div>
-
-        <div className="mx-auto grid max-w-4xl gap-4">
+    <section id="faq" className="section-spacing scroll-mt-20 border-t border-border bg-slate-50">
+      <div className="section-container grid gap-8 lg:grid-cols-[1fr_1.6fr]">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          Câu hỏi thường gặp
+        </h2>
+        <div className="divide-y divide-border rounded-2xl border border-border bg-white">
           {faqs.map((item) => (
-            <article key={item.question} className="soft-card p-6">
-              <h3 className="text-lg font-semibold text-slate-900">{item.question}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                {item.answer}
-              </p>
-            </article>
+            <details key={item.question} className="group px-5 sm:px-6">
+              <summary className="flex min-h-14 list-none items-center justify-between gap-4 py-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+                {item.question}
+                <ChevronDown
+                  className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <p className="pb-5 leading-relaxed text-slate-600">{item.answer}</p>
+            </details>
           ))}
         </div>
       </div>

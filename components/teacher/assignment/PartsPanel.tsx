@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
@@ -55,7 +56,7 @@ function mapServerFieldErrors(raw: Record<string, string>) {
 }
 
 const invalidClass =
-  "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+  "";
 
 export default function PartsPanel({ assignmentId }: PartsPanelProps) {
   const confirm = useConfirm();
@@ -202,19 +203,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
         }
       >
         {loadError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={loadParts}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={loadParts} />
         ) : (
           <div className="space-y-3">
             {parts.map((part) => (
@@ -223,7 +212,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900">
                       {part.title}
-                      <span className="ml-2 text-xs font-normal text-slate-400">
+                      <span className="ml-2 text-xs font-normal text-slate-500">
                         #{part.order_index + 1}
                       </span>
                     </p>
@@ -257,7 +246,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Tiêu đề <span className="text-red-500">*</span>
+            Tiêu đề <span className="text-red-700">*</span>
           </label>
           <input
             type="text"
@@ -267,7 +256,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
             className={`${INPUT_CLASS} ${fieldErrors.title ? invalidClass : ""}`}
             placeholder="Part 1 — Photographs"
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">{fieldErrors.title ?? ""}</p>
+          <p className="mt-1 min-h-4 text-xs text-red-700">{fieldErrors.title ?? ""}</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">Mô tả (tuỳ chọn)</label>
@@ -278,7 +267,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
             rows={2}
             className={`${INPUT_CLASS} ${fieldErrors.description ? invalidClass : ""}`}
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">
+          <p className="mt-1 min-h-4 text-xs text-red-700">
             {fieldErrors.description ?? ""}
           </p>
         </div>
@@ -294,7 +283,7 @@ export default function PartsPanel({ assignmentId }: PartsPanelProps) {
             aria-invalid={Boolean(fieldErrors.orderIndex) || undefined}
             className={`${INPUT_CLASS} ${fieldErrors.orderIndex ? invalidClass : ""}`}
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">
+          <p className="mt-1 min-h-4 text-xs text-red-700">
             {fieldErrors.orderIndex ?? ""}
           </p>
         </div>

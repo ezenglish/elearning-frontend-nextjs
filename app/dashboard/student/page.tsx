@@ -8,9 +8,6 @@ import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { useApiData } from "@/hooks/useApiData";
 import { studentService } from "@/services/student.service";
 
-const linkClass =
-  "mt-4 block w-full rounded-xl bg-[#2B6BF3] px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-[#1F5AE0]";
-
 export default function StudentDashboardPage() {
   const overview = useApiData(studentService.getOverview);
   const upcoming = useApiData(studentService.getScheduleUpcoming);
@@ -26,7 +23,7 @@ export default function StudentDashboardPage() {
       subtitle="Theo dõi tiến độ và tiếp tục lộ trình của bạn."
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Lớp đang học" value={String(classes.data?.length ?? "–")} />
         <StatCard
           label="Chuyên cần"
@@ -54,24 +51,24 @@ export default function StudentDashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="soft-card p-6">
+        <section className="soft-card p-5 sm:p-6">
           <h2 className="text-lg font-bold text-slate-900">Bài tập chưa nộp</h2>
           {homework.length ? (
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-3 divide-y divide-border">
               {homework.map((item) => (
                 <li
                   key={item.assignmentId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3"
+                  className="flex items-center justify-between gap-3 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#1F2937]">{item.title}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {item.courseTitle} • {item.lessonTitle}
+                    <p className="font-semibold text-slate-900">{item.title}</p>
+                    <p className="mt-0.5 text-sm text-slate-600">
+                      {item.courseTitle}, {item.lessonTitle}
                     </p>
                   </div>
                   <Link
                     href={`/homework/${item.assignmentId}`}
-                    className="shrink-0 rounded-xl bg-[#2B6BF3] px-4 py-2 text-sm font-semibold text-white"
+                    className="ui-btn ui-btn-primary shrink-0"
                   >
                     Làm bài
                   </Link>
@@ -83,22 +80,27 @@ export default function StudentDashboardPage() {
           )}
         </section>
 
-        <section className="soft-card p-6">
-          <h2 className="text-lg font-bold text-slate-900">Lịch học sắp tới</h2>
+        <section className="soft-card p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-slate-900">Lịch học sắp tới</h2>
+            <Link href="/dashboard/student/schedule" className="ui-btn ui-btn-link">
+              Xem lịch học
+            </Link>
+          </div>
           {upcoming.data?.length ? (
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-3 divide-y divide-border">
               {upcoming.data.map((s) => (
                 <li
                   key={s.sessionId}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-3"
+                  className="flex items-start justify-between gap-3 py-3"
                 >
-                  <span className="text-sm font-medium text-[#1F2937]">
+                  <span className="font-medium text-slate-900">
                     {s.lessonTitle || s.className}
                     {s.status === "CANCELLED" ? (
-                      <span className="ml-2 text-xs font-semibold text-red-500">Đã hủy</span>
+                      <span className="ml-2 text-xs font-semibold text-red-700">Đã hủy</span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-right text-xs text-slate-500">
+                  <span className="shrink-0 text-right text-sm tabular-nums text-slate-600">
                     <span className="block font-semibold">
                       {s.date.split("-").reverse().join("/")}
                     </span>
@@ -110,9 +112,6 @@ export default function StudentDashboardPage() {
           ) : (
             <DataState {...upcoming} empty="Chưa có buổi học sắp tới." />
           )}
-          <Link href="/dashboard/student/schedule" className={linkClass}>
-            Xem lịch học
-          </Link>
         </section>
       </div>
     </DashboardLayout>

@@ -3,6 +3,16 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { assignmentService } from "@/services/assignment.service";
@@ -102,13 +112,13 @@ function buildSidebarItems(
 function SaveBadgeUI({ status }: { status: SaveBadge }) {
   if (status === "idle") return null;
   const map: Record<Exclude<SaveBadge, "idle">, { label: string; cls: string }> = {
-    saving: { label: "Đang lưu…", cls: "text-slate-400" },
-    saved: { label: "✓ Đã lưu", cls: "text-emerald-600 font-medium" },
-    error: { label: "⚠ Lưu thất bại", cls: "text-red-500" },
+    saving: { label: "Đang lưu…", cls: "text-slate-500" },
+    saved: { label: "Đã lưu", cls: "text-emerald-700 font-medium" },
+    error: { label: "Lưu thất bại", cls: "text-red-700 font-medium" },
   };
   const { label, cls } = map[status as Exclude<SaveBadge, "idle">];
   return (
-    <span className={`text-xs transition-all ${cls}`}>{label}</span>
+    <span role="status" className={`text-sm ${cls}`}>{label}</span>
   );
 }
 
@@ -133,65 +143,32 @@ function ConfirmDialog({
   const unanswered = totalCount - answeredCount;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-        onClick={onCancel}
-      />
-      <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
-        {isSubmitting ? (
-          <div className="flex flex-col items-center gap-4 py-4 text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-            <p className="font-semibold text-slate-700">Đang nộp bài…</p>
-            <p className="text-sm text-slate-400">Vui lòng không tắt trình duyệt</p>
-          </div>
-        ) : (
-          <>
-            <div className="text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl">
-                📋
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">Xác nhận nộp bài</h2>
-              {unanswered > 0 ? (
-                <p className="mt-2 text-sm text-amber-600 font-medium">
-                  ⚠ Còn {unanswered} câu chưa trả lời
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-emerald-600 font-medium">
-                  ✓ Đã trả lời tất cả {totalCount} câu
-                </p>
-              )}
-              <p className="mt-1 text-sm text-slate-500">
-                Sau khi nộp sẽ không thể chỉnh sửa.
-              </p>
-            </div>
-
-            {submitError && (
-              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600">
-                {submitError}
-              </div>
-            )}
-
-            <div className="mt-5 flex gap-3">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                Xem lại
-              </button>
-              <button
-                type="button"
-                onClick={onConfirm}
-                className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-              >
-                {submitError ? "Thử lại" : "Nộp bài"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nộp bài?</DialogTitle>
+          <DialogDescription>
+            {unanswered > 0
+              ? `Bạn còn ${unanswered} câu chưa trả lời. `
+              : `Bạn đã trả lời đủ ${totalCount} câu. `}
+            Sau khi nộp, bạn không thể sửa đáp án.
+          </DialogDescription>
+        </DialogHeader>
+        {submitError ? (
+          <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+            {submitError}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+            Xem lại
+          </Button>
+          <Button type="button" onClick={onConfirm} disabled={isSubmitting}>
+            {isSubmitting ? "Đang nộp bài..." : submitError ? "Thử lại" : "Nộp bài"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -594,7 +571,7 @@ export default function HomeworkPage({ params }: PageProps) {
   ────────────────────────────────────── */
   if (view === "result") {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-dvh bg-slate-50">
         <ExamResultPanel
           assignmentTitle={assignment?.title ?? "Bài thi"}
           officialRecord={history.official}
@@ -614,7 +591,7 @@ export default function HomeworkPage({ params }: PageProps) {
   const currentQuestion = questions[currentIndex];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-dvh bg-slate-50">
       {/* Fixed header */}
       <ExamHeader
         title={assignment?.title ?? "Bài thi"}
@@ -633,24 +610,12 @@ export default function HomeworkPage({ params }: PageProps) {
       {/* Main layout: content + sidebar */}
       <div className="flex pt-[72px]">
         {/* Content area */}
-        <main className="flex-1 overflow-y-auto">
+        <div className="min-w-0 flex-1 pb-20 lg:pb-0">
           <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
             {/* Already submitted banner (review mode) */}
             {isSubmitted && (
               <div className="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                <svg
-                  className="h-5 w-5 text-emerald-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
                 <p className="flex-1 text-sm font-medium text-emerald-700">
                   Chế độ xem lại đáp án
                 </p>
@@ -684,21 +649,9 @@ export default function HomeworkPage({ params }: PageProps) {
                 type="button"
                 disabled={currentIndex === 0}
                 onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40"
+                className="ui-btn ui-btn-outline h-11"
               >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 Câu trước
               </button>
 
@@ -708,22 +661,10 @@ export default function HomeworkPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((i) => i + 1)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
+                  className="ui-btn ui-btn-primary h-11"
                 >
                   Câu sau
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               ) : !isSubmitted ? (
                 <button
@@ -732,28 +673,15 @@ export default function HomeworkPage({ params }: PageProps) {
                     setSubmitError(null);
                     setShowConfirm(true);
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-700"
+                  className="ui-btn ui-btn-primary h-11"
                 >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
                   Nộp bài
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setView("result")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
+                  className="ui-btn ui-btn-primary h-11"
                 >
                   Xem kết quả
                 </button>
@@ -767,29 +695,14 @@ export default function HomeworkPage({ params }: PageProps) {
                   type="button"
                   onClick={handleRetry}
                   disabled={isRetrying}
-                  className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-5 py-2.5 text-sm font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-60"
+                  className="ui-btn ui-btn-outline h-11"
                 >
-                  {isRetrying ? (
-                    <>
-                      <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
-                      Đang tạo…
-                    </>
-                  ) : (
-                    <>
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      Luyện lại
-                    </>
-                  )}
+                  {isRetrying ? "Đang tạo..." : "Luyện lại"}
                 </button>
               </div>
             )}
           </div>
-        </main>
+        </div>
 
         {/* Sidebar — desktop only */}
         <div className="hidden lg:flex">
@@ -816,8 +729,10 @@ export default function HomeworkPage({ params }: PageProps) {
               <button
                 key={item.id}
                 type="button"
+                aria-label={`Câu ${item.label}${answeredIds.has(item.id) ? ", đã trả lời" : ", chưa trả lời"}`}
+                aria-current={idx === currentIndex || undefined}
                 onClick={() => setCurrentIndex(idx)}
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold transition ${state}`}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${state}`}
               >
                 {item.label}
               </button>

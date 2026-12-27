@@ -11,7 +11,7 @@ interface ExamSidebarProps {
 
 const STATE_CLASSES: Record<QuestionBubbleState, string> = {
   current:
-    "bg-blue-600 text-white ring-2 ring-blue-400 ring-offset-1 font-bold scale-105",
+    "bg-blue-600 text-white ring-2 ring-blue-400 ring-offset-1 font-bold",
   answered:
     "bg-emerald-50 text-emerald-700 border border-emerald-300 font-semibold",
   unanswered:
@@ -51,17 +51,17 @@ export default function ExamSidebar({
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-500"
+              className="h-full rounded-full bg-primary transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500">
             {answeredCount} / {total} câu đã trả lời
           </p>
         </div>
 
         {/* Legend */}
-        <div className="mb-4 flex items-center gap-3 text-[11px] text-slate-500">
+        <div className="mb-4 flex items-center gap-3 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <span className="inline-block h-3 w-3 rounded-sm border border-emerald-300 bg-emerald-50" />
             Đã làm
@@ -81,7 +81,7 @@ export default function ExamSidebar({
           {grouped.map((group, gi) => (
             <div key={gi}>
               {group.partNo != null && (
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <p className="mb-2 text-xs font-bold text-slate-500">
                   Part {group.partNo}
                 </p>
               )}
@@ -99,9 +99,10 @@ export default function ExamSidebar({
                     <button
                       key={q.id}
                       type="button"
-                      title={`Câu ${q.label}`}
+                      aria-label={`Câu ${q.label}${answeredIds.has(q.id) ? ", đã trả lời" : ", chưa trả lời"}`}
+                      aria-current={idx === currentIndex || undefined}
                       onClick={() => onNavigate(idx)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs transition-all duration-150 ${STATE_CLASSES[state]}`}
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm transition-colors ${STATE_CLASSES[state]}`}
                     >
                       {q.label}
                     </button>

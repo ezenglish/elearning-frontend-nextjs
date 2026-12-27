@@ -1,64 +1,31 @@
-import Image from "next/image";
 import Link from "next/link";
+import SampleQuestion from "@/components/SampleQuestion";
 
 export default function Hero() {
   return (
-    <section className="section-spacing overflow-hidden bg-gradient-to-b from-[#F0FBF6] via-[#F8F9FA] to-[#F8F9FA]">
-      <div className="section-container grid items-center gap-10 lg:grid-cols-2">
+    <section className="border-b border-border bg-white">
+      <div className="section-container grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-20">
         <div>
-          <span className="inline-flex rounded-full border border-[#2B6BF3]/30 bg-[#2B6BF3]/8 px-3 py-1 text-xs font-semibold text-[#2B6BF3]">
-            Được tin tưởng bởi 50.000+ học viên toàn cầu
-          </span>
-          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-            Học tiếng Anh nhanh hơn, giao tiếp tự tin hơn
+          <h1 className="text-[2rem] font-bold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl">
+            <span className="block">Học tiếng Anh nhanh hơn,</span>{" "}
+            <span className="block">giao tiếp tự tin hơn</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Chinh phục Ngữ pháp, IELTS, Business English và phản xạ giao tiếp
-            thực tế với lộ trình bài bản, lớp luyện nói trực tiếp và AI phản hồi
-            tức thì.
+            Học theo lớp với giảng viên, luyện đủ 7 part TOEIC và ôn từ vựng mỗi
+            ngày, tất cả trong một tài khoản.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/register"
-              className="rounded-xl bg-[#2B6BF3] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#2B6BF3]/25 transition hover:bg-[#1F5AE0]"
-            >
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/register" className="btn-primary h-12 px-6 text-base">
               Bắt đầu ngay hôm nay
             </Link>
-            <button className="rounded-xl border border-[#E5E7EB] bg-white px-6 py-3 text-sm font-semibold text-[#1F2937] transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]">
-              Xem demo
-            </button>
-          </div>
-
-          <div className="mt-7 flex flex-wrap gap-6 text-sm text-slate-600">
-            <span>Đánh giá trung bình 4.9/5</span>
-            <span>200+ bài học chuyên sâu</span>
-            <span>Luyện nói mỗi ngày</span>
+            <Link href="/#khoa-hoc" className="btn-secondary h-12 px-6 text-base">
+              Xem khóa học và học phí
+            </Link>
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-xl">
-          <div className="soft-card overflow-hidden">
-            <Image
-              src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1200&auto=format&fit=crop"
-              alt="Học viên học tiếng Anh trực tuyến"
-              width={1200}
-              height={800}
-              className="h-[380px] w-full object-cover sm:h-[460px]"
-              priority
-            />
-          </div>
-
-          <div className="soft-card absolute -bottom-6 left-4 flex items-center gap-3 border-l-4 border-l-[#2B6BF3] p-4 sm:left-8">
-            <div className="h-10 w-10 rounded-xl bg-blue-100 text-center text-xl leading-10">
-              🎯
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Tiến độ tuần này</p>
-              <p className="text-xs text-slate-500">+32% mức độ tự tin giao tiếp</p>
-            </div>
-          </div>
-        </div>
+        <SampleQuestion />
       </div>
     </section>
   );

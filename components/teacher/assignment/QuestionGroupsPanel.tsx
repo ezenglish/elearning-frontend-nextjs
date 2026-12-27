@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
@@ -66,7 +67,7 @@ function mapServerFieldErrors(raw: Record<string, string>) {
 }
 
 const invalidClass =
-  "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+  "";
 
 export default function QuestionGroupsPanel({
   partId,
@@ -215,7 +216,7 @@ export default function QuestionGroupsPanel({
       <CollapsibleSection
         level={2}
         title={`Nhóm câu hỏi — ${partTitle}`}
-        subtitle={`${groups.length || "—"} nhóm`}
+        subtitle={groups.length ? `${groups.length} nhóm` : "Bấm để xem"}
         expanded={expanded}
         onToggle={handleToggle}
         loading={loading}
@@ -230,19 +231,7 @@ export default function QuestionGroupsPanel({
         }
       >
         {loadError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={loadGroups}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={loadGroups} />
         ) : (
           <div className="space-y-3">
             {groups.map((group) => (
@@ -283,7 +272,7 @@ export default function QuestionGroupsPanel({
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Tiêu đề <span className="text-red-500">*</span>
+            Tiêu đề <span className="text-red-700">*</span>
           </label>
           <input
             type="text"
@@ -293,7 +282,7 @@ export default function QuestionGroupsPanel({
             className={`${INPUT_CLASS} ${fieldErrors.title ? invalidClass : ""}`}
             placeholder="Conversation 1"
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">{fieldErrors.title ?? ""}</p>
+          <p className="mt-1 min-h-4 text-xs text-red-700">{fieldErrors.title ?? ""}</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700">Hướng dẫn</label>
@@ -305,7 +294,7 @@ export default function QuestionGroupsPanel({
             className={`${INPUT_CLASS} ${fieldErrors.instructions ? invalidClass : ""}`}
             placeholder="Directions: You will hear..."
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">
+          <p className="mt-1 min-h-4 text-xs text-red-700">
             {fieldErrors.instructions ?? ""}
           </p>
         </div>
@@ -319,7 +308,7 @@ export default function QuestionGroupsPanel({
             className={`${INPUT_CLASS} ${fieldErrors.audioUrl ? invalidClass : ""}`}
             placeholder="https://..."
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">
+          <p className="mt-1 min-h-4 text-xs text-red-700">
             {fieldErrors.audioUrl ?? ""}
           </p>
         </div>
@@ -335,7 +324,7 @@ export default function QuestionGroupsPanel({
             aria-invalid={Boolean(fieldErrors.orderIndex) || undefined}
             className={`${INPUT_CLASS} ${fieldErrors.orderIndex ? invalidClass : ""}`}
           />
-          <p className="mt-1 min-h-4 text-xs text-red-500">
+          <p className="mt-1 min-h-4 text-xs text-red-700">
             {fieldErrors.orderIndex ?? ""}
           </p>
         </div>

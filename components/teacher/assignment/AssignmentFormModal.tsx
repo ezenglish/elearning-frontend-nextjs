@@ -9,7 +9,6 @@ import {
 } from "@/services/assignment.service";
 import type { AssignmentType, SessionAssignment } from "@/types/assignment.type";
 import EntityModal from "./EntityModal";
-import { INPUT_CLASS, SELECT_CLASS } from "./shared";
 
 type AssignmentFormModalProps = {
   open: boolean;
@@ -160,40 +159,32 @@ export default function AssignmentFormModal({
     >
       <div>
         <label className="block text-sm font-medium text-slate-700">
-          Tiêu đề <span className="text-red-500">*</span>
+          Tiêu đề <span className="text-red-700">*</span>
         </label>
         <input
           type="text"
           value={form.title}
           onChange={(e) => updateField("title", e.target.value)}
           aria-invalid={Boolean(fieldError("title")) || undefined}
-          className={`${INPUT_CLASS} ${
-            fieldError("title")
-              ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
-              : ""
-          }`}
+          className="ui-field"
           placeholder="TOEIC Listening Practice Test 1"
           autoFocus
         />
-        <p className="mt-1 min-h-4 text-xs text-red-500">{fieldError("title")}</p>
+        <p className="mt-1 min-h-4 text-xs text-red-700">{fieldError("title")}</p>
       </div>
       <div>
         <label className="block text-sm font-medium text-slate-700">
-          Mô tả <span className="text-red-500">*</span>
+          Mô tả <span className="text-red-700">*</span>
         </label>
         <textarea
           value={form.description}
           onChange={(e) => updateField("description", e.target.value)}
           aria-invalid={Boolean(fieldError("description")) || undefined}
           rows={3}
-          className={`${INPUT_CLASS} ${
-            fieldError("description")
-              ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
-              : ""
-          }`}
+          className="ui-field"
           placeholder="Mô tả ngắn về đề thi..."
         />
-        <p className="mt-1 min-h-4 text-xs text-red-500">
+        <p className="mt-1 min-h-4 text-xs text-red-700">
           {fieldError("description")}
         </p>
       </div>
@@ -205,11 +196,7 @@ export default function AssignmentFormModal({
             updateField("assignmentType", e.target.value as AssignmentType)
           }
           aria-invalid={Boolean(fieldError("assignmentType")) || undefined}
-          className={`${SELECT_CLASS} ${
-            fieldError("assignmentType")
-              ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
-              : ""
-          }`}
+          className="ui-field"
         >
           {ASSIGNMENT_TYPE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -217,7 +204,7 @@ export default function AssignmentFormModal({
             </option>
           ))}
         </select>
-        <p className="mt-1 min-h-4 text-xs text-red-500">
+        <p className="mt-1 min-h-4 text-xs text-red-700">
           {fieldError("assignmentType")}
         </p>
       </div>

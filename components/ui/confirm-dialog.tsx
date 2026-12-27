@@ -53,7 +53,7 @@ const CONFIRM_BUTTON: Record<ConfirmVariant, string> = {
 const ICON_WRAPPER: Record<ConfirmVariant, string> = {
   danger: "bg-red-50 text-red-600",
   warning: "bg-amber-50 text-amber-600",
-  primary: "bg-blue-50 text-blue-600",
+  primary: "bg-blue-50 text-primary-hover",
 };
 
 export function ConfirmDialog({
@@ -109,7 +109,7 @@ export function ConfirmDialog({
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-end justify-center p-4 sm:items-center">
       <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-slate-900/50 animate-fade-in"
         onClick={onCancel}
         aria-hidden="true"
       />
@@ -124,14 +124,14 @@ export function ConfirmDialog({
           type="button"
           onClick={onCancel}
           aria-label="Đóng hộp thoại"
-          className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="absolute right-4 top-4 rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <div className="flex items-start gap-4">
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${ICON_WRAPPER[variant]}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${ICON_WRAPPER[variant]}`}
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>

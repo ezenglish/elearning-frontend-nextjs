@@ -113,16 +113,16 @@ export default function ReviewSessionPage(props: {
   if (combinedError || !meta || !fullTest || !attempt) return <ErrorState error={combinedError} onBack={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))} />;
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100 font-sans">
+    <div className="flex h-dvh flex-col bg-slate-100">
             <TestHeader meta={meta} mode="review" onOpenNavigator={() => setIsNavigatorOpen(true)} correctCount={stats.correct} wrongCount={stats.wrong} unansweredCount={stats.unanswered} backRoute={STUDENT_ROUTES.PRACTICE_HOME} currentQuestion={activeGroup ? questionNumberMap[activeGroup.questions[0]?.question_id] : undefined} />
-      <div ref={containerRef} className="flex-1 flex overflow-hidden">
-                <div style={{ width: `${100 - rightPanelPercent}%` }} className="overflow-y-auto p-6 shrink-0">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
+      <div ref={containerRef} className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+                <div style={{ "--pane": `${100 - rightPanelPercent}%` } as React.CSSProperties} className="shrink-0 p-4 md:w-[var(--pane)] md:overflow-y-auto md:p-6">{activeGroup && <QuestionContextSection group={activeGroup} currentPartNo={activeGroup.partNo} showTranscript={showTranscript} onToggleTranscript={() => setShowTranscript(!showTranscript)} />}</div>
         {/* Resize Handle */}
         <div 
-          className={`w-1.5 bg-gray-200 hover:bg-blue-400 cursor-col-resize flex items-center justify-center transition-colors ${isDragging ? 'bg-blue-500' : ''}`}
+          className={`hidden w-1.5 cursor-col-resize items-center md:flex bg-slate-200 hover:bg-blue-400 justify-center transition-colors ${isDragging ? 'bg-blue-500' : ''}`}
           onMouseDown={handleMouseDown}
         >
-          <GripVertical className="w-3 h-3 text-gray-400" />
+          <GripVertical className="w-3 h-3 text-slate-500" />
         </div>
         <QuestionPanel widthPercent={rightPanelPercent} activeGroup={activeGroup} questionNumberMap={questionNumberMap} userAnswers={userAnswers} activeGroupIndex={activeGroupIndex} totalGroups={allGroups.length} onPrevious={() => setActiveGroupIndex(i => Math.max(0, i - 1))} onNext={() => setActiveGroupIndex(i => Math.min(allGroups.length - 1, i + 1))} />
       </div>
@@ -136,7 +136,7 @@ function LoadingSkeleton() {
 }
 
 function ErrorState({ error, onBack }: { error: string | null; onBack: () => void }) {
-  return <div className="flex h-screen flex-col items-center justify-center gap-4 bg-gray-100"><AlertCircle className="h-12 w-12 text-red-500" /><p className="text-red-500 font-medium">{error ?? "Failed to load"}</p><Button onClick={onBack} variant="outline">Back</Button></div>;
+  return <div className="flex h-screen flex-col items-center justify-center gap-4 bg-gray-100"><AlertCircle className="h-12 w-12 text-red-500" /><p className="text-red-500 font-medium">{error ?? "Không thể tải bài làm."}</p><Button onClick={onBack} variant="outline">Quay lại</Button></div>;
 }
 
 function QuestionContextSection({ group, currentPartNo, showTranscript, onToggleTranscript }: { group: any; currentPartNo: number; showTranscript: boolean; onToggleTranscript: () => void }) {
@@ -160,8 +160,8 @@ function QuestionContextSection({ group, currentPartNo, showTranscript, onToggle
                     onClick={onToggleTranscript}
                     className="w-full p-3 bg-blue-50/50 hover:bg-blue-100 transition-colors text-blue-700 font-medium text-sm text-left flex items-center justify-between"
                   >
-                    <span>Transcript</span>
-                    <span className="text-xs">{showTranscript ? '▲ Ẩn' : '▼ Hiện'}</span>
+                    <span>Lời thoại</span>
+                    <span className="text-xs">{showTranscript ? 'Ẩn' : 'Hiện'}</span>
                   </button>
                   {showTranscript && (
                     <div className="p-4 text-sm text-gray-700 whitespace-pre-wrap bg-white border-t border-blue-100" dangerouslySetInnerHTML={{ __html: group.transcript }} />
@@ -170,11 +170,11 @@ function QuestionContextSection({ group, currentPartNo, showTranscript, onToggle
               )}
             </div>
           )}
-          {group.image_url && <div className="rounded-lg border border-gray-200 p-2 bg-gray-50 flex justify-center"><img src={group.image_url} alt="Context" className="max-w-full rounded-md object-contain max-h-[400px]" /></div>}
+          {group.image_url && <div className="rounded-lg border border-gray-200 p-2 bg-gray-50 flex justify-center"><img src={group.image_url} alt="Hình minh họa cho câu hỏi" className="max-w-full rounded-md object-contain max-h-[400px]" /></div>}
           {(group.passage_title || group.passage_text) && (
             <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
               {group.passage_title && <div className="bg-gray-50 px-4 py-3 border-b border-gray-200"><h4 className="font-semibold text-gray-800">{group.passage_title}</h4></div>}
-              {group.passage_text && <div className="p-5 prose prose-sm max-w-none text-gray-700 font-normal leading-relaxed" dangerouslySetInnerHTML={{ __html: group.passage_text }} />}
+              {group.passage_text && <div className="p-5 max-w-none whitespace-pre-line leading-relaxed text-slate-900" dangerouslySetInnerHTML={{ __html: group.passage_text }} />}
             </div>
           )}
         </div>
@@ -185,15 +185,15 @@ function QuestionContextSection({ group, currentPartNo, showTranscript, onToggle
 
 function QuestionPanel({ widthPercent, activeGroup, questionNumberMap, userAnswers, activeGroupIndex, totalGroups, onPrevious, onNext }: any) {
   return (
-    <div style={{ width: `${widthPercent}%` }} className="border-l border-gray-200 bg-white flex flex-col overflow-hidden shrink-0">
+    <div style={{ "--pane": `${widthPercent}%` } as React.CSSProperties} className="flex shrink-0 flex-col border-border bg-white md:w-[var(--pane)] md:overflow-hidden md:border-l">
       <div className="px-5 py-4 border-b border-gray-200 bg-gray-50">
         <h3 className="font-semibold text-gray-900">Câu hỏi</h3>
         {activeGroup && <p className="text-sm text-gray-500 mt-1">{activeGroup.questions.length} câu hỏi</p>}
       </div>
-      <div className="flex-1 overflow-y-auto p-5">
+      <div className="flex-1 p-4 md:overflow-y-auto md:p-5">
         {activeGroup && activeGroup.questions.map((question: any) => <QuestionCard key={question.question_id} question={question} questionNumberMap={questionNumberMap} userAnswers={userAnswers} />)}
       </div>
-      <div className="px-5 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
+      <div className="sticky bottom-0 px-4 py-3 border-t border-border bg-white flex items-center justify-between">
         <Button variant="outline" onClick={onPrevious} disabled={activeGroupIndex === 0} className="flex items-center gap-2"><ChevronLeft className="h-4 w-4" />Trước</Button>
         <span className="text-sm text-gray-500">{activeGroupIndex + 1} / {totalGroups}</span>
         <Button variant="outline" onClick={onNext} disabled={activeGroupIndex === totalGroups - 1} className="flex items-center gap-2">Tiếp<ChevronRight className="h-4 w-4" /></Button>
@@ -223,18 +223,18 @@ function QuestionCard({ question, questionNumberMap, userAnswers }: any) {
           let optClass = "border p-3 rounded-lg flex items-center gap-3 ";
           if (isCorrectOpt) optClass += "border-green-500 bg-green-50/50 text-green-900";
           else if (isSelected && !isCorrectOpt) optClass += "border-red-500 bg-red-50/50 text-red-900";
-          else optClass += "border-gray-200 text-gray-700 bg-white opacity-80";
+          else optClass += "border-gray-200 text-gray-700 bg-white ";
           return (
             <div key={option.option_id} className={optClass}>
               <span className="font-semibold text-gray-900">({letter})</span>
-              <span className="flex-1 font-normal text-gray-800">{option.option_text}</span>
-              {isCorrectOpt && <span className="text-green-600 text-xs font-medium">✓ Đáp án đúng</span>}
-              {isSelected && !isCorrectOpt && <span className="text-red-500 text-xs font-medium">✕ Bạn chọn</span>}
+              <span className="flex-1 text-slate-900">{option.option_text}</span>
+              {isCorrectOpt && <span className="text-sm font-semibold text-emerald-800">Đáp án đúng</span>}
+              {isSelected && !isCorrectOpt && <span className="text-sm font-semibold text-red-700">Bạn chọn</span>}
             </div>
           );
         })}
       </div>
-      {question.explanation && <details className="mt-4 pt-4 border-t border-gray-100"><summary className="cursor-pointer text-sm font-medium text-purple-700">Giải thích chi tiết</summary><div className="mt-3 p-4 bg-purple-50/50 border border-purple-100 rounded-lg text-sm text-gray-800 font-normal leading-relaxed" dangerouslySetInnerHTML={{ __html: question.explanation }} /></details>}
+      {question.explanation && <details className="mt-4 pt-4 border-t border-gray-100"><summary className="cursor-pointer text-sm font-medium text-primary-hover">Giải thích chi tiết</summary><div className="mt-3 p-4 bg-primary-light border border-blue-100 rounded-lg text-sm text-gray-800 font-normal leading-relaxed" dangerouslySetInnerHTML={{ __html: question.explanation }} /></details>}
     </div>
   );
 }

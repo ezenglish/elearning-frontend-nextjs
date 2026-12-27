@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   DropdownMenu,
@@ -43,16 +44,17 @@ export default function UserDropdown({
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} hover={isDesktop}>
-      <DropdownMenuTrigger className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3]">
-        {userName || "Tài khoản"} <span className="ml-1">▼</span>
+      <DropdownMenuTrigger className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-primary/50 hover:text-primary">
+        <span className="max-w-32 truncate">{userName || "Tài khoản"}</span>
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="end"
-        className="w-56 rounded-2xl p-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.35)]"
+        className="w-56 rounded-2xl p-2 shadow-sm"
       >
         <DropdownMenuItem asChild className={itemClass}>
-          <Link href={dashboardHref}>Dashboard</Link>
+          <Link href={dashboardHref}>Trang học tập</Link>
         </DropdownMenuItem>
 
         {myCoursesHref && (

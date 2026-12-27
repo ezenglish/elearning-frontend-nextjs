@@ -73,7 +73,7 @@ function totalQuestionsForParts(parts: number[] | null | undefined): number {
 function getAttemptScopeLabel(selectedParts: number[] | null | undefined): string {
   const parts = selectedParts && selectedParts.length > 0 ? [...selectedParts].sort((a, b) => a - b) : FULL_PARTS;
   const isFull = parts.length === FULL_PARTS.length && FULL_PARTS.every((p) => parts.includes(p));
-  if (isFull) return "Full Test";
+  if (isFull) return "Thi đủ 7 part";
   const isListening = parts.length === 4 && [1, 2, 3, 4].every((p) => parts.includes(p));
   if (isListening) return "Thi Listening";
   const isReading = parts.length === 3 && [5, 6, 7].every((p) => parts.includes(p));
@@ -131,35 +131,35 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
 
   const renderItem = (item: TestHistoryItem) => (
     <div key={item.attempt_id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Badge className={`text-xs font-medium rounded-full px-3 ${item.status === "completed" || item.status === "auto_submitted" ? "bg-emerald-50 text-emerald-700 border-0" : item.status === "abandoned" ? "bg-gray-50 text-gray-600 border-0" : "bg-amber-50 text-amber-700 border-0"}`}>
               {getStatusLabel(item.status)}
             </Badge>
-            <span className="text-xs text-gray-400">{isExamMode(item.mode) ? getAttemptScopeLabel(item.selected_parts) : getModeLabel(item.mode)}</span>
+            <span className="text-xs text-slate-500">{isExamMode(item.mode) ? getAttemptScopeLabel(item.selected_parts) : getModeLabel(item.mode)}</span>
           </div>
           {(item.status === "completed" || item.status === "auto_submitted") && (
-            <div className="flex items-center gap-4 text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
               {isExamMode(item.mode) && (
-                <span className="flex items-center gap-1.5"><HelpCircle className="h-3.5 w-3.5 text-gray-400" />{item.total_correct ?? 0}/{totalQuestionsForParts(item.selected_parts)} câu</span>
+                <span className="flex items-center gap-1.5"><HelpCircle className="h-3.5 w-3.5 text-slate-500" />{item.total_correct ?? 0}/{totalQuestionsForParts(item.selected_parts)} câu</span>
               )}
               <span className="flex items-center gap-1.5"><CheckCircle className="h-3.5 w-3.5 text-emerald-500" />{item.total_correct ?? 0} đúng</span>
-              {item.score !== undefined && item.score !== null && <span className="flex items-center gap-1.5 font-semibold text-amber-600"><Trophy className="h-3.5 w-3.5 text-amber-500" />{item.score} điểm</span>}
-              {item.time_spent_seconds && <span className="flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-gray-400" />{formatDuration(item.time_spent_seconds)}</span>}
+              {item.score !== undefined && item.score !== null && <span className="flex items-center gap-1.5 font-semibold text-amber-800"><Trophy className="h-3.5 w-3.5 text-amber-500" />{item.score} điểm</span>}
+              {item.time_spent_seconds && <span className="flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-slate-500" />{formatDuration(item.time_spent_seconds)}</span>}
             </div>
           )}
-          {(item.submitted_at || item.started_at) && <div className="text-xs text-gray-400">Cập nhật: {formatDateTime(item.submitted_at || item.started_at!)}</div>}
+          {(item.submitted_at || item.started_at) && <div className="text-xs text-slate-500">Cập nhật: {formatDateTime(item.submitted_at || item.started_at!)}</div>}
         </div>
         <div className="flex items-center gap-2">
           {item.status === "in_progress" ? (
-            <Link href={item.mode === "practice" ? STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-[#2B59FF] hover:text-blue-700 font-medium">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
+            <Link href={item.mode === "practice" ? STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 min-h-9 text-sm font-semibold text-primary-hover">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
           ) : (
             <>
               {(item.status === "completed" || item.status === "auto_submitted") && (
-                <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 font-medium">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
+                <Link href={STUDENT_ROUTES.PRACTICE_REVIEW(bookId, testId, item.attempt_id)} className="flex items-center gap-1 min-h-9 text-sm font-semibold text-primary-hover">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
               )}
-              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => handleDeleteItem(item)}>
+              <Button size="sm" variant="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" onClick={() => handleDeleteItem(item)}>
                 <Trash2 className="h-3.5 w-3.5 mr-1" />Xóa
               </Button>
             </>
@@ -170,16 +170,16 @@ function HistoryPanel({ history, onClose, bookId, testId }: {
   );
 
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-gray-50 p-5 mt-3 border border-gray-100">
+    <div className="rounded-2xl mt-3 border border-border bg-slate-50 p-4 sm:p-5">
       <div className="flex items-center justify-between mb-4">
-        <h4 className="font-semibold text-gray-700 flex items-center gap-2"><History className="h-4 w-4 text-[#2B59FF]" />Lịch sử làm bài</h4>
-        <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full hover:bg-gray-200/50" onClick={onClose}><X className="h-4 w-4 text-gray-400" /></Button>
+        <h4 className="font-semibold text-gray-700 flex items-center gap-2"><History className="h-4 w-4 text-primary" />Lịch sử làm bài</h4>
+        <Button size="icon" variant="ghost" aria-label="Đóng lịch sử" className="h-9 w-9" onClick={onClose}><X className="h-4 w-4 text-slate-500" /></Button>
       </div>
-      {items.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">Chưa có lịch sử làm bài.</p> : (
+      {items.length === 0 ? <p className="text-sm text-slate-500 text-center py-4">Chưa có lịch sử làm bài.</p> : (
         <div className="space-y-3">
-          {active.length > 0 && <div className="text-xs font-bold text-gray-400 uppercase">Đang làm</div>}
+          {active.length > 0 && <div className="text-xs font-bold text-slate-500 ">Đang làm</div>}
           {active.map(renderItem)}
-          {past.length > 0 && <div className="text-xs font-bold text-gray-400 uppercase pt-2">Lịch sử</div>}
+          {past.length > 0 && <div className="text-xs font-bold text-slate-500 pt-2">Lịch sử</div>}
           {past.map(renderItem)}
         </div>
       )}
@@ -218,19 +218,19 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
 
   return (
     <div className="space-y-2">
-      <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80 hover:shadow-md hover:border-gray-200/80 transition-all duration-200">
-        <div className="flex items-center justify-between">
+      <div className="rounded-xl border border-border bg-white p-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center">
-                <span className="font-bold text-[#2B59FF]">{test.testNo}</span>
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-primary-light flex items-center justify-center">
+                <span className="font-bold text-primary">{test.testNo}</span>
               </div>
               <div>
                 <h4 className="font-semibold text-gray-800">Test {test.testNo}</h4>
-                <p className="text-sm text-gray-400 line-clamp-1">{test.title}</p>
+                <p className="text-sm text-slate-500 line-clamp-1">{test.title}</p>
               </div>
             </div>
-            <div className="flex items-center gap-4 text-xs text-gray-400 ml-13 pl-0.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
               <div className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
                 <span>{test.durationMinutes} phút</span>
@@ -248,7 +248,7 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               {test.bestScore > 0 && (
                 <div className="flex items-center gap-1.5">
                   <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                  <span className="font-semibold text-amber-600">Điểm cao nhất: {test.bestScore}</span>
+                  <span className="font-semibold text-amber-800">Điểm cao nhất: {test.bestScore}</span>
                 </div>
               )}
               {(test.activeExamAttempt || test.activePracticeAttempt) && (
@@ -258,17 +258,18 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 ml-4">
+          <div className="flex flex-wrap items-center gap-2">
             {(test.totalAttempts ?? 0) > 0 && (
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-9 w-9 rounded-xl hover:bg-gray-100"
+                className="h-11 w-11"
+                aria-label={`Xem lịch sử làm bài Test ${test.testNo}`}
                 onClick={() => fetchHistory()}
                 disabled={loadingHistory}
                 title="Xem lịch sử làm bài"
               >
-                <History className="h-4 w-4 text-gray-400" />
+                <History className="h-4 w-4 text-slate-500" />
               </Button>
             )}
             <TestModeModal
@@ -276,10 +277,9 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               testId={test.id}
               testTitle={`Test ${test.testNo} - ${test.title}`}
               defaultTab="exam"
-              activeExamAttempt={test.activeExamAttempt}
-              activePracticeAttempt={test.activePracticeAttempt}
+              activeAttempts={test.activeAttempts}
               trigger={
-                <Button size="sm" className="rounded-full bg-[#2B59FF] hover:bg-blue-600 px-5 gap-1.5">
+                <Button size="sm" className="h-11 flex-1 sm:flex-none">
                   <Play className="h-3.5 w-3.5" />
                   {test.activeExamAttempt ? "Tiếp tục thi" : "Thi thử"}
                 </Button>
@@ -290,10 +290,9 @@ function TestItem({ test, bookId }: { test: ExamTestInBook; bookId: string }) {
               testId={test.id}
               testTitle={`Test ${test.testNo} - ${test.title}`}
               defaultTab="practice"
-              activeExamAttempt={test.activeExamAttempt}
-              activePracticeAttempt={test.activePracticeAttempt}
+              activeAttempts={test.activeAttempts}
               trigger={
-                <Button size="sm" variant="outline" className="rounded-full px-5 border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-800 gap-1.5">
+                <Button size="sm" variant="outline" className="h-11 flex-1 sm:flex-none">
                   <Pencil className="h-3.5 w-3.5" />
                   {test.activePracticeAttempt ? "Tiếp tục luyện tập" : "Luyện tập"}
                 </Button>
@@ -327,17 +326,19 @@ export function CollapsibleBookCard({ book, defaultExpanded = false }: Collapsib
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100/50 overflow-hidden">
+    <div className="soft-card overflow-hidden">
       {/* Header - Clickable */}
       <button
+        type="button"
+        aria-expanded={isExpanded}
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center justify-between p-5 hover:bg-gray-50/50 transition-colors text-left"
       >
         <div className="flex items-center gap-4">
           <div className={`h-11 w-11 rounded-xl flex items-center justify-center transition-colors ${
             isExpanded 
-              ? "bg-[#2B59FF] text-white" 
-              : "bg-gradient-to-br from-blue-50 to-indigo-50 text-[#2B59FF]"
+              ? "bg-primary text-white" 
+              : "bg-primary-light text-primary-hover"
           }`}>
             {isExpanded ? (
               <ChevronDown className="h-5 w-5" />
@@ -348,24 +349,23 @@ export function CollapsibleBookCard({ book, defaultExpanded = false }: Collapsib
           <div>
             <h3 className="font-semibold text-lg text-gray-800">{book.title}</h3>
             {book.publisher && (
-              <p className="text-sm text-gray-400">{book.publisher}</p>
+              <p className="text-sm text-slate-500">{book.publisher}</p>
             )}
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Badge className="bg-blue-50 text-[#2B59FF] border-0 font-medium rounded-full px-4">
-            {book.totalTests} test{book.totalTests > 1 ? "s" : ""}
+          <Badge>
+            {book.totalTests} đề
           </Badge>
         </div>
       </button>
 
       {/* Content - Tests List */}
       {isExpanded && (
-        <div className="px-5 pb-5 pt-2">
-          <div className="h-px bg-gray-100 mb-4" />
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
           <div className="space-y-3">
             {book.tests.length === 0 ? (
-              <div className="text-center text-gray-400 py-8">
+              <div className="text-center text-slate-500 py-8">
                 <BookOpen className="h-10 w-10 mx-auto mb-3 text-gray-200" />
                 <p>Bộ đề này chưa có bài test nào.</p>
               </div>

@@ -81,7 +81,7 @@ export default function HomeworkBuilder({
                 markSaved();
                 setLesson(e.target.value);
               }}
-              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="ui-field mt-2"
             />
           </div>
           <div>
@@ -95,7 +95,7 @@ export default function HomeworkBuilder({
                 markSaved();
                 setTitle(e.target.value);
               }}
-              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="ui-field mt-2"
             />
           </div>
           <div>
@@ -107,7 +107,7 @@ export default function HomeworkBuilder({
                 markSaved();
                 setDeadline(e.target.value);
               }}
-              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="ui-field mt-2"
             />
           </div>
           <div>
@@ -121,7 +121,7 @@ export default function HomeworkBuilder({
                 markSaved();
                 setTimeLimit(e.target.value);
               }}
-              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="ui-field mt-2"
             />
           </div>
           <div className="sm:col-span-2">
@@ -133,7 +133,7 @@ export default function HomeworkBuilder({
                 setDescription(e.target.value);
               }}
               rows={2}
-              className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              className="ui-field mt-2"
             />
           </div>
         </div>
@@ -211,20 +211,20 @@ export default function HomeworkBuilder({
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="ui-btn ui-btn-outline"
           >
             Lưu nháp
           </button>
           <button
             type="button"
             onClick={() => setPreviewMode(true)}
-            className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-100"
+            className="ui-btn ui-btn-outline"
           >
             Xem trước
           </button>
           <button
             type="button"
-            className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+            className="ui-btn ui-btn-primary"
           >
             Xuất bản bài tập
           </button>

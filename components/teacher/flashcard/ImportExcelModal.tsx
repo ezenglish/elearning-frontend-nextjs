@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 import FullscreenModal, {
   FULLSCREEN_MODAL_CLOSE_MS,
 } from "@/components/ui/FullscreenModal";
@@ -160,8 +160,8 @@ export default function ImportExcelModal({
 
   return (
     <FullscreenModal
-      title="Import from Excel"
-      subtitle="Import thuật ngữ từ file Excel"
+      title="Nhập từ Excel"
+      subtitle="Thêm nhiều từ cùng lúc vào bộ thẻ"
       icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -186,25 +186,7 @@ export default function ImportExcelModal({
                   className="hidden"
                 />
                 <div className="mx-auto mb-3 flex justify-center text-slate-300">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="48"
-                    height="48"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <path d="M8 13h2" />
-                    <path d="M8 17h2" />
-                    <path d="M14 13h2" />
-                    <path d="M14 17h2" />
-                  </svg>
+                  <FileText className="h-10 w-10" aria-hidden="true" />
                 </div>
                 {file ? (
                   <p className="text-sm font-medium text-slate-700">{file.name}</p>
@@ -213,27 +195,27 @@ export default function ImportExcelModal({
                     <p className="mb-1 text-sm text-slate-500">
                       Chọn file Excel để tải lên
                     </p>
-                    <p className="text-xs text-slate-400">Hỗ trợ .xlsx, .xls</p>
+                    <p className="text-xs text-slate-500">Hỗ trợ .xlsx, .xls</p>
                   </>
                 )}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-100 disabled:opacity-50"
+                  className="ui-btn ui-btn-outline mt-3"
                 >
                   {file ? "Chọn file khác" : "Chọn file"}
                 </button>
               </div>
               {error && (
-                <p role="alert" className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-red-700">
                   {error}
                 </p>
               )}
 
               <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
                 <h4 className="mb-2 text-sm font-semibold text-blue-800">
-                  Expected column format:
+                  Thứ tự cột trong file:
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-blue-700">
@@ -248,35 +230,33 @@ export default function ImportExcelModal({
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="py-1">Term</td>
-                        <td className="py-1">Pronunciation</td>
-                        <td className="py-1">Part of speech</td>
-                        <td className="py-1">Definition</td>
-                        <td className="py-1">Synonyms</td>
-                        <td className="py-1">Example</td>
-                        <td className="py-1">Translation</td>
+                        <td className="py-1">Từ</td>
+                        <td className="py-1">Phiên âm</td>
+                        <td className="py-1">Từ loại</td>
+                        <td className="py-1">Nghĩa</td>
+                        <td className="py-1">Từ đồng nghĩa</td>
+                        <td className="py-1">Ví dụ</td>
+                        <td className="py-1">Dịch ví dụ</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
                 <p className="mt-2 text-xs text-blue-600">
-                  Column D (definition) and E (synonyms) will be merged into
-                  definition, e.g. &quot;tuân theo (comply with, follow)&quot;.
+                  Cột D (nghĩa) và E (từ đồng nghĩa) sẽ được gộp vào phần nghĩa, ví dụ: &quot;tuân theo
+                  (comply with, follow)&quot;.
                 </p>
               </div>
 
               {result && (
                 <div className="rounded-lg border border-green-200 bg-green-50 p-3">
                   <p className="text-sm font-medium text-green-700">
-                    Import completed!
+                    Đã nhập xong
                   </p>
-                  <p className="mt-1 text-sm text-green-600">
-                    Imported: <strong>{result.imported}</strong> term
-                    {result.imported !== 1 ? "s" : ""}
+                  <p className="mt-1 text-sm text-green-700">
+                    Đã thêm <strong>{result.imported}</strong> từ
                     {result.skipped > 0 && (
                       <>
-                        , Skipped: <strong>{result.skipped}</strong> duplicate
-                        {result.skipped !== 1 ? "s" : ""}
+                        , bỏ qua <strong>{result.skipped}</strong> từ trùng
                       </>
                     )}
                   </p>
@@ -292,21 +272,21 @@ export default function ImportExcelModal({
               type="button"
               onClick={requestClose}
               disabled={isUploading}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
-              {result ? "Close" : "Cancel"}
+              {result ? "Đóng" : "Hủy"}
             </button>
             {!result && (
               <button
                 type="button"
                 onClick={handleUpload}
                 disabled={isUploading || !file}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="ui-btn ui-btn-primary"
               >
                 {isUploading && (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                 )}
-                {isUploading ? "Importing..." : "Import"}
+                {isUploading ? "Đang nhập..." : "Nhập từ"}
               </button>
             )}
           </div>

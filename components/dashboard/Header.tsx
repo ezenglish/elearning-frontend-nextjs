@@ -34,13 +34,6 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return "Chào buổi sáng";
-  if (h < 18) return "Chào buổi chiều";
-  return "Chào buổi tối";
-}
-
 function formatDateTime(date: Date): { date: string; time: string } {
   const days = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
   const d = days[date.getDay()];
@@ -83,7 +76,6 @@ export default function DashboardHeader({
 
   const displayName = getDisplayName(auth.user);
   const initials = getInitials(displayName || "U");
-  const greeting = getGreeting();
   const { date, time } = formatDateTime(now);
 
   const onLogout = () => {
@@ -92,7 +84,7 @@ export default function DashboardHeader({
   };
 
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-4 shadow-[var(--shadow-sm)] sm:px-6">
+    <header className="mb-6 flex items-start justify-between gap-3">
       {/* Left: mobile menu trigger + greeting + title */}
       <div className="flex min-w-0 items-start gap-3">
         {onOpenMobileMenu ? (
@@ -100,40 +92,29 @@ export default function DashboardHeader({
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Mở menu điều hướng"
-            className="focus-ring mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] lg:hidden"
+            className="focus-ring -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
         ) : null}
 
         <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide text-[var(--color-muted)]">
-            {greeting}
-          </p>
-          <h1 className="mt-0.5 truncate text-xl font-bold tracking-tight text-[var(--color-heading)] sm:text-2xl">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-[var(--color-heading)] sm:text-[1.75rem]">
             {title}
           </h1>
           {subtitle ? (
-            <p className="mt-0.5 text-sm text-[var(--color-body)]">{subtitle}</p>
+            <p className="mt-1 text-sm text-[var(--color-body)] sm:text-base">{subtitle}</p>
           ) : null}
         </div>
       </div>
 
       {/* Right: Notification Center + live clock/date + optional account menu */}
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <NotificationBell />
 
-        <div className="hidden flex-col items-end text-right sm:flex">
-          <span
-            suppressHydrationWarning
-            className="text-lg font-bold tabular-nums text-[var(--color-heading)]"
-          >
-            {time}
-          </span>
-          <span suppressHydrationWarning className="text-xs text-[var(--color-muted)]">
-            {date}
-          </span>
-        </div>
+        <p suppressHydrationWarning className="hidden text-sm tabular-nums text-[var(--color-body)] md:block">
+          {date}, {time}
+        </p>
 
         {showAccountMenu ? (
           <DropdownMenu>
@@ -170,7 +151,7 @@ export default function DashboardHeader({
                   >
                     <Link href={dashboardHref}>
                       <Home className="h-4 w-4 text-[var(--color-muted)]" />
-                      <span>Dashboard</span>
+                      <span>Tổng quan</span>
                     </Link>
                   </DropdownMenuItem>
                 ) : null}

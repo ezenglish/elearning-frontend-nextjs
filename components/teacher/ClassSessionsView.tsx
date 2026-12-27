@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown, EllipsisVertical, Layers, Plus } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useState, useEffect } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
@@ -33,39 +35,25 @@ import AttendanceModal from "./AttendanceModal";
 // Icons
 function PlusIcon() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
+    <Plus className="h-4 w-4" aria-hidden="true" />
   );
 }
 
 function ChevronDownIcon() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
+    <ChevronDown className="h-4 w-4" aria-hidden="true" />
   );
 }
 
 function ThreeDotIcon() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="1" />
-      <circle cx="12" cy="5" r="1" />
-      <circle cx="12" cy="19" r="1" />
-    </svg>
+    <EllipsisVertical className="h-4 w-4" aria-hidden="true" />
   );
 }
 
 function CalendarIcon() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-      <line x1="16" x2="16" y1="2" y2="6" />
-      <line x1="8" x2="8" y1="2" y2="6" />
-      <line x1="3" x2="21" y1="10" y2="10" />
-    </svg>
+    <Layers className="h-10 w-10" aria-hidden="true" />
   );
 }
 
@@ -163,13 +151,13 @@ function SessionTypeBadge({ type }: { type: SessionType }) {
   if (type === "NORMAL") {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-        📘 Theo lộ trình
+        Theo lộ trình
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-amber-600">
-      ⭐ Bổ sung
+    <span className="inline-flex items-center gap-1 text-xs text-amber-700">
+      Bổ sung
     </span>
   );
 }
@@ -201,32 +189,32 @@ function SessionMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Mở thao tác buổi học"
-        className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
       >
         <ThreeDotIcon />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-48 rounded-lg p-1">
         <DropdownMenuItem className={itemClass} onClick={onEdit}>
-          ✏️ Chỉnh sửa
+          Chỉnh sửa
         </DropdownMenuItem>
 
         {!isCancelled && (
           <DropdownMenuItem className={itemClass} onClick={onAttendance}>
-            📋 Điểm danh
+            Điểm danh
           </DropdownMenuItem>
         )}
 
         {!isCompleted && !isCancelled && (
           <>
             <DropdownMenuItem className={itemClass} onClick={onReschedule}>
-              📅 Đổi lịch
+              Đổi lịch
             </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} onClick={onCancel}>
-              ❌ Hủy buổi
+              Hủy buổi
             </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} onClick={onShift}>
-              ⏩ Dời các buổi sau
+              Dời các buổi sau
             </DropdownMenuItem>
           </>
         )}
@@ -234,10 +222,10 @@ function SessionMenu({
         <DropdownMenuSeparator className="my-1 border-slate-100 bg-slate-100" />
 
         <DropdownMenuItem
-          className="w-full rounded-lg px-4 py-2 text-red-600 hover:bg-red-50 focus:bg-red-50 focus:text-red-700"
+          className="w-full rounded-lg px-4 py-2 text-red-700 hover:bg-red-50 focus:bg-red-50 focus:text-red-700"
           onClick={onDelete}
         >
-          🗑️ Xóa buổi
+          Xóa buổi
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -426,20 +414,8 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
 
   if (loadError) {
     return (
-      <section className="soft-card p-6">
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={fetchSessions}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+      <section className="soft-card p-5 sm:p-6">
+        <ErrorState message={loadError} onRetry={fetchSessions} />
       </section>
     );
   }
@@ -448,7 +424,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   if (sessions.length === 0) {
     return (
       <>
-        <section className="soft-card p-6">
+        <section className="soft-card p-5 sm:p-6">
           <div className="py-8 text-center">
             <div className="mx-auto mb-4 text-slate-300">
               <CalendarIcon />
@@ -459,7 +435,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
             </p>
             <button
               onClick={() => setShowGenerateModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
+              className="ui-btn ui-btn-primary"
             >
               <CalendarIcon />
               Tạo lịch học
@@ -480,7 +456,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   // Session List
   return (
     <>
-      <section className="soft-card p-6">
+      <section className="soft-card p-5 sm:p-6">
         {/* Header */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -490,7 +466,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
 
           {/* Add Dropdown */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700">
+            <DropdownMenuTrigger className="ui-btn ui-btn-primary">
               <PlusIcon />
               Thêm
               <ChevronDownIcon />
@@ -501,13 +477,13 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                 className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
                 onClick={handleRegenerate}
               >
-                🔄 Generate lại lịch
+                Tạo lại lịch
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
                 onClick={() => setShowExtraModal(true)}
               >
-                ⭐ Thêm buổi bổ sung
+                Thêm buổi bổ sung
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -515,8 +491,8 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+          <table className="w-full min-w-[600px] text-left text-sm text-slate-600">
+            <thead className="bg-slate-50 text-sm text-slate-600">
               <tr>
                 <th className="px-4 py-3 rounded-tl-xl font-semibold">Ngày</th>
                 <th className="px-4 py-3 font-semibold">Giờ</th>
@@ -528,7 +504,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
             </thead>
             <tbody>
               {sessions.map((session) => (
-                <tr key={session.sessionId} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                <tr key={session.sessionId} className="border-b border-border hover:bg-slate-50/50 transition-colors">
                   <td className="px-4 py-4 font-medium text-slate-900">
                     {new Date(session.sessionDate).toLocaleDateString("vi-VN")}
                   </td>
@@ -539,7 +515,7 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                     />
                   </td>
                   <td className="px-4 py-4">
-                    {session.lessonPlanTitle || <span className="text-slate-400 italic">Chưa chọn nội dung</span>}
+                    {session.lessonPlanTitle || <span className="text-slate-500 italic">Chưa chọn nội dung</span>}
                   </td>
                   <td className="px-4 py-4">
                     <SessionTypeBadge type={session.sessionType} />

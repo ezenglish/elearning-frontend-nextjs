@@ -164,7 +164,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isSubmitting || !hydrated}
-            className="mt-1 h-12 w-full rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+            className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
           >
             {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
           </button>

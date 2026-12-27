@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useEffect, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
@@ -157,19 +158,7 @@ export default function TeacherScheduleOverviewPage() {
           Đang tải lịch giảng dạy...
         </div>
       ) : loadError ? (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={fetchSchedule}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={loadError} onRetry={fetchSchedule} />
       ) : (
         <TeacherCalendar
           year={currentDate.getFullYear()}

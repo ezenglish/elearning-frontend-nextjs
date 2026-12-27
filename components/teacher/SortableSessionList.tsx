@@ -1,5 +1,6 @@
 "use client";
 
+import { GripVertical } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -75,9 +76,7 @@ function SessionCard({
             {...dragHandleProps.attributes}
             {...dragHandleProps.listeners}
           >
-            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-              <path d="M7 4a1 1 0 110 2 1 1 0 010-2zm6 0a1 1 0 110 2 1 1 0 010-2zM7 9a1 1 0 110 2 1 1 0 010-2zm6 0a1 1 0 110 2 1 1 0 010-2zM7 14a1 1 0 110 2 1 1 0 010-2zm6 0a1 1 0 110 2 1 1 0 010-2z" />
-            </svg>
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : null}
 
@@ -86,7 +85,7 @@ function SessionCard({
             {getSessionLabel(session)}
           </h3>
           <p className="mt-2 text-sm text-slate-600">Thứ tự: {session.session_number}</p>
-          <p className="mt-1 text-sm text-slate-600">📄 {session.materials_count} tài liệu</p>
+          <p className="mt-1 text-sm text-slate-600">{session.materials_count} tài liệu</p>
           {session.content ? (
             <p className="mt-2 line-clamp-2 text-sm text-slate-500">{session.content}</p>
           ) : null}
@@ -106,7 +105,7 @@ function SessionCard({
         <button
           type="button"
           onClick={() => onManageMaterials(session)}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+          className="ui-btn ui-btn-outline"
         >
           Quản lý tài liệu
         </button>
@@ -254,7 +253,7 @@ export default function SortableSessionList({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <span>Kéo thả biểu tượng ⋮⋮ để sắp xếp thứ tự buổi học</span>
+        <span>Kéo tay cầm bên trái để đổi thứ tự buổi học</span>
         {isSaving ? <span className="font-medium text-blue-600">Đang lưu...</span> : null}
       </div>
 

@@ -14,17 +14,17 @@ export function ReviewAnswer({ question, selectedOptionId }: ReviewAnswerProps) 
       <div className="flex items-center gap-2 mb-2">
         {selectedOptionId ? (
           isCorrect ? (
-            <span className="text-green-600 font-semibold flex items-center gap-1">
-              ✅ Correct
+            <span className="text-green-700 font-semibold flex items-center gap-1">
+              Đúng
             </span>
           ) : (
-            <span className="text-red-600 font-semibold flex items-center gap-1">
-              ❌ Incorrect
+            <span className="text-red-700 font-semibold flex items-center gap-1">
+              Incorrect
             </span>
           )
         ) : (
           <span className="text-gray-500 font-semibold flex items-center gap-1">
-            ⚠️ Not answered
+            Chưa trả lời
           </span>
         )}
       </div>

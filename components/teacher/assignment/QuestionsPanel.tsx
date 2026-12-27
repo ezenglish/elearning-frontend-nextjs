@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
@@ -40,7 +41,7 @@ const EMPTY_QUESTION: QuestionForm = {
 };
 
 const invalidClass =
-  "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20";
+  "";
 
 function validateQuestion(form: QuestionForm) {
   const next: Partial<Record<QuestionField, string>> = {};
@@ -311,7 +312,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
       <CollapsibleSection
         level={3}
         title={`Câu hỏi — ${groupTitle}`}
-        subtitle={`${questions.length || "—"} câu`}
+        subtitle={questions.length ? `${questions.length} câu` : "Bấm để xem"}
         expanded={expanded}
         onToggle={handleToggle}
         loading={loading}
@@ -327,19 +328,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
       >
         <div className="space-y-3">
           {loadError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{loadError}</span>
-              <button
-                type="button"
-                onClick={loadQuestions}
-                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 transition hover:bg-red-100"
-              >
-                Thử lại
-              </button>
-            </div>
+            <ErrorState message={loadError} onRetry={loadQuestions} />
           ) : null}
           {/* Question list */}
           {questions.map((question, index) => (
@@ -351,7 +340,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
                       {index + 1}
                     </span>
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500">
                       {question.score} điểm
                     </span>
                   </div>
@@ -360,7 +349,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                   </p>
                   {question.explanation && (
                     <p className="mt-1 text-xs italic text-slate-500">
-                      💡 {question.explanation}
+                      {question.explanation}
                     </p>
                   )}
                 </div>
@@ -400,10 +389,10 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                   {questions.length + 1}
                 </span>
                 <span className="text-sm font-semibold text-blue-800">Câu hỏi mới</span>
-                <span className="ml-auto text-[11px] text-blue-500">
-                  <kbd className="rounded border border-blue-200 bg-white px-1 py-0.5 font-mono text-[10px]">Ctrl+Enter</kbd>{" "}
+                <span className="ml-auto text-xs text-blue-500">
+                  <kbd className="rounded border border-blue-200 bg-white px-1 py-0.5 font-mono text-xs">Ctrl+Enter</kbd>{" "}
                   để lưu •{" "}
-                  <kbd className="rounded border border-blue-200 bg-white px-1 py-0.5 font-mono text-[10px]">Esc</kbd>{" "}
+                  <kbd className="rounded border border-blue-200 bg-white px-1 py-0.5 font-mono text-xs">Esc</kbd>{" "}
                   để hủy
                 </span>
               </div>
@@ -412,7 +401,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                 {/* Question text */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Nội dung câu hỏi <span className="text-red-500">*</span>
+                    Nội dung câu hỏi <span className="text-red-700">*</span>
                   </label>
                   <textarea
                     ref={addTextareaRef}
@@ -425,14 +414,10 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                     rows={2}
                     placeholder="Nhập nội dung câu hỏi..."
                     aria-invalid={Boolean(addFieldError("questionText")) || undefined}
-                    className={`w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 resize-none ${
-                      addFieldError("questionText")
-                        ? invalidClass
-                        : "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20"
-                    }`}
+                    className="ui-field"
                   />
                   {addFieldError("questionText") ? (
-                    <p className="mt-1 text-xs text-red-600">
+                    <p className="mt-1 text-xs text-red-700">
                       {addFieldError("questionText")}
                     </p>
                   ) : null}
@@ -455,7 +440,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                       className={`${INPUT_CLASS} ${addFieldError("score") ? invalidClass : ""}`}
                     />
                     {addFieldError("score") ? (
-                      <p className="mt-1 text-xs text-red-600">{addFieldError("score")}</p>
+                      <p className="mt-1 text-xs text-red-700">{addFieldError("score")}</p>
                     ) : null}
                   </div>
                   <div>
@@ -490,7 +475,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                     type="button"
                     onClick={cancelAddForm}
                     disabled={addSubmitting}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 disabled:opacity-50"
+                    className="ui-btn ui-btn-outline ui-btn-sm"
                   >
                     Hủy
                   </button>
@@ -498,9 +483,9 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
                     type="button"
                     onClick={handleAddSubmit}
                     disabled={addSubmitting}
-                    className="rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="ui-btn ui-btn-primary ui-btn-sm"
                   >
-                    {addSubmitting ? "Đang lưu…" : "Lưu câu hỏi →"}
+                    {addSubmitting ? "Đang lưu…" : "Lưu câu hỏi"}
                   </button>
                 </div>
               </div>
@@ -532,7 +517,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
       >
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Nội dung câu hỏi <span className="text-red-500">*</span>
+            Nội dung câu hỏi <span className="text-red-700">*</span>
           </label>
           <textarea
             value={editForm.questionText}
@@ -544,7 +529,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
             placeholder="Nhập nội dung câu hỏi..."
           />
           {editFieldError("questionText") ? (
-            <p className="mt-1 text-xs text-red-600">{editFieldError("questionText")}</p>
+            <p className="mt-1 text-xs text-red-700">{editFieldError("questionText")}</p>
           ) : null}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -561,7 +546,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
               className={`${INPUT_CLASS} ${editFieldError("score") ? invalidClass : ""}`}
             />
             {editFieldError("score") ? (
-              <p className="mt-1 text-xs text-red-600">{editFieldError("score")}</p>
+              <p className="mt-1 text-xs text-red-700">{editFieldError("score")}</p>
             ) : null}
           </div>
           <div>
@@ -576,7 +561,7 @@ export default function QuestionsPanel({ groupId, groupTitle }: QuestionsPanelPr
               className={`${INPUT_CLASS} ${editFieldError("orderIndex") ? invalidClass : ""}`}
             />
             {editFieldError("orderIndex") ? (
-              <p className="mt-1 text-xs text-red-600">{editFieldError("orderIndex")}</p>
+              <p className="mt-1 text-xs text-red-700">{editFieldError("orderIndex")}</p>
             ) : null}
           </div>
           <div>

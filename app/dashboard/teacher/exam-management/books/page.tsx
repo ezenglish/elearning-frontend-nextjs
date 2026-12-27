@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -124,10 +125,10 @@ function CreateBookDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Tạo bộ đề</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogDescription className="text-slate-600">
             Thêm một bộ đề thi mới. Bạn có thể thêm các bài test sau khi tạo bộ đề.
           </DialogDescription>
         </DialogHeader>
@@ -143,10 +144,10 @@ function CreateBookDialog({
               }}
               required
               aria-invalid={!!errors.title}
-              placeholder="e.g. ETS 2024"
-              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.title ? "border-red-500" : "border-gray-200"}`}
+              placeholder="VD: ETS 2024"
+              className={`rounded-xl focus-visible:ring-primary ${errors.title ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.title && <p className="text-xs text-red-600">{errors.title}</p>}
+            {errors.title && <p className="text-xs text-red-700">{errors.title}</p>}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -159,10 +160,10 @@ function CreateBookDialog({
                   clearError("publisher");
                 }}
                 aria-invalid={!!errors.publisher}
-                placeholder="e.g. ETS"
-                className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.publisher ? "border-red-500" : "border-gray-200"}`}
+                placeholder="VD: ETS"
+                className={`rounded-xl focus-visible:ring-primary ${errors.publisher ? "border-red-500" : "border-gray-200"}`}
               />
-              {errors.publisher && <p className="text-xs text-red-600">{errors.publisher}</p>}
+              {errors.publisher && <p className="text-xs text-red-700">{errors.publisher}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="year" className="font-medium text-gray-700">Năm xuất bản</Label>
@@ -176,9 +177,9 @@ function CreateBookDialog({
                 }}
                 aria-invalid={!!errors.year}
                 placeholder="2024"
-                className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.year ? "border-red-500" : "border-gray-200"}`}
+                className={`rounded-xl focus-visible:ring-primary ${errors.year ? "border-red-500" : "border-gray-200"}`}
               />
-              {errors.year && <p className="text-xs text-red-600">{errors.year}</p>}
+              {errors.year && <p className="text-xs text-red-700">{errors.year}</p>}
             </div>
           </div>
           <div className="space-y-2">
@@ -193,9 +194,9 @@ function CreateBookDialog({
               aria-invalid={!!errors.description}
               placeholder="Nhập mô tả (không bắt buộc)"
               rows={3}
-              className={`rounded-xl focus-visible:ring-[#2B59FF] resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
+              className={`rounded-xl focus-visible:ring-primary resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.description && <p className="text-xs text-red-600">{errors.description}</p>}
+            {errors.description && <p className="text-xs text-red-700">{errors.description}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="thumbnail" className="font-medium text-gray-700">Ảnh bìa (URL)</Label>
@@ -208,15 +209,15 @@ function CreateBookDialog({
               }}
               aria-invalid={!!errors.thumbnail}
               placeholder="https://..."
-              className={`rounded-xl focus-visible:ring-[#2B59FF] ${errors.thumbnail ? "border-red-500" : "border-gray-200"}`}
+              className={`rounded-xl focus-visible:ring-primary ${errors.thumbnail ? "border-red-500" : "border-gray-200"}`}
             />
-            {errors.thumbnail && <p className="text-xs text-red-600">{errors.thumbnail}</p>}
+            {errors.thumbnail && <p className="text-xs text-red-700">{errors.thumbnail}</p>}
           </div>
           <DialogFooter className="mt-6 gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Hủy
             </Button>
-            <Button type="submit" disabled={submitting} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            <Button type="submit" disabled={submitting}>
               {submitting ? "Đang tạo..." : "Tạo bộ đề"}
             </Button>
           </DialogFooter>
@@ -296,66 +297,54 @@ export default function ExamBooksPage() {
   }
 
   return (
-    <div className="space-y-6 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6">
+    <div className="space-y-6 bg-slate-50 min-h-full p-2 sm:p-4 md:p-6">
       {/* Header Card */}
-      <div className="bg-white rounded-[24px] border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1">Bộ đề thi</h1>
-          <p className="text-[#6B7280] text-sm">Quản lý các bộ đề thi TOEIC và bài test bên trong.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">Bộ đề thi</h2>
+          <p className="text-slate-600 text-sm">Quản lý các bộ đề thi TOEIC và bài test bên trong.</p>
         </div>
       </div>
 
       {/* Main Content Card */}
-      <div className="bg-white rounded-[24px] border border-gray-100 p-6">
+      <div className="bg-white rounded-2xl border border-gray-100 p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Tất cả bộ đề</h2>
-            <p className="text-[#6B7280] text-sm mt-1">Mỗi bộ đề bao gồm nhiều bài test được liên kết với ngân hàng câu hỏi.</p>
+            <p className="text-slate-600 text-sm mt-1">Mỗi bộ đề bao gồm nhiều bài test được liên kết với ngân hàng câu hỏi.</p>
           </div>
-          <Button onClick={() => setCreateOpen(true)} className="rounded-[12px] bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm w-full sm:w-auto h-11 px-6">
+          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto h-11 px-6">
             + Tạo bộ đề
           </Button>
         </div>
 
         {loading ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Đang tải bộ đề...</div>
+          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">Đang tải bộ đề...</div>
         ) : loadError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={() => setRetryKey((key) => key + 1)}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
         ) : books.length === 0 ? (
-          <div className="rounded-[20px] border border-gray-100 p-6 text-sm text-[#6B7280]">Chưa có bộ đề nào.</div>
+          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">Chưa có bộ đề nào.</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {books.map((book) => (
-              <div key={book.book_id} className="border border-gray-100 rounded-[20px] p-5 hover:border-blue-100 hover:shadow-sm transition-all bg-white flex flex-col">
+              <div key={book.book_id} className="border border-gray-100 rounded-2xl p-5 hover:border-blue-100 transition-all bg-white flex flex-col">
                 <div className="flex justify-between items-start mb-1">
                   <h3 className="font-bold text-gray-900 text-lg">{book.title}</h3>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-50 text-gray-400 -mr-2 -mt-1">
+                      <Button variant="ghost" size="icon" className="-mr-2 -mt-1" aria-label="Mở thao tác">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
-                      <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]">
+                      <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
                         <Link href={`/dashboard/teacher/exam-management/books/${book.book_id}`}>
                           <Eye className="mr-2 h-4 w-4" />
                           Xem chi tiết
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                        className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
                         onClick={() => setEditing(book)}
                       >
                         <Edit className="mr-2 h-4 w-4" />
@@ -363,7 +352,7 @@ export default function ExamBooksPage() {
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="bg-gray-100 my-1" />
                       <DropdownMenuItem
-                        className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
+                        className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700"
                         onClick={() => deleteBook(book.book_id, book.title)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
@@ -372,26 +361,27 @@ export default function ExamBooksPage() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                <p className="text-[#6B7280] text-sm mb-4">
-                  {book.publisher} • {book.year}
+                <p className="text-slate-600 text-sm mb-4">
+                  {[book.publisher, book.year].filter(Boolean).join(", ")}
                 </p>
                 
-                <div className="flex items-center gap-4 text-sm text-[#6B7280] mb-6">
+                <div className="flex items-center gap-4 text-sm text-slate-600 mb-6">
                   <div className="flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4" /> {book.total_tests} tests
+                    <BookOpen className="h-4 w-4" /> {book.total_tests} đề
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                  <Button variant="outline" asChild className="rounded-[10px] text-gray-700 border-gray-200 hover:bg-gray-50 h-9 px-4">
+                  <Button variant="outline" asChild>
                     <Link href={`/dashboard/teacher/exam-management/books/${book.book_id}`}>Quản lý</Link>
                   </Button>
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-gray-500">{book.is_published ? "Đã xuất bản" : "Bản nháp"}</span>
                     <Switch
+                      aria-label={`Xuất bản ${book.title}`}
                       checked={book.is_published}
                       onCheckedChange={() => togglePublish(book.book_id, book.is_published)}
-                      className="data-[state=checked]:bg-[#2B59FF]"
+                      className="data-[state=checked]:bg-primary"
                     />
                   </div>
                 </div>

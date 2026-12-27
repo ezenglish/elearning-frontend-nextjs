@@ -1,33 +1,17 @@
 "use client";
 
+import { Plus, Users } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import StatusBadge from "@/components/dashboard/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { classService } from "@/services/class";
 import { ClassItem } from "@/types/class";
 import CreateClassModal from "@/components/teacher/CreateClassModal";
-
-function PlusIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}
-
-function UsersIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  );
-}
 
 export default function TeacherClassesPage() {
   const [classes, setClasses] = useState<ClassItem[]>([]);
@@ -66,9 +50,9 @@ export default function TeacherClassesPage() {
       <div className="flex justify-end mb-6">
         <button 
           onClick={() => setIsCreateModalOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
+          className="ui-btn ui-btn-primary"
         >
-          <PlusIcon />
+          <Plus className="h-5 w-5" aria-hidden="true" />
           Tạo lớp mới
         </button>
       </div>
@@ -80,23 +64,19 @@ export default function TeacherClassesPage() {
       />
 
       {loading ? (
-        <div className="text-center py-12 text-slate-500">Đang tải danh sách lớp...</div>
-      ) : loadError ? (
-        <div
-          role="alert"
-          className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={fetchClasses}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
+        <div role="status" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <span className="sr-only">Đang tải danh sách lớp...</span>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-48 rounded-2xl" />
+          ))}
         </div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={fetchClasses} />
       ) : classes.length === 0 ? (
-        <div className="text-center py-12 text-slate-500">Bạn chưa có lớp học nào.</div>
+        <div className="soft-card px-6 py-14 text-center">
+          <p className="font-bold text-slate-900">Bạn chưa có lớp học nào</p>
+          <p className="mt-1 text-slate-600">Bấm Tạo lớp mới để thêm lớp đầu tiên.</p>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {classes.map((cls) => {
@@ -108,19 +88,19 @@ export default function TeacherClassesPage() {
             const courseName = cls.course?.name || (cls as any).course || (cls as any).courses?.title;
 
             return (
-              <div key={classId || Math.random().toString()} className="soft-card p-6 flex flex-col">
-                <div className="mb-4">
-                  <h3 className="font-bold text-slate-900 line-clamp-1">{className}</h3>
-                  <p className="text-xs text-slate-400 mt-1">Trạng thái: <span className="font-medium text-slate-700">{cls.status}</span></p>
+              <div key={classId} className="soft-card flex flex-col p-5">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <h2 className="font-bold text-slate-900 line-clamp-2">{className}</h2>
+                  <StatusBadge status={cls.status} />
                 </div>
                 
-                <div className="flex items-center gap-4 mt-auto pt-4 border-t border-slate-50">
-                  <div className="flex items-center gap-1.5 text-slate-500">
-                    <UsersIcon />
+                <div className="flex items-center gap-4 mt-auto pt-4 border-t border-border">
+                  <div className="flex items-center gap-1.5 text-slate-600">
+                    <Users className="h-4 w-4" aria-hidden="true" />
                     <span className="text-sm font-medium">{studentCount} học viên</span>
                   </div>
                   {courseName && (
-                    <span className="ml-auto rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-600 uppercase">
+                    <span className="ml-auto text-right text-sm text-slate-600">
                       {courseName}
                     </span>
                   )}
@@ -128,7 +108,7 @@ export default function TeacherClassesPage() {
 
                 <Link
                   href={`/dashboard/teacher/classes/${classId}`}
-                  className="mt-6 block w-full rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
+                  className="ui-btn ui-btn-outline mt-6 w-full"
                 >
                   Quản lý lớp
                 </Link>

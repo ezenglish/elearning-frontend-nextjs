@@ -26,7 +26,7 @@ export default function QuestionEditor({
           <button
             type="button"
             onClick={onDuplicate}
-            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+            className="ui-btn ui-btn-outline ui-btn-sm"
           >
             Nhân bản
           </button>
@@ -34,7 +34,7 @@ export default function QuestionEditor({
             <button
               type="button"
               onClick={onDelete}
-              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+              className="ui-btn ui-btn-outline ui-btn-sm text-red-700"
             >
               Xóa
             </button>
@@ -52,7 +52,7 @@ export default function QuestionEditor({
             onChange={(e) => onChange({ ...question, text: e.target.value })}
             rows={6}
             placeholder="Dán câu hỏi và các đáp án A, B, C, D..."
-            className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="ui-field mt-2"
           />
         </div>
 
@@ -71,7 +71,7 @@ export default function QuestionEditor({
           onChange={(e) => onChange({ ...question, explanation: e.target.value })}
           rows={3}
           placeholder="Giải thích đáp án cho học viên..."
-          className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          className="ui-field mt-2"
         />
       </div>
     </div>

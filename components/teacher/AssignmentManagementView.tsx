@@ -1,5 +1,7 @@
 "use client";
 
+import { FileText } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSessionLabel } from "@/components/teacher/session-display";
@@ -194,21 +196,9 @@ export default function AssignmentManagementView({
           href={`/dashboard/teacher/courses/${courseId}`}
           className={BTN_SECONDARY}
         >
-          ← Quay lại buổi học
+          Quay lại buổi học
         </Link>
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => loadData()}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={() => loadData()} />
       </div>
     );
   }
@@ -222,43 +212,35 @@ export default function AssignmentManagementView({
             href={`/dashboard/teacher/courses/${courseId}`}
             className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 transition hover:text-blue-700"
           >
-            ← Quay lại buổi học
+            Quay lại buổi học
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý bài tập</h1>
+          <h2 className="text-xl font-bold text-slate-900">Bài tập của buổi học</h2>
           {session ? (
             <p className="mt-1 text-sm text-slate-600">{getSessionLabel(session)}</p>
           ) : null}
         </div>
 
         <button type="button" className={BTN_PRIMARY} onClick={openCreate}>
-          + Tạo bài tập mới
+          Tạo bài tập mới
         </button>
       </div>
 
       {/* Empty state */}
       {assignments.length === 0 ? (
         <div className="soft-card rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-            <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-primary-hover">
+            <FileText className="h-7 w-7" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900">Chưa có bài tập nào</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-            Tạo bài tập đầu tiên để bắt đầu xây dựng cấu trúc Part → Question Group → Question →
-            Options.
+            Tạo bài tập đầu tiên, sau đó thêm part, nhóm câu hỏi, câu hỏi và đáp án.
           </p>
           <button
             type="button"
             className={`${BTN_PRIMARY} mt-6`}
             onClick={openCreate}
           >
-            + Tạo bài tập mới
+            Tạo bài tập mới
           </button>
         </div>
       ) : (
@@ -296,7 +278,6 @@ export default function AssignmentManagementView({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 px-2.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
                       onClick={() => openEdit(assignment)}
                     >
                       Sửa
@@ -306,8 +287,7 @@ export default function AssignmentManagementView({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="h-7 px-2.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
-                        onClick={() => handlePublish(assignment)}
+                          onClick={() => handlePublish(assignment)}
                         disabled={isPublishing}
                       >
                         {isPublishing ? "Đang xuất bản..." : "Xuất bản"}
@@ -317,7 +297,6 @@ export default function AssignmentManagementView({
                       type="button"
                       variant="destructive"
                       size="sm"
-                      className="h-7 px-2.5 text-xs font-semibold"
                       onClick={() => handleDelete(assignment)}
                       disabled={isDeleting}
                     >
@@ -328,17 +307,17 @@ export default function AssignmentManagementView({
               >
                 <div className="mb-4 grid gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-4 sm:grid-cols-3">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Tiêu đề</p>
+                    <p className="text-xs font-medium text-slate-500">Tiêu đề</p>
                     <p className="mt-1 text-sm font-semibold text-slate-900">{assignment.title}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Loại</p>
+                    <p className="text-xs font-medium text-slate-500">Loại</p>
                     <p className="mt-1 text-sm text-slate-800">
                       {getAssignmentTypeLabel(assignment.assignment_type)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                    <p className="text-xs font-medium text-slate-500">
                       Trạng thái
                     </p>
                     <p className="mt-1 text-sm text-slate-800">
@@ -347,7 +326,7 @@ export default function AssignmentManagementView({
                   </div>
                   {assignment.description ? (
                     <div className="sm:col-span-3">
-                      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      <p className="text-xs font-medium text-slate-500">
                         Mô tả
                       </p>
                       <p className="mt-1 text-sm text-slate-700">{assignment.description}</p>

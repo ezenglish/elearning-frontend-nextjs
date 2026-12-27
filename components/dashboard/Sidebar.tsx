@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Settings, User, X } from "lucide-react";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { logout } from "@/lib/logout";
+import BrandLogo from "@/components/BrandLogo";
 
 export type SidebarItem = {
   label: string;
@@ -41,12 +41,6 @@ function getDisplayName(user: unknown): string {
   const name = typeof u.name === "string" ? u.name : "";
   const email = typeof u.email === "string" ? u.email : "";
   return fullName || name || email;
-}
-
-function getUserEmail(user: unknown): string {
-  if (!user || typeof user !== "object") return "";
-  const u = user as { email?: unknown };
-  return typeof u.email === "string" ? u.email : "";
 }
 
 const EXACT_ROOT_PATHS = new Set([
@@ -96,7 +90,6 @@ export default function Sidebar({
   const activeHash = hashState.pathname === pathname ? hashState.hash : "";
 
   const displayName = getDisplayName(auth.user);
-  const email = getUserEmail(auth.user);
   const initials = getInitials(displayName || "U");
 
   const groupedItems = useMemo(() => {
@@ -128,35 +121,22 @@ export default function Sidebar({
       className="flex h-full w-full min-w-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] text-[var(--foreground)]"
     >
       {/* Brand section */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-4 py-2">
         <Link
           href="/"
           onClick={onNavigate}
           className="focus-ring flex min-w-0 items-center gap-3 rounded-xl"
         >
-          <Image
-            src="/1.jpg"
-            alt="Logo Easy English"
-            width={38}
-            height={38}
-            className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-200/80"
-          />
-          <div className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-extrabold tracking-tight text-[var(--color-primary)]">
-              EASY ENGLISH
-            </span>
-            <span className="block truncate text-[11px] font-medium text-[var(--color-muted)]">
-              Nền tảng học tiếng Anh
-            </span>
-          </div>
+          <BrandLogo className="h-14" />
         </Link>
 
         {isMobileDrawer && onClose ? (
           <button
             type="button"
+            autoFocus
             onClick={onClose}
             aria-label="Đóng menu điều hướng"
-            className="focus-ring inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--color-muted)] transition hover:bg-[var(--color-secondary-light)] hover:text-[var(--color-heading)]"
+            className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-muted)] transition hover:bg-[var(--color-secondary-light)] hover:text-[var(--color-heading)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -167,30 +147,17 @@ export default function Sidebar({
       <div className="shrink-0 border-b border-[var(--color-border-subtle)] px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="relative shrink-0">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm shadow-[#2B6BF3]/25">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-white shadow-sm">
               {initials}
             </div>
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 block h-3 w-3 rounded-full border-2 border-white bg-emerald-400"
-            />
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-[var(--color-heading)]">
               {displayName || "Người dùng"}
             </p>
-            {email ? (
-              <p className="truncate text-xs text-[var(--color-muted)]">{email}</p>
-            ) : null}
+            <p className="truncate text-xs text-[var(--color-muted)]">{roleLabel}</p>
           </div>
-        </div>
-
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-light)] px-3 py-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
-          <span className="text-xs font-semibold text-[var(--color-primary)]">
-            {roleLabel}
-          </span>
         </div>
       </div>
 
@@ -199,7 +166,7 @@ export default function Sidebar({
         <div className="space-y-5">
           {groupedItems.map((group) => (
             <div key={group.title}>
-              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-[var(--color-subtle)]">
+              <p className="mb-1.5 px-3 text-xs font-semibold text-[var(--color-subtle)]">
                 {group.title}
               </p>
               <div className="space-y-1">
@@ -223,20 +190,15 @@ export default function Sidebar({
                       }`}
                     >
                       <span
-                        className={`shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                        className={`shrink-0 ${
                           isActive
-                            ? "text-white"
+                            ? "text-primary"
                             : "text-[var(--nav-icon)] group-hover:text-[var(--color-heading)]"
                         }`}
                       >
                         {item.icon ?? null}
                       </span>
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {isActive ? (
-                        <span className="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                        </span>
-                      ) : null}
+                      <span className="flex-1">{item.label}</span>
                     </Link>
                   );
                 })}

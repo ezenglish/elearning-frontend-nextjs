@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import { AttemptMode, ExamBook, ExamBookWithTests, ExamTest, PracticeAttempt, PracticeQuestion, PracticeResult, PracticeReview, TestHistoryItem } from "@/types/practice";
+import { AttemptMode, AttemptState, ExamBook, ExamBookWithTests, ExamTest, PracticeAttempt, PracticeQuestion, PracticeResult, PracticeReview, TestHistoryItem } from "@/types/practice";
 
 interface CreateAttemptPayload {
   testId: string;
@@ -57,8 +57,9 @@ export const practiceTestService = {
     await api.patch(`/exam-attempts/${attemptId}/answer`, payload);
   },
 
-  submitAttempt: async (attemptId: string): Promise<void> => {
-    await api.post(`/exam-attempts/${attemptId}/submit`);
+  /** `timeSpentSeconds` is only used for practice; exams follow the server clock. */
+  submitAttempt: async (attemptId: string, timeSpentSeconds?: number): Promise<void> => {
+    await api.post(`/exam-attempts/${attemptId}/submit`, { time_spent_seconds: timeSpentSeconds });
   },
 
   getReview: async (attemptId: string): Promise<PracticeReview> => {
@@ -66,9 +67,9 @@ export const practiceTestService = {
     return response.data;
   },
 
-  getRemainingSeconds: async (attemptId: string): Promise<number> => {
+  getAttempt: async (attemptId: string): Promise<AttemptState> => {
     const response = await api.get(`/exam-attempts/${attemptId}`);
-    return response.data.remaining_seconds;
+    return response.data;
   },
 
   getResult: async (attemptId: string): Promise<PracticeResult> => {

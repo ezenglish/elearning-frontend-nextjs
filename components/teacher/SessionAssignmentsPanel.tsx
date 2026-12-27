@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardList } from "lucide-react";
@@ -98,7 +99,7 @@ export default function SessionAssignmentsPanel({
               <div className="mb-4 flex justify-end">
                 <Link
                   href={`/dashboard/teacher/courses/${courseId}/sessions/${session.id}/assignments`}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  className="ui-btn ui-btn-primary"
                   onClick={onClose}
                 >
                   Quản lý đề thi
@@ -107,19 +108,7 @@ export default function SessionAssignmentsPanel({
             ) : null}
 
             {error ? (
-              <div
-                role="alert"
-                className="mb-4 flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span>{error}</span>
-                <button
-                  type="button"
-                  onClick={() => loadAssignments()}
-                  className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-                >
-                  Thử lại
-                </button>
-              </div>
+              <ErrorState message={error} onRetry={() => loadAssignments()} />
             ) : null}
 
             {isLoading ? (
@@ -168,7 +157,7 @@ export default function SessionAssignmentsPanel({
                         </span>
                         <Link
                           href={`/homework/${assignment.id}`}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+                          className="ui-btn ui-btn-outline ui-btn-sm"
                         >
                           Xem
                         </Link>
@@ -186,7 +175,7 @@ export default function SessionAssignmentsPanel({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900"
+              className="ui-btn ui-btn-outline"
             >
               Đóng
             </button>

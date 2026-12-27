@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, Volume2, X } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -280,85 +283,76 @@ export default function LearnModePage({ params }: PageProps) {
   }, [goNext, options, result, submitAnswer]);
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Learn Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Học theo câu hỏi" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : loadError ? (
-        <div
-          role="alert"
-          className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-[2rem] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={() => setRetryKey((key) => key + 1)}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
       ) : !question ? (
         <div className="soft-card p-10 text-center">
-          <h1 className="text-xl font-bold text-slate-900">Chưa có câu hỏi để học</h1>
-          <Link href={`/dashboard/student/flashcards/${setId}`} className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-            Quay lại Study Set
+          <h2 className="text-xl font-bold text-slate-900">Bộ thẻ này chưa có câu hỏi để học</h2>
+          <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-primary ui-btn-lg mt-4">
+            Về bộ thẻ
           </Link>
         </div>
       ) : isFinished ? (
         <div className="mx-auto max-w-3xl">
-          <section className="rounded-[2rem] bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-10">
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-500">Learn Mode Complete</p>
-            <h1 className="mt-3 text-4xl font-black text-slate-900">Excellent!</h1>
-            <p className="mt-2 text-slate-500">Bạn đã hoàn thành {studySet?.title ?? "study set"} này.</p>
+          <section className="soft-card p-8 text-center  sm:p-10">
+            <p className="text-sm font-bold text-blue-700">Học theo câu hỏi</p>
+            <h2 className="mt-3 text-4xl font-bold text-slate-900">Đã học xong</h2>
+            <p className="mt-2 text-slate-500">Bạn đã hoàn thành {studySet?.title ?? "bộ thẻ"} này.</p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-3xl bg-blue-50 p-5">
-                <p className="text-sm font-bold text-blue-600">Score</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">
+              <div className="rounded-2xl bg-blue-50 p-5">
+                <p className="text-sm font-bold text-blue-700">Số câu đúng</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">
                   {correctCount}/{answeredCount || totalQuestions}
                 </p>
               </div>
-              <div className="rounded-3xl bg-emerald-50 p-5">
-                <p className="text-sm font-bold text-emerald-600">Accuracy</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">{answeredCount ? Math.round((correctCount / answeredCount) * 100) : 0}%</p>
+              <div className="rounded-2xl bg-emerald-50 p-5">
+                <p className="text-sm font-bold text-emerald-700">Tỉ lệ đúng</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{answeredCount ? Math.round((correctCount / answeredCount) * 100) : 0}%</p>
               </div>
-              <div className="rounded-3xl bg-violet-50 p-5">
-                <p className="text-sm font-bold text-violet-600">Time</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">{formatDuration(elapsedSeconds)}</p>
+              <div className="rounded-2xl bg-blue-50 p-5">
+                <p className="text-sm font-bold text-blue-700">Thời gian</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{formatDuration(elapsedSeconds)}</p>
               </div>
             </div>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="rounded-2xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">
-                Continue
+              <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline ui-btn-lg">
+                Về bộ thẻ
               </Link>
-              <button type="button" onClick={restart} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700">
-                Restart
+              <button type="button" onClick={restart} className="ui-btn ui-btn-primary ui-btn-lg">
+                Học lại
               </button>
             </div>
           </section>
         </div>
       ) : (
         <div className="mx-auto max-w-4xl space-y-4">
-          <div className="rounded-[1.5rem] bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+          <div className="soft-card p-4  sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                  ← Study Set
+                <Link href={`/dashboard/student/flashcards/${setId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Về bộ thẻ
                 </Link>
-                <h1 className="mt-1 text-2xl font-black text-slate-900">{studySet?.title ?? "Business Vocabulary"}</h1>
+                <h2 className="mt-1 text-2xl font-bold text-slate-900">{studySet?.title ?? "Bộ thẻ"}</h2>
                 <p className="mt-1 text-sm font-semibold text-slate-500">
-                  {studySet?.total_terms ?? totalQuestions} Terms · Learn Mode
+                  {studySet?.total_terms ?? totalQuestions} từ
                 </p>
               </div>
 
               <div className="text-left sm:text-right">
-                <p className="text-sm font-black text-slate-900">
-                  Question {visibleQuestionNumber} of {totalQuestions || "?"}
+                <p className="text-sm font-bold text-slate-900">
+                  Câu {visibleQuestionNumber} / {totalQuestions || "?"}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-slate-400">Shortcuts: 1-4 answer · Enter continue</p>
+                <p className="mt-1 hidden text-sm text-slate-600 md:block">Phím 1-4 để chọn, Enter để tiếp tục</p>
               </div>
             </div>
 
@@ -367,19 +361,19 @@ export default function LearnModePage({ params }: PageProps) {
             </div>
           </div>
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm ring-1 ring-slate-200 transition-all duration-300 sm:p-8">
+          <section className="soft-card p-6  transition-all duration-300 sm:p-8">
             <div className="text-center">
-              <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-500">Choose the correct meaning</p>
+              <p className="text-sm font-bold text-blue-700">Chọn nghĩa đúng của từ</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                <h2 className="text-3xl font-black text-slate-900 sm:text-4xl">{vocabularyTerm}</h2>
-                {partOfSpeech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{partOfSpeech}</span>}
+                <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">{vocabularyTerm}</h2>
+                {partOfSpeech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{partOfSpeech}</span>}
                 <button
                   type="button"
                   onClick={playPronunciation}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-lg text-blue-600 transition hover:bg-blue-100"
-                  aria-label="Play pronunciation"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-lg text-blue-700 transition hover:bg-blue-100"
+                  aria-label="Nghe phát âm"
                 >
-                  🔊
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
               {pronunciation && <p className="mt-2 text-base font-semibold text-slate-500">/{pronunciation.replace(/^\/|\/$/g, "")}/</p>}
@@ -401,22 +395,22 @@ export default function LearnModePage({ params }: PageProps) {
                       shouldShowCorrect
                         ? "border-emerald-400 bg-emerald-50 shadow-sm"
                         : shouldShowIncorrect
-                          ? "border-rose-400 bg-rose-50 shadow-sm"
+                          ? "border-red-400 bg-red-50 shadow-sm"
                           : isSelected
                             ? "border-blue-300 bg-blue-50"
-                            : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-                    } disabled:cursor-default disabled:hover:translate-y-0`}
+                            : "border-slate-200 bg-white hover:border-blue-300"
+                    } disabled:cursor-default`}
                   >
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
                         shouldShowCorrect
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-emerald-700 text-white"
                           : shouldShowIncorrect
-                            ? "bg-rose-500 text-white"
+                            ? "bg-red-600 text-white"
                             : "bg-slate-100 text-slate-700"
                       }`}
                     >
-                      {shouldShowCorrect ? "✓" : shouldShowIncorrect ? "×" : optionLabels[index]}
+                      {shouldShowCorrect ? <Check className="h-5 w-5" aria-label="Đáp án đúng" /> : shouldShowIncorrect ? <X className="h-5 w-5" aria-label="Bạn chọn sai" /> : optionLabels[index]}
                     </span>
                     <span className="text-sm font-semibold text-slate-800">{option}</span>
                   </button>
@@ -425,29 +419,29 @@ export default function LearnModePage({ params }: PageProps) {
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-5">
-              <button type="button" disabled={Boolean(result)} onClick={skipQuestion} className="text-sm font-bold text-slate-400 transition hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">
-                Skip
+              <button type="button" disabled={Boolean(result)} onClick={skipQuestion} className="min-h-11 px-3 text-sm font-bold text-slate-700 transition hover:text-primary-hover disabled:cursor-not-allowed disabled:opacity-40">
+                Bỏ qua
               </button>
               {result && (
-                <button type="button" onClick={goNext} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700">
-                  Continue →
+                <button type="button" onClick={goNext} className="ui-btn ui-btn-primary ui-btn-lg">
+                  Tiếp tục
                 </button>
               )}
             </div>
           </section>
 
           {result && (
-            <section className={`rounded-3xl p-6 ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-rose-50 ring-1 ring-rose-200"}`}>
-              <p className={`text-xl font-black ${isCorrect ? "text-emerald-700" : "text-rose-700"}`}>{isCorrect ? "✓ Correct!" : "× Incorrect"}</p>
+            <section className={`rounded-2xl p-6 ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-red-50 ring-1 ring-red-200"}`}>
+              <p className={`text-xl font-bold ${isCorrect ? "text-emerald-700" : "text-red-700"}`}>{isCorrect ? "Chính xác" : "Chưa đúng"}</p>
               <div className="mt-4 rounded-2xl bg-white/80 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Explanation</p>
-                <p className="mt-2 text-lg font-black text-slate-900">
+                <p className="text-xs font-bold text-slate-500">Giải thích</p>
+                <p className="mt-2 text-lg font-bold text-slate-900">
                   {prompt} {partOfSpeech && <span className="text-sm text-slate-500">({partOfSpeech})</span>}
                 </p>
                 <p className="mt-1 text-base font-bold text-slate-700">{correctAnswer}</p>
                 {example && (
                   <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Example</p>
+                    <p className="text-xs font-bold text-slate-500">Ví dụ</p>
                     <p className="mt-2 text-sm font-medium text-slate-700">{example}</p>
                     {exampleTranslation && <p className="mt-1 text-xs font-medium text-slate-500">&ldquo;{exampleTranslation}&rdquo;</p>}
                   </div>

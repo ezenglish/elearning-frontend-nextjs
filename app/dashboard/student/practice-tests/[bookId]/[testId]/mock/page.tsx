@@ -1,7 +1,9 @@
 "use client";
 
 import { use } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
@@ -33,7 +35,7 @@ export default function MockIntroPage(props: {
   if (error || !meta) {
     return (
       <div className="flex h-screen items-center justify-center p-6">
-        <div className="text-center text-red-500">
+        <div className="text-center text-red-700">
           <p>{error || "Không thể tải thông tin bài kiểm tra."}</p>
           <Button onClick={() => window.location.reload()} variant="outline" className="mt-4">
             Thử lại
@@ -58,27 +60,34 @@ export default function MockIntroPage(props: {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl py-12">
-      <div className="bg-white rounded-xl shadow-sm border p-8 text-center space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">{meta.title}</h1>
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-14">
+      <Link
+        href={STUDENT_ROUTES.PRACTICE_BOOK(params.bookId)}
+        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Danh sách bài test
+      </Link>
+      <div className="soft-card space-y-6 p-6 sm:p-10">
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{meta.title}</h1>
         
-        <div className="flex justify-center gap-8 text-gray-600">
+        <div className="flex gap-10 border-y border-border py-4 text-slate-600">
           <div>
-            <p className="text-sm uppercase tracking-wide font-semibold">Thời gian</p>
-            <p className="text-xl">{meta.duration_minutes} phút</p>
+            <p className="text-sm">Thời gian</p>
+            <p className="text-xl font-bold text-slate-900">{meta.duration_minutes} phút</p>
           </div>
           <div>
-            <p className="text-sm uppercase tracking-wide font-semibold">Số câu hỏi</p>
-            <p className="text-xl">{meta.total_questions} câu</p>
+            <p className="text-sm">Số câu hỏi</p>
+            <p className="text-xl font-bold text-slate-900">{meta.total_questions} câu</p>
           </div>
         </div>
 
-        <div className="pt-8">
+        <div className="pt-2">
           <Button 
             size="lg" 
             onClick={handleStart} 
             disabled={starting}
-            className="w-full sm:w-auto px-12 py-6 text-lg"
+            className="w-full sm:w-auto"
           >
             {starting ? "Đang chuẩn bị..." : "Bắt đầu làm bài thi"}
           </Button>

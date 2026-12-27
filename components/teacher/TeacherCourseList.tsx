@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { courseService } from "@/services/course.service";
@@ -15,9 +16,9 @@ function formatUpdatedAt(value?: string): string {
 
 function formatLevel(level: Course["level"]): string {
   const labels: Record<Course["level"], string> = {
-    beginner: "Beginner",
-    intermediate: "Intermediate",
-    advanced: "Advanced",
+    beginner: "Cơ bản",
+    intermediate: "Trung cấp",
+    advanced: "Nâng cao",
   };
   return labels[level] ?? level;
 }
@@ -60,7 +61,7 @@ export default function TeacherCourseList() {
 
   if (isLoading) {
     return (
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 4 }, (_, i) => (
           <div
             key={i}
@@ -77,19 +78,7 @@ export default function TeacherCourseList() {
 
   if (error) {
     return (
-      <div
-        role="alert"
-        className="mt-4 flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <span>{error}</span>
-        <button
-          type="button"
-          onClick={() => setRetryKey((key) => key + 1)}
-          className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-        >
-          Thử lại
-        </button>
-      </div>
+      <ErrorState message={error} onRetry={() => setRetryKey((key) => key + 1)} />
     );
   }
 
@@ -102,23 +91,23 @@ export default function TeacherCourseList() {
   }
 
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {courses.map((course) => (
         <div
           key={course.id}
-          className="rounded-2xl border border-slate-200 bg-white p-5"
+          className="flex flex-col items-start rounded-2xl border border-border bg-white p-5"
         >
-          <p className="text-sm font-semibold text-slate-900">{course.title}</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="font-semibold text-slate-900">{course.title}</p>
+          <p className="mt-1 text-sm text-slate-600">
             {course.short_description || formatLevel(course.level)}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-sm text-slate-600">
             {formatUpdatedAt(course.updated_at ?? course.created_at)}
           </p>
 
           <Link
             href={`/dashboard/teacher/courses/${course.id}`}
-            className="mt-3 inline-block rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+            className="ui-btn ui-btn-outline mt-3"
           >
             Quản lý
           </Link>

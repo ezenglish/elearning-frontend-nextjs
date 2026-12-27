@@ -31,7 +31,7 @@ export default function TeacherDashboardPage() {
       subtitle="Quản lý lớp học, học viên và lịch dạy trong một nơi."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Buổi dạy hôm nay" value={String(today.data?.length ?? "–")} />
         <StatCard
           label="Học viên đang học"
@@ -52,31 +52,31 @@ export default function TeacherDashboardPage() {
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="soft-card p-6">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section className="soft-card min-w-0 p-5 sm:p-6">
           <h2 className="text-lg font-bold text-slate-900">Lớp học hôm nay</h2>
           {today.data?.length ? (
-            <ul className="mt-4 space-y-3">
+            <ul className="mt-2">
               {today.data.map((s) => (
                 <li
                   key={s.session_id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+                  className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">
+                    <p className="break-words font-semibold text-slate-900">
                       {s.class_info.class_name}
                       {s.status === "CANCELLED" ? (
-                        <span className="ml-2 text-xs text-red-500">Đã hủy</span>
+                        <span className="ml-2 text-xs text-red-700">Đã hủy</span>
                       ) : null}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="break-words text-sm text-slate-600">
                       {[formatTime(s.start_time), formatTime(s.end_time)].filter(Boolean).join(" - ")}
-                      {s.lesson_plan ? ` • ${s.lesson_plan.title}` : ""}
+                      {s.lesson_plan ? `, ${s.lesson_plan.title}` : ""}
                     </p>
                   </div>
                   <Link
                     href={`/dashboard/teacher/classes/${s.class_info.class_id}`}
-                    className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    className="ui-btn ui-btn-primary shrink-0"
                   >
                     Vào lớp
                   </Link>
@@ -88,7 +88,7 @@ export default function TeacherDashboardPage() {
           )}
         </section>
 
-        <section className="soft-card p-6">
+        <section className="soft-card min-w-0 p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">Học viên vắng nhiều</h2>
             <Link
@@ -99,17 +99,17 @@ export default function TeacherDashboardPage() {
             </Link>
           </div>
           {absentees.length ? (
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-2">
               {absentees.map((s) => (
                 <li
                   key={`${s.classId}-${s.studentId}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"
+                  className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{s.fullName}</p>
-                    <p className="truncate text-xs text-slate-500">{s.className}</p>
+                    <p className="break-words font-semibold text-slate-900">{s.fullName}</p>
+                    <p className="break-words text-sm text-slate-600">{s.className}</p>
                   </div>
-                  <span className="shrink-0 text-xs font-semibold text-red-500">
+                  <span className="shrink-0 text-sm font-semibold text-red-700">
                     Vắng {s.absent}/{s.markedSessions} buổi
                   </span>
                 </li>
@@ -121,9 +121,10 @@ export default function TeacherDashboardPage() {
         </section>
       </div>
 
-      <div className="mt-6">
+      <section className="mt-6">
+        <h2 className="text-lg font-bold text-slate-900">Khóa học của tôi</h2>
         <TeacherCourseList />
-      </div>
+      </section>
     </DashboardLayout>
   );
 }

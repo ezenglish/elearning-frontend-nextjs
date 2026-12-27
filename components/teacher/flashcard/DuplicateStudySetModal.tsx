@@ -101,7 +101,7 @@ export default function DuplicateStudySetModal({
 
   return (
     <FullscreenModal
-      title="Duplicate Study Set"
+      title="Nhân bản bộ thẻ"
       subtitle={originalTitle || undefined}
       icon={<Copy className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
@@ -123,7 +123,7 @@ export default function DuplicateStudySetModal({
                   htmlFor="newTitle"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  New Title <span className="text-red-500">*</span>
+                  Tên bộ thẻ mới <span className="text-red-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -132,16 +132,12 @@ export default function DuplicateStudySetModal({
                   onChange={(e) => setTitle(e.target.value)}
                   onBlur={() => setTouched(true)}
                   aria-invalid={Boolean(error) || undefined}
-                  className={`w-full rounded-xl border px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:ring-2 ${
-                    error
-                      ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-400/20"
-                      : "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20"
-                  }`}
-                  placeholder="Enter a new title"
+                  className="ui-field"
+                  
                   autoFocus
                 />
                 {error ? (
-                  <p className="mt-1 text-xs text-red-600">{error}</p>
+                  <p className="mt-1 text-xs text-red-700">{error}</p>
                 ) : null}
               </div>
             </div>
@@ -153,15 +149,15 @@ export default function DuplicateStudySetModal({
             <button
               type="button"
               onClick={requestClose}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900"
+              className="ui-btn ui-btn-outline"
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+              className="ui-btn ui-btn-primary"
             >
-              Duplicate
+              Nhân bản
             </button>
           </div>
         </div>

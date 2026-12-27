@@ -78,9 +78,9 @@ export default function DashboardLayout({
 
   return (
     <div className="flex min-h-screen w-full min-w-0 bg-[var(--background)]">
-      {/* Sidebar — in-flow 220px column on desktop, sticky within dashboard region */}
+      {/* Sidebar — in-flow 240px column on desktop, sticky within dashboard region */}
       {!isFocusLayout ? (
-        <div className="hidden lg:block lg:w-[220px] lg:shrink-0">
+        <div className="hidden lg:block lg:w-60 lg:shrink-0">
           <div className="sticky top-0 h-screen overflow-y-auto">
             <Sidebar roleLabel={roleLabel} items={sidebarItems} />
           </div>
@@ -89,8 +89,8 @@ export default function DashboardLayout({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1600px]">
+        <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1440px]">
             <DashboardHeader
               title={title}
               subtitle={subtitle}
@@ -102,7 +102,7 @@ export default function DashboardLayout({
               {children}
             </div>
           </div>
-        </main>
+        </div>
       </div>
 
       {/* Mobile sidebar overlay */}
@@ -114,7 +114,7 @@ export default function DashboardLayout({
           className="fixed inset-0 z-50 lg:hidden"
         >
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/50"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl bg-white">

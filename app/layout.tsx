@@ -9,7 +9,7 @@ import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 
 const inter = Inter({
   variable: "--font-inter",
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   display: "swap",
 });
 

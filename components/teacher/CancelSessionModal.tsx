@@ -139,7 +139,7 @@ export default function CancelSessionModal({
           <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
             <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                ⚠️ Học viên trong lớp sẽ nhận được thông báo hủy buổi học.
+                Học viên trong lớp sẽ nhận được thông báo hủy buổi học.
               </div>
 
               <div>
@@ -155,7 +155,7 @@ export default function CancelSessionModal({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Ví dụ: Nghỉ lễ"
-                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  className="ui-field"
                   disabled={loading}
                 />
               </div>
@@ -169,14 +169,14 @@ export default function CancelSessionModal({
               type="button"
               onClick={requestClose}
               disabled={loading}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
               Không hủy
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-red-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-red-500/30 transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-destructive"
             >
               {loading ? "Đang xử lý..." : "Xác nhận hủy"}
             </button>

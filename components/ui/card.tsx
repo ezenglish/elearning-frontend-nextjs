@@ -2,7 +2,7 @@ import * as React from "react"
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className = "", ...props }, ref) => (
-    <div ref={ref} className={`rounded-xl border bg-card text-card-foreground shadow ${className}`} {...props} />
+    <div ref={ref} className={`ui-card ${className}`} {...props} />
   )
 )
 Card.displayName = "Card"
@@ -16,7 +16,7 @@ CardHeader.displayName = "CardHeader"
 
 const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className = "", ...props }, ref) => (
-    <h3 ref={ref} className={`font-semibold leading-none tracking-tight ${className}`} {...props} />
+    <h3 ref={ref} className={`text-lg font-semibold leading-snug ${className}`} {...props} />
   )
 )
 CardTitle.displayName = "CardTitle"

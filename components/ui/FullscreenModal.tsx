@@ -52,7 +52,7 @@ export default function FullscreenModal({
           <div className="mx-auto flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:gap-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               {icon ? (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary-hover">
                   {icon}
                 </span>
               ) : null}

@@ -17,7 +17,7 @@ export const STATUS_STYLES: Record<SessionStatus, string> = {
 export function getSessionLabel(session: CourseSession): string {
   const title = session.title.trim();
   if (/^session\s+\d+/i.test(title)) return title;
-  return `Session ${session.session_number} - ${title}`;
+  return `Buổi ${session.session_number}: ${title}`;
 }
 
 export function formatDate(value: string): string {

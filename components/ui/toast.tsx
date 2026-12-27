@@ -66,7 +66,7 @@ function ToastCard({ toast }: { toast: ToastItem }) {
     <div
       role={isUrgent ? "alert" : "status"}
       aria-live={isUrgent ? "assertive" : "polite"}
-      className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg shadow-slate-900/10 animate-fade-in ${variant.container}`}
+      className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg animate-fade-in ${variant.container}`}
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${variant.iconColor}`} aria-hidden="true" />
       <span className="min-w-0 flex-1 break-words leading-5">{toast.message}</span>

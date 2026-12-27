@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { CONTACT_URL } from "@/constants/contact";
+
 type ToeicPlan = {
   name: string;
   audience: string;
@@ -7,7 +11,11 @@ type ToeicPlan = {
   note?: string;
   badge?: string;
   cta: string;
+  /** Opens the advisor page instead of registration. */
+  contact?: boolean;
   highlight?: boolean;
+  /** Learning order, shown as numbered steps. */
+  stages?: string[];
   features: string[];
 };
 
@@ -16,10 +24,10 @@ const plans: ToeicPlan[] = [
     name: "TOEIC Cơ Bản",
     audience: "Mất gốc / Người mới bắt đầu",
     duration: "42 buổi (14 + 4 + 24) + 5 buổi thi thử",
-    oldPrice: "7.500.000đ",
     price: "7.500.000đ",
     note: "Lộ trình nền tảng giúp bạn xây gốc chắc và làm quen đề thi TOEIC.",
     cta: "Đăng ký ngay",
+    stages: ["Lấy căn bản", "Làm quen dạng bài", "Giải đề thực chiến", "Thi thử"],
     features: [
       "Xây móng ngữ pháp và từ vựng từ đầu",
       "Làm quen format bài thi TOEIC Part 1-7",
@@ -35,6 +43,7 @@ const plans: ToeicPlan[] = [
     price: "4.500.000đ",
     note: "Giảng viên theo sát 1-1, tối ưu tốc độ tiến bộ theo điểm mục tiêu.",
     cta: "Tư vấn ngay",
+    contact: true,
     features: [
       "Phương pháp giải nhanh theo từng dạng bài",
       "Chữa đề chuyên sâu, tăng tốc độ làm bài",
@@ -63,68 +72,76 @@ const plans: ToeicPlan[] = [
 
 export default function Pricing() {
   return (
-    <section id="pricing" className="section-spacing bg-white">
+    <section id="khoa-hoc" className="section-spacing scroll-mt-20 border-y border-border bg-slate-50">
       <div className="section-container">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-[#2B6BF3]">Học phí TOEIC</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
-            Khóa học TOEIC & Học phí
-          </h2>
-          <p className="mt-4 text-[#6B7280]">
-            Lựa chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
-          </p>
-        </div>
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          Khóa học TOEIC và học phí
+        </h2>
+        <p className="mt-3 max-w-2xl text-slate-600">
+          Lựa chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
+        </p>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
-            <article
-              key={plan.name}
-              className={`soft-card hover-lift relative flex h-full flex-col p-6 ${
-                plan.highlight
-                  ? "border-l-[5px] border-l-[#2B6BF3] ring-2 ring-[#2B6BF3]/25 md:scale-[1.03]"
-                  : "border-l-[5px] border-l-[#2B6BF3]"
-              }`}
-            >
-              {plan.highlight ? (
-                <span className="badge-pulse absolute -top-3 right-5 rounded-full bg-[#2B6BF3] px-3 py-1 text-xs font-semibold text-white shadow-sm shadow-[#2B6BF3]/30">
-                  {plan.badge}
-                </span>
-              ) : null}
-              <p className="text-sm font-semibold text-[#2B6BF3]">{plan.audience}</p>
-              <h3 className="mt-2 text-2xl font-bold text-[#1F2937]">{plan.name}</h3>
-              <p className="mt-3 text-sm text-[#6B7280]">{plan.note}</p>
-              <p className="mt-3 text-sm font-medium text-[#6B7280]">
-                Thời lượng: {plan.duration}
-              </p>
-
-              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                {plan.oldPrice ? (
-                  <p className="text-sm text-slate-500">
-                    Giá gốc:{" "}
-                    <span className="line-through decoration-2">{plan.oldPrice}</span>
-                  </p>
-                ) : null}
-                <p className="mt-1 text-3xl font-bold text-slate-900">{plan.price}</p>
-              </div>
-
-              <ul className="mt-5 space-y-2 text-sm text-[#1F2937]">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-2">
-                    <span className="text-[#2B6BF3]">✓</span> {feature}
-                  </li>
-                ))}
-              </ul>
-              <button
-                className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
-                  plan.highlight
-                    ? "bg-[#2B6BF3] text-white shadow-sm shadow-[#2B6BF3]/25 hover:bg-[#1F5AE0]"
-                    : "border border-[#E5E7EB] text-[#1F2937] hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]"
+        <div className="mt-10 grid gap-5 lg:grid-cols-3">
+          {plans.map((plan) => {
+            const ctaClass = `mt-6 h-12 w-full ${plan.highlight ? "btn-primary" : "btn-secondary"}`;
+            return (
+              <article
+                key={plan.name}
+                className={`flex flex-col rounded-2xl bg-white p-6 ${
+                  plan.highlight ? "border-2 border-primary" : "border border-border"
                 }`}
               >
-                {plan.cta}
-              </button>
-            </article>
-          ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xl font-bold text-slate-900">{plan.name}</h3>
+                  {plan.badge ? (
+                    <span className="ui-badge bg-amber-100 text-amber-900">{plan.badge}</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-sm text-slate-600">{plan.audience}</p>
+
+                <p className="mt-5 flex flex-wrap items-baseline gap-x-3">
+                  <span className="text-3xl font-bold tracking-tight text-slate-900">{plan.price}</span>
+                  {plan.oldPrice ? (
+                    <s className="text-slate-500">
+                      <span className="sr-only">Giá gốc </span>
+                      {plan.oldPrice}
+                    </s>
+                  ) : null}
+                </p>
+                <p className="mt-2 text-sm text-slate-600">{plan.duration}</p>
+                <p className="mt-4 text-sm leading-relaxed text-slate-700">{plan.note}</p>
+
+                {plan.stages ? (
+                  <ol className="mt-4 grid grid-cols-2 gap-2 text-sm text-slate-800">
+                    {plan.stages.map((stage, index) => (
+                      <li key={stage} className="rounded-lg bg-slate-50 px-3 py-2">
+                        <span className="font-semibold text-primary-hover">{index + 1}.</span> {stage}
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+
+                <ul className="mt-5 flex-1 space-y-2.5 text-sm text-slate-800">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                {plan.contact ? (
+                  <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className={ctaClass}>
+                    {plan.cta}
+                  </a>
+                ) : (
+                  <Link href="/register" className={ctaClass}>
+                    {plan.cta}
+                  </Link>
+                )}
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>

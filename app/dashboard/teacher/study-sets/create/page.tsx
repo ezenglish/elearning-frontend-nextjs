@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -68,107 +69,96 @@ export default function CreateStudySetPage() {
   return (
     <DashboardLayout
       requiredRole="teacher"
-      roleLabel="Giáo viên"
-      title="Create Study Set"
+      roleLabel="Giảng viên"
+      title="Tạo bộ thẻ"
+      subtitle="Đặt tên và quyền xem, sau đó thêm từ vựng."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard/teacher/study-sets"
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Create Study Set</h1>
-            <p className="text-slate-500 mt-1">Set up a new collection of flashcards</p>
-          </div>
-        </div>
+      <div className="max-w-3xl space-y-4">
+        <Link
+          href="/dashboard/teacher/study-sets"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          Tất cả bộ thẻ
+        </Link>
 
-        <div className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-slate-200">
+        <div className="soft-card p-5 sm:p-6">
           <form onSubmit={handleSubmit} noValidate className="space-y-6">
             <div>
               <label htmlFor="title" className="block text-sm font-medium text-slate-700 mb-2">
-                Title *
+                Tên bộ thẻ <span className="text-red-700">*</span>
               </label>
               <input
                 type="text"
                 id="title"
                 name="title"
                 required
-                placeholder="e.g. TOEIC 600 Vocabulary"
+                placeholder="VD: Từ vựng TOEIC 600"
                 value={formData.title}
                 onChange={handleChange}
                 aria-invalid={!!errors.title}
-                className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors ${
-                  errors.title ? "border-red-500" : "border-slate-300"
-                }`}
+                className="ui-field"
                 autoFocus
               />
-              {errors.title && <p className="mt-1.5 text-xs text-red-600">{errors.title}</p>}
+              {errors.title && <p className="mt-1.5 text-xs text-red-700">{errors.title}</p>}
             </div>
 
             <div>
               <label htmlFor="description" className="block text-sm font-medium text-slate-700 mb-2">
-                Description
+                Mô tả
               </label>
               <textarea
                 id="description"
                 name="description"
                 rows={4}
-                placeholder="Briefly describe what this study set is about..."
+                placeholder="Bộ thẻ này gồm những từ nào?"
                 value={formData.description}
                 onChange={handleChange}
                 aria-invalid={!!errors.description}
-                className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors ${
-                  errors.description ? "border-red-500" : "border-slate-300"
-                }`}
+                className="ui-field"
               />
-              {errors.description && <p className="mt-1.5 text-xs text-red-600">{errors.description}</p>}
+              {errors.description && <p className="mt-1.5 text-xs text-red-700">{errors.description}</p>}
             </div>
 
             <div>
               <label htmlFor="visibility" className="block text-sm font-medium text-slate-700 mb-2">
-                Visibility
+                Quyền xem
               </label>
               <select
                 id="visibility"
                 name="visibility"
                 value={formData.visibility}
                 onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
+                className="ui-field"
               >
-                <option value="public">Public (Visible to all students)</option>
-                <option value="private">Private (Only visible to you)</option>
+                <option value="public">Công khai (mọi học viên đều thấy)</option>
+                <option value="private">Riêng tư (chỉ bạn thấy)</option>
               </select>
               <p className="text-xs text-slate-500 mt-2">
                 {formData.visibility === "public" 
-                  ? "Public sets can be found by any student in the system." 
-                  : "Private sets are hidden until you change their visibility or assign them to a class."}
+                  ? "Mọi học viên trong hệ thống đều tìm được bộ thẻ này." 
+                  : "Bộ thẻ sẽ ẩn cho tới khi bạn đổi quyền xem hoặc giao cho một lớp."}
               </p>
-              {errors.visibility && <p className="mt-1.5 text-xs text-red-600">{errors.visibility}</p>}
+              {errors.visibility && <p className="mt-1.5 text-xs text-red-700">{errors.visibility}</p>}
             </div>
 
             <div className="pt-6 border-t border-slate-100 flex items-center justify-end gap-4">
               <Link
                 href="/dashboard/teacher/study-sets"
-                className="px-6 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 transition-colors"
+                className="ui-btn ui-btn-outline"
               >
-                Cancel
+                Hủy
               </Link>
               <button
                 type="submit"
                 disabled={!formData.title.trim() || isSubmitting}
-                className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
+                className="ui-btn ui-btn-primary"
               >
                 {isSubmitting && (
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
+                  <LoaderCircle className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" aria-hidden="true" />
                 )}
-                Save and Continue
+                Lưu và thêm từ
               </button>
             </div>
           </form>

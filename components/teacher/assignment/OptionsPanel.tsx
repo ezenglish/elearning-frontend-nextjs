@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronRight, LoaderCircle } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
@@ -205,19 +207,17 @@ export default function OptionsPanel({
         aria-expanded={expanded}
       >
         <span
-          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-amber-600 transition-transform ${
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-amber-700 transition-transform ${
             expanded ? "rotate-90" : ""
           }`}
         >
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <span className="flex-1 text-xs font-semibold text-amber-800">
           Đáp án — Câu {questionIndex}
         </span>
         {!expanded && (
-          <span className="text-xs text-amber-600">
+          <span className="text-xs text-amber-700">
             {loaded
               ? rows.filter((r) => r.id).length > 0
                 ? `${rows.filter((r) => r.id && r.optionText).length}/4 đáp án`
@@ -226,7 +226,7 @@ export default function OptionsPanel({
           </span>
         )}
         {dirty && expanded && (
-          <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+          <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-800">
             Chưa lưu
           </span>
         )}
@@ -242,19 +242,7 @@ export default function OptionsPanel({
               ))}
             </div>
           ) : loadError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{loadError}</span>
-              <button
-                type="button"
-                onClick={loadOptions}
-                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1 font-semibold text-red-700 transition hover:bg-red-100"
-              >
-                Thử lại
-              </button>
-            </div>
+            <ErrorState message={loadError} onRetry={loadOptions} />
           ) : (
             <>
               {/* Table */}
@@ -264,7 +252,7 @@ export default function OptionsPanel({
                 }`}
               >
                 {/* Column headers */}
-                <div className="grid grid-cols-[2rem_1fr_4.5rem] border-b border-amber-100 bg-amber-50/50 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                <div className="grid grid-cols-[2rem_1fr_4.5rem] border-b border-amber-100 bg-amber-50/50 px-2 py-1.5 text-xs font-semibold text-amber-700">
                   <span>Nhãn</span>
                   <span>Nội dung đáp án</span>
                   <span className="text-center">Đúng</span>
@@ -305,14 +293,10 @@ export default function OptionsPanel({
                           onKeyDown={(e) => handleKeyDown(e, index)}
                           aria-invalid={rowEmptyError || undefined}
                           placeholder={`Nhập đáp án ${row.optionLabel}…`}
-                          className={`w-full rounded-lg border bg-transparent px-2 py-1 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 ${
-                            rowEmptyError
-                              ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-400/20"
-                              : "border-transparent focus:border-blue-300 focus:ring-blue-400/20"
-                          }`}
+                          className="ui-field"
                         />
                         {rowEmptyError ? (
-                          <p className="mt-0.5 text-[11px] text-red-600">
+                          <p className="mt-0.5 text-xs text-red-700">
                             Vui lòng nhập nội dung cho ít nhất một đáp án.
                           </p>
                         ) : null}
@@ -330,7 +314,7 @@ export default function OptionsPanel({
                             className="h-4 w-4 cursor-pointer accent-emerald-600"
                           />
                           {row.isCorrect && (
-                            <span className="hidden rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 sm:inline">
+                            <span className="hidden rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-bold text-emerald-700 sm:inline">
                               Đúng
                             </span>
                           )}
@@ -342,15 +326,15 @@ export default function OptionsPanel({
               </div>
 
               {noCorrectError ? (
-                <p role="alert" className="mt-1.5 text-xs text-red-600">
+                <p role="alert" className="mt-1.5 text-xs text-red-700">
                   Vui lòng chọn đáp án đúng.
                 </p>
               ) : null}
 
               {/* Footer actions */}
               <div className="mt-2.5 flex items-center justify-between gap-2">
-                <p className="text-[11px] text-slate-400">
-                  Nhấn <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 text-[10px] font-mono">Enter</kbd> để chuyển dòng • Chọn radio để đánh dấu đáp án đúng
+                <p className="text-xs text-slate-500">
+                  Nhấn <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 text-xs font-mono">Enter</kbd> để chuyển dòng • Chọn radio để đánh dấu đáp án đúng
                 </p>
                 <button
                   type="button"
@@ -358,20 +342,17 @@ export default function OptionsPanel({
                   disabled={saving || !dirty}
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     dirty
-                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-500/30 hover:bg-emerald-700"
-                      : "bg-slate-100 text-slate-400 cursor-default"
+                      ? "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                      : "bg-slate-100 text-slate-500 cursor-default"
                   } disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {saving ? (
                     <span className="flex items-center gap-1.5">
-                      <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
+                      <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       Đang lưu…
                     </span>
                   ) : dirty ? (
-                    "✓ Lưu đáp án"
+                    "Lưu đáp án"
                   ) : (
                     "Đã lưu"
                   )}

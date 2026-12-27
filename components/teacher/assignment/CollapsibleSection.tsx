@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 type CollapsibleSectionProps = {
@@ -26,10 +27,10 @@ const LEVEL_PADDING: Record<number, string> = {
 
 const LEVEL_BORDER: Record<number, string> = {
   0: "border-slate-200",
-  1: "border-blue-100",
-  2: "border-violet-100",
-  3: "border-emerald-100",
-  4: "border-amber-100",
+  1: "border-border",
+  2: "border-border",
+  3: "border-border",
+  4: "border-border",
 };
 
 const LEVEL_BG: Record<number, string> = {
@@ -57,22 +58,15 @@ export default function CollapsibleSection({
     <div
       className={`rounded-xl border ${LEVEL_BORDER[level]} ${LEVEL_BG[level]} ${level > 0 ? LEVEL_PADDING[level] : ""}`}
     >
-      <div className="flex items-start gap-2 p-3 sm:p-4">
+      <div className="flex flex-wrap items-start gap-2 p-3 sm:flex-nowrap sm:p-4">
         <button
           type="button"
           onClick={onToggle}
-          className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-400 hover:text-blue-600"
+          aria-label={`${expanded ? "Thu gọn" : "Mở rộng"} ${title}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-400 hover:text-blue-600"
           aria-expanded={expanded}
         >
-          <svg
-            className={`h-4 w-4 transition-transform ${expanded ? "rotate-90" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+          <ChevronRight className={`h-4 w-4 transition-transform ${expanded ? "rotate-90" : ""}`} aria-hidden="true" />
         </button>
 
         <div className="min-w-0 flex-1">

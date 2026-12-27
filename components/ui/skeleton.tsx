@@ -4,7 +4,8 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`animate-pulse rounded-md bg-muted ${className || ""}`}
+      aria-hidden="true"
+      className={`animate-pulse rounded-md bg-slate-200/70 ${className || ""}`}
       {...props}
     />
   )

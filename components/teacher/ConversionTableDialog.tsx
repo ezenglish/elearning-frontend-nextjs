@@ -101,10 +101,10 @@ export default function ConversionTableDialog({
 
   return (
     <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[520px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[520px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-gray-900">Bảng quy đổi điểm</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogDescription className="text-slate-600">
             {testTitle} {version ? `(đang dùng phiên bản ${version})` : "(đang dùng bảng chung của hệ thống)"}
           </DialogDescription>
         </DialogHeader>
@@ -116,22 +116,22 @@ export default function ConversionTableDialog({
             onChange={(e) => setText(e.target.value)}
             rows={12}
             spellCheck={false}
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-[#F8F9FB] p-3 font-mono text-sm outline-none focus:border-[#2B59FF]"
+            className="ui-field mt-2"
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-red-700">
             {error}
           </p>
         ) : null}
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} className="rounded-xl">
+          <Button variant="outline" onClick={onClose}>
             Hủy
           </Button>
           <Button
             onClick={save}
             disabled={saving}
-            className="rounded-xl bg-[#2B59FF] text-white hover:bg-[#2B59FF]/90"
+           
           >
             {saving ? "Đang lưu..." : "Lưu và áp dụng"}
           </Button>

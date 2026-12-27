@@ -240,7 +240,7 @@ export default function ExtraSessionModal({
                     htmlFor="extra-session-date"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Ngày <span className="text-red-500">*</span>
+                    Ngày <span className="text-red-700">*</span>
                   </label>
                   <input
                     id="extra-session-date"
@@ -252,7 +252,7 @@ export default function ExtraSessionModal({
                     className={inputClass("date")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError("date")}
                   </p>
                 </div>
@@ -262,7 +262,7 @@ export default function ExtraSessionModal({
                     htmlFor="extra-session-time"
                     className="mb-1.5 block text-sm font-medium text-slate-700"
                   >
-                    Giờ <span className="text-red-500">*</span>
+                    Giờ <span className="text-red-700">*</span>
                   </label>
                   <input
                     id="extra-session-time"
@@ -274,7 +274,7 @@ export default function ExtraSessionModal({
                     className={inputClass("time")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-500">
+                  <p className="mt-1 min-h-4 text-xs text-red-700">
                     {fieldError("time")}
                   </p>
                 </div>
@@ -298,7 +298,7 @@ export default function ExtraSessionModal({
                   className={inputClass("meetingUrl")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-500">
+                <p className="mt-1 min-h-4 text-xs text-red-700">
                   {fieldError("meetingUrl")}
                 </p>
               </div>
@@ -330,14 +330,14 @@ export default function ExtraSessionModal({
               type="button"
               onClick={requestClose}
               disabled={loading}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary"
             >
               {loading ? "Đang xử lý..." : "Lưu"}
             </button>

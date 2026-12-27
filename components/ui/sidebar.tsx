@@ -22,7 +22,7 @@ function SidebarGroup({ className = "", ...props }: React.HTMLAttributes<HTMLDiv
 function SidebarGroupLabel({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 ${className}`}
+      className={`px-2 py-1.5 text-xs font-semibold text-gray-500 ${className}`}
       {...props}
     />
   )

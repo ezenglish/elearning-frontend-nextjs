@@ -15,6 +15,17 @@ export interface ActiveAttempt {
   mode: AttemptMode;
   status: string;
   startedAt: string | Date;
+  selectedParts: number[];
+}
+
+/** Server state of one attempt, used to open or resume the exam room. */
+export interface AttemptState {
+  attempt_id: string;
+  mode: AttemptMode;
+  status: string;
+  remaining_seconds: number;
+  selected_parts: number[];
+  answers: Record<string, string>;
 }
 
 export interface TestStatistics {
@@ -39,6 +50,8 @@ export interface ExamTestInBook {
   activeAttempt: ActiveAttempt | null;
   activeExamAttempt?: ActiveAttempt | null;
   activePracticeAttempt?: ActiveAttempt | null;
+  /** Every attempt that can be resumed, newest first. */
+  activeAttempts?: ActiveAttempt[];
   statistics: TestStatistics;
 }
 
@@ -60,6 +73,7 @@ export interface ExamTest {
   totalAttempts?: number;
   bestTimeSeconds?: number;
   lastAttemptAt?: string;
+  activeAttempts?: ActiveAttempt[];
 }
 
 export interface PracticeAttempt {
@@ -120,8 +134,10 @@ export interface PracticeResult {
   status: string;
   submitted_at?: string;
   score: number | null;
+  max_score: number;
   listening: {
     score: number | null;
+    max_score: number;
     correct: number;
     wrong: number;
     skipped: number;
@@ -129,6 +145,7 @@ export interface PracticeResult {
   };
   reading: {
     score: number | null;
+    max_score: number;
     correct: number;
     wrong: number;
     skipped: number;

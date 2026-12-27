@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,9 +17,9 @@ interface Category {
 }
 
 const LEVEL_OPTIONS: { value: CourseLevel; label: string }[] = [
-  { value: "beginner", label: "Beginner" },
-  { value: "intermediate", label: "Intermediate" },
-  { value: "advanced", label: "Advanced" },
+  { value: "beginner", label: "Cơ bản" },
+  { value: "intermediate", label: "Trung cấp" },
+  { value: "advanced", label: "Nâng cao" },
 ];
 
 const FIELD_KEYS = [
@@ -184,7 +185,7 @@ export default function CourseCreateForm() {
 
   const renderError = (field: FieldKey) => {
     const message = fieldError(field);
-    return message ? <p className="mt-1 text-xs text-red-600">{message}</p> : null;
+    return message ? <p className="mt-1 text-xs text-red-700">{message}</p> : null;
   };
 
   return (
@@ -249,19 +250,7 @@ export default function CourseCreateForm() {
               ))}
             </select>
             {categoryLoadError ? (
-              <div
-                role="alert"
-                className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-              >
-                <span>{categoryLoadError}</span>
-                <button
-                  type="button"
-                  onClick={loadCategories}
-                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 transition hover:bg-red-100"
-                >
-                  Thử lại
-                </button>
-              </div>
+              <ErrorState message={categoryLoadError} onRetry={loadCategories} />
             ) : null}
             {renderError("category_id")}
           </div>
@@ -430,13 +419,13 @@ export default function CourseCreateForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="ui-btn ui-btn-primary"
         >
           {isSubmitting ? "Đang tạo..." : "Tạo khóa học"}
         </button>
         <Link
           href="/dashboard/teacher"
-          className="rounded-xl border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+          className="ui-btn ui-btn-outline"
         >
           Hủy
         </Link>

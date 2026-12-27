@@ -6,10 +6,10 @@ import { practiceTestService } from "@/services/practice-test.service";
 export function useSubmitAttempt() {
   const [loading, setLoading] = useState(false);
 
-  const submit = async (attemptId: string) => {
+  const submit = async (attemptId: string, timeSpentSeconds?: number) => {
     setLoading(true);
     try {
-      await practiceTestService.submitAttempt(attemptId);
+      await practiceTestService.submitAttempt(attemptId, timeSpentSeconds);
       return true;
     } catch (error) {
       notify.error(

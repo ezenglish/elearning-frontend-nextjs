@@ -29,7 +29,7 @@ export function ExamTopBar({
   const { formatted } = useTimer(durationMinutes, onSubmit);
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between bg-[#2B6BF3] px-4 text-white shadow-md z-10 relative">
+    <header className="flex h-14 shrink-0 items-center justify-between bg-primary px-4 text-white shadow-md z-10 relative">
       <div className="flex items-center gap-4">
         <Button 
           variant="ghost" 
@@ -69,11 +69,11 @@ export function ExamTopBar({
 
         <div className="flex items-center gap-1 sm:gap-2 bg-white rounded-full px-2 sm:px-3 py-1 text-xs sm:text-sm font-bold text-gray-800">
           <span>{answeredCount}</span>
-          <span className="text-gray-400">/</span>
+          <span className="text-slate-500">/</span>
           <span className="text-gray-500">{totalQuestions}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#2B6BF3] rounded-full px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold text-white border border-white/20">
+        <div className="flex items-center gap-1.5 bg-primary rounded-full px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold text-white border border-white/20">
           <Clock className="h-3.5 w-3.5" />
           <span className="font-mono">{formatted}</span>
         </div>
@@ -81,7 +81,7 @@ export function ExamTopBar({
         <Button
           onClick={onSubmit}
           disabled={submitting}
-          className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-semibold h-8 px-3 sm:px-4 text-xs sm:text-sm transition-colors border-none"
+          className="bg-amber-500 hover:bg-amber-600 text-white font-semibold h-8 px-3 sm:px-4 text-xs sm:text-sm transition-colors border-none"
         >
           {submitting ? (
             "Submitting..."

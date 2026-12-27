@@ -30,6 +30,11 @@ export function useAnswer(attemptId: string | null, disabled = false) {
     [attemptId, disabled],
   );
 
+  /** Fill in answers saved earlier. Anything chosen on this screen wins. */
+  const restoreAnswers = useCallback((saved: Record<string, string>) => {
+    setAnswers((prev) => ({ ...saved, ...prev }));
+  }, []);
+
   // Wait for all pending answer saves. Throws if any save failed.
   const waitForPendingAnswers = useCallback(async (): Promise<void> => {
     const pending = [...pendingAnswersRef.current];
@@ -48,5 +53,5 @@ export function useAnswer(attemptId: string | null, disabled = false) {
     setSaveError(null);
   }, []);
 
-  return { answers, selectAnswer, waitForPendingAnswers, saveError, clearSaveError };
+  return { answers, selectAnswer, restoreAnswers, waitForPendingAnswers, saveError, clearSaveError };
 }

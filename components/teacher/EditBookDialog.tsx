@@ -23,7 +23,7 @@ export type EditableBook = {
   description?: string | null;
 };
 
-const inputClass = "rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]";
+const inputClass = "rounded-xl border-gray-200 focus-visible:ring-primary";
 
 /** Mount it when a book is chosen; it starts with that book's values. */
 export default function EditBookDialog({
@@ -72,7 +72,7 @@ export default function EditBookDialog({
 
   return (
     <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Sửa bộ đề</DialogTitle>
         </DialogHeader>
@@ -96,10 +96,10 @@ export default function EditBookDialog({
             <Input id="edit-book-description" value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
           </div>
           <DialogFooter className="mt-6 gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+            <Button type="button" variant="outline" onClick={onClose}>
               Hủy
             </Button>
-            <Button type="submit" disabled={saving} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+            <Button type="submit" disabled={saving}>
               {saving ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </DialogFooter>

@@ -63,7 +63,7 @@ export function QuestionNavigatorDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Danh sách câu hỏi"
-        className="fixed right-0 top-0 h-full w-80 bg-white shadow-2xl z-50 flex flex-col animate-slide-in-right"
+        className="fixed right-0 top-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 flex flex-col animate-slide-in-right"
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
@@ -71,7 +71,7 @@ export function QuestionNavigatorDrawer({
           <button
             onClick={onClose}
             aria-label="Đóng danh sách câu hỏi"
-            className="p-1.5 hover:bg-gray-200 rounded-lg transition-colors"
+            className="flex h-11 w-11 items-center justify-center hover:bg-gray-200 rounded-lg transition-colors"
           >
             <X className="h-5 w-5 text-gray-500" />
           </button>
@@ -87,11 +87,11 @@ export function QuestionNavigatorDrawer({
             {mode === "review" ? (
               <>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-green-500" />
+                  <div className="w-4 h-4 rounded bg-emerald-700" />
                   <span>Đúng</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-red-500" />
+                  <div className="w-4 h-4 rounded bg-red-600" />
                   <span>Sai</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -102,7 +102,7 @@ export function QuestionNavigatorDrawer({
             ) : (
               <>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-green-500" />
+                  <div className="w-4 h-4 rounded bg-emerald-700" />
                   <span>Đã trả lời</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -129,23 +129,23 @@ export function QuestionNavigatorDrawer({
                     const qNum = questionNumberMap[q.question_id];
                     const isCurrentQuestion = q.question_id === currentQuestionId;
 
-                    let buttonClass = "w-10 h-10 rounded-md text-sm font-medium transition-all flex items-center justify-center ";
+                    let buttonClass = "h-11 w-11 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center ";
 
                     if (isCurrentQuestion) {
                       buttonClass += "bg-blue-500 text-white ring-2 ring-blue-300";
                     } else if (mode === "review") {
                       const status = getQuestionStatus(q.question_id, q.options);
                       if (status === "correct") {
-                        buttonClass += "bg-green-500 text-white hover:bg-green-600";
+                        buttonClass += "bg-emerald-700 text-white hover:bg-emerald-800";
                       } else if (status === "wrong") {
-                        buttonClass += "bg-red-500 text-white hover:bg-red-600";
+                        buttonClass += "bg-red-600 text-white hover:bg-red-700";
                       } else {
                         buttonClass += "bg-gray-200 text-gray-600 hover:bg-gray-300";
                       }
                     } else {
                       const isAnswered = !!userAnswers[q.question_id];
                       if (isAnswered) {
-                        buttonClass += "bg-green-500 text-white hover:bg-green-600";
+                        buttonClass += "bg-emerald-700 text-white hover:bg-emerald-800";
                       } else {
                         buttonClass += "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200";
                       }

@@ -1,8 +1,10 @@
 import Image from "next/image";
+import { Check } from "lucide-react";
+import { CONTACT_URL } from "@/constants/contact";
 
 export default function LearningExperience() {
   return (
-    <section className="section-spacing">
+    <section className="section-spacing border-y border-border bg-slate-50">
       <div className="section-container grid items-center gap-8 lg:grid-cols-2">
         <div className="relative">
           <div className="soft-card overflow-hidden">
@@ -11,18 +13,13 @@ export default function LearningExperience() {
               alt="Trải nghiệm lớp học trực tuyến"
               width={1200}
               height={800}
-              className="h-[420px] w-full object-cover"
+              className="aspect-[3/2] w-full object-cover"
             />
-          </div>
-          <div className="soft-card absolute -right-2 -top-5 p-4 sm:-right-5">
-            <p className="text-xs text-slate-500">Hiệu suất lớp học trực tiếp</p>
-            <p className="text-lg font-bold text-slate-900">98% mức độ tương tác</p>
           </div>
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-blue-600">Trải nghiệm học tập</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Cảm giác như được kèm riêng, nhưng ở quy mô trực tuyến
           </h2>
           <p className="mt-4 text-slate-600">
@@ -32,14 +29,14 @@ export default function LearningExperience() {
           </p>
 
           <ul className="mt-6 space-y-3 text-sm text-slate-700">
-            <li>✓ Tình huống giao tiếp thực tế và role-play theo chủ đề</li>
-            <li>✓ Kế hoạch học cá nhân theo trình độ và mục tiêu</li>
-            <li>✓ Workshop trực tiếp hằng tuần với giảng viên chứng chỉ</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Tình huống giao tiếp thực tế và role-play theo chủ đề</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Kế hoạch học cá nhân theo trình độ và mục tiêu</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Workshop trực tiếp hằng tuần với giảng viên chứng chỉ</li>
           </ul>
 
-          <button className="mt-7 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700">
+          <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className="btn-primary mt-7 h-12">
             Đặt lịch kiểm tra trình độ miễn phí
-          </button>
+          </a>
         </div>
       </div>
     </section>

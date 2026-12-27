@@ -30,24 +30,25 @@ export default function AuthInput({
         <input
           id={id}
           type={actualType}
-          className={`h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#2B6BF3]/40 ${
-            error ? "border-red-300 focus:border-red-400" : "border-slate-300"
+          className={`h-12 w-full rounded-xl border bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-500 focus:ring-2 focus:ring-primary/40 ${
+            error ? "border-red-500" : "border-slate-300"
           } ${isPassword ? "pr-12" : ""} ${className ?? ""}`}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
           {...props}
         />
         {isPassword ? (
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+            className="absolute right-1 top-1/2 h-10 -translate-y-1/2 rounded-lg px-3 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           >
             {showPassword ? "Ẩn" : "Hiện"}
           </button>
         ) : null}
       </div>
-      <p className="mt-1.5 min-h-5 text-xs text-red-500">{error ?? ""}</p>
+      <p id={`${id}-error`} className="mt-1 min-h-5 text-sm text-red-700">{error ?? ""}</p>
     </div>
   );
 }

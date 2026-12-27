@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { storage } from "@/lib/storage";
 import { notify } from "@/lib/notify";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -51,7 +52,7 @@ function Field({
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
       {children}
-      <span className="mt-1.5 block min-h-4 text-xs text-red-500">{error ?? ""}</span>
+      <span className="mt-1.5 block min-h-5 text-sm text-red-700">{error ?? ""}</span>
     </label>
   );
 }
@@ -82,11 +83,7 @@ function Input({
       onBlur={onBlur}
       placeholder={placeholder}
       aria-invalid={invalid || undefined}
-      className={`h-12 w-full rounded-xl border px-4 text-sm text-slate-900 outline-none transition focus:ring-2 ${
-        invalid
-          ? "border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-red-200"
-          : "border-slate-300 focus:border-blue-500 focus:ring-blue-200"
-      } ${readOnly ? "bg-slate-100 text-slate-500" : "bg-white"}`}
+      className={`ui-field h-12 ${readOnly ? "bg-slate-100 text-slate-600" : ""}`}
     />
   );
 }
@@ -166,30 +163,23 @@ export default function ProfileForm({ email }: { email: string }) {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="soft-card p-5 sm:p-6">
       <h2 className="text-xl font-bold tracking-tight text-slate-900">Cập nhật hồ sơ</h2>
       <p className="mt-1 text-sm text-slate-600">
         Thông tin này giúp trung tâm liên hệ và hỗ trợ bạn.
       </p>
 
       {status === "loading" ? (
-        <div className="mt-6 h-64 animate-pulse rounded-xl bg-slate-100" />
+        <div className="mt-6 h-64 animate-pulse rounded-xl bg-slate-200" />
       ) : status === "error" ? (
-        <div
-          role="alert"
-          className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          <span>Không thể tải hồ sơ. Vui lòng thử lại.</span>
-          <button
-            type="button"
-            onClick={() => {
+        <div className="mt-6">
+          <ErrorState
+            message="Không thể tải hồ sơ. Vui lòng thử lại."
+            onRetry={() => {
               setStatus("loading");
               setReloadKey((key) => key + 1);
             }}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold"
-          >
-            Thử lại
-          </button>
+          />
         </div>
       ) : (
         <>
@@ -223,7 +213,7 @@ export default function ProfileForm({ email }: { email: string }) {
               onChange={(event) => update("bio", event.target.value)}
               rows={4}
               maxLength={2000}
-              className="w-full rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+              className="ui-field py-3"
               placeholder="Chia sẻ mục tiêu hoặc thói quen học tập của bạn..."
             />
           </Field>
@@ -233,14 +223,14 @@ export default function ProfileForm({ email }: { email: string }) {
               type="button"
               onClick={onSave}
               disabled={isSaving || !isDirty}
-              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+              className="ui-btn ui-btn-primary ui-btn-lg"
             >
               {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+              className="ui-btn ui-btn-outline ui-btn-lg"
             >
               Hủy bỏ
             </button>

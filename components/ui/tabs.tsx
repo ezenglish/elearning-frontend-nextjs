@@ -36,7 +36,8 @@ function Tabs({ defaultValue, value, onValueChange, className = "", children, ..
 function TabsList({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`inline-flex h-10 items-center justify-center rounded-md bg-gray-100 p-1 text-gray-500 ${className}`}
+      className={`flex min-h-11 w-fit max-w-full items-center overflow-x-auto rounded-xl bg-slate-100 p-1 text-slate-600 ${className}`}
+      role="tablist"
       {...props}
     />
   )
@@ -53,8 +54,10 @@ function TabsTrigger({ value, className = "", ...props }: TabsTriggerProps) {
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${
-        isSelected ? "bg-white text-gray-900 shadow-sm" : ""
+      role="tab"
+      aria-selected={isSelected}
+      className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+        isSelected ? "bg-white text-primary-hover shadow-sm" : "hover:text-slate-900"
       } ${className}`}
       onClick={() => onValueChange(value)}
       {...props}
@@ -71,7 +74,7 @@ function TabsContent({ value, className = "", ...props }: TabsContentProps) {
   if (selectedValue !== value) return null
   return (
     <div
-      className={`mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${className}`}
+      className={`mt-4 ${className}`}
       {...props}
     />
   )

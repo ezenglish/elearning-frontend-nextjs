@@ -22,7 +22,7 @@ const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; cla
   SCHEDULE_CHANGED: {
     label: "Lịch học",
     icon: CalendarClock,
-    className: "bg-blue-50 text-blue-600",
+    className: "bg-blue-50 text-primary-hover",
   },
   SESSION_CANCELLED: {
     label: "Hủy buổi học",
@@ -121,7 +121,7 @@ function NotificationItem({
         <span className="mt-0.5 block text-xs leading-5 text-slate-600">
           {notification.message}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-slate-400">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-500">
           <span>{meta.label}</span>
           <span aria-hidden="true">•</span>
           <span>{formatRelativeTime(notification.createdAt)}</span>
@@ -220,7 +220,7 @@ export default function NotificationBell() {
       >
         <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
         {unreadCount > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold leading-none text-white">
             {badgeText}
           </span>
         ) : null}
@@ -239,7 +239,7 @@ export default function NotificationBell() {
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900">Thông báo</h2>
               {unreadCount > 0 ? (
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
                   {unreadCount} chưa đọc
                 </span>
               ) : null}
@@ -258,7 +258,7 @@ export default function NotificationBell() {
 
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                 <BellOff className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-semibold text-slate-700">

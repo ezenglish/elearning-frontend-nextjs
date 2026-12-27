@@ -108,7 +108,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
   return createPortal(
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4">
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+        className="fixed inset-0 bg-slate-900/50"
         onClick={() => onOpenChange(false)}
         aria-hidden="true"
       />
@@ -117,14 +117,14 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto border bg-white p-6 shadow-lg outline-none sm:rounded-lg ${className}`}
+        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-2xl border bg-white p-5 shadow-2xl outline-none sm:p-6 ${className}`}
         {...props}
       >
         {children}
         <button
           type="button"
           aria-label="Đóng"
-          className="absolute right-4 top-4 rounded-md opacity-70 transition hover:bg-slate-100 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           onClick={() => onOpenChange(false)}
         >
           <X className="h-4 w-4" />
@@ -140,11 +140,11 @@ function DialogHeader({ className = "", ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 function DialogFooter({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 ${className}`} {...props} />
+  return <div className={`flex flex-col-reverse gap-2 sm:flex-row sm:justify-end ${className}`} {...props} />
 }
 
 function DialogTitle({ className = "", ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={`text-lg font-semibold leading-none tracking-tight ${className}`} {...props} />
+  return <h2 className={`pr-8 text-lg font-bold leading-snug text-slate-900 ${className}`} {...props} />
 }
 
 function DialogDescription({ className = "", ...props }: React.HTMLAttributes<HTMLParagraphElement>) {

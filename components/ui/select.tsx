@@ -1,15 +1,18 @@
 import * as React from "react"
+import { ChevronDown } from "lucide-react"
 
-const Select = ({ children, value, onValueChange }: any) => {
+const Select = ({ children, value, onValueChange, className = "", ...props }: any) => {
   return (
     <div className="relative">
       <select
-        className="flex h-10 w-full appearance-none rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        {...props}
+        className={`ui-field h-11 appearance-none pr-9 ${className}`}
         value={value}
         onChange={(e) => onValueChange && onValueChange(e.target.value)}
       >
         {children}
       </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-slate-500" aria-hidden="true" />
     </div>
   )
 }

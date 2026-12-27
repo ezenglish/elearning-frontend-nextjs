@@ -35,10 +35,10 @@ export default function AnswerOption({
       className += "border-slate-200 bg-white text-slate-700";
     }
   } else if (isSelected) {
-    className += "border-[#2B6BF3] bg-[#2B6BF3]/5 text-[#1F2937] shadow-sm";
+    className += "border-primary bg-primary/5 text-slate-800 shadow-sm";
   } else {
     className +=
-      "border-slate-200 bg-white text-slate-700 hover:border-[#2B6BF3]/40 hover:bg-[#2B6BF3]/5";
+      "border-slate-200 bg-white text-slate-700 hover:border-primary/40 hover:bg-primary/5";
   }
 
   return (
@@ -55,7 +55,7 @@ export default function AnswerOption({
             : showResult && isWrong
               ? "bg-red-500 text-white"
               : isSelected
-                ? "bg-[#2B6BF3] text-white"
+                ? "bg-primary text-white"
                 : "bg-slate-100 text-slate-600"
         }`}
       >

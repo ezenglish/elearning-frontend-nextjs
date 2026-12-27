@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Star, Volume2 } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -243,67 +246,55 @@ export default function FlashcardStudyPage({ params }: PageProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [flipCard, goToNext, goToPrevious]);
 
-  const studySetTitle = studySet?.title || "Study Set";
+  const studySetTitle = studySet?.title || "Bộ thẻ";
   const studySetDescription = studySet?.description?.trim();
   const totalTerms = studySet?.total_terms || cards.length;
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Flashcard Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
-      <div className="min-h-[calc(100vh-8rem)] rounded-[2rem] bg-[#f6f7fb] px-4 py-6 sm:px-6 lg:px-8">
+    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Học bằng flashcard" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+      <div>
         {isLoading ? (
-          <div className="flex justify-center py-20">
-            <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-          </div>
+          <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
+        </div>
         ) : loadError ? (
-          <div
-            role="alert"
-            className="mx-auto flex max-w-2xl flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={() => setRetryKey((key) => key + 1)}
-              className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-            >
-              Thử lại
-            </button>
-          </div>
+          <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
         ) : !currentCard ? (
-          <div className="mx-auto max-w-2xl rounded-[2rem] bg-white p-10 text-center shadow-[0_12px_30px_rgba(15,23,42,0.10)]">
-            <h1 className="text-xl font-bold text-slate-900">Chưa có flashcard để học</h1>
-            <Link href={`/dashboard/student/flashcards/${setId}`} className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+          <div className="mx-auto max-w-2xl rounded-2xl bg-white p-10 text-center shadow-sm">
+            <h2 className="text-xl font-bold text-slate-900">Chưa có flashcard để học</h2>
+            <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-primary ui-btn-lg mt-4">
               Quay lại Study Set
             </Link>
           </div>
         ) : isFinished ? (
-          <div className="mx-auto max-w-3xl rounded-[2rem] bg-white p-8 text-center shadow-[0_12px_30px_rgba(15,23,42,0.12)] sm:p-12">
-            <div className="text-6xl">🎉</div>
-            <h1 className="mt-5 text-3xl font-black text-slate-900">Congratulations!</h1>
-            <p className="mt-3 text-slate-500">You finished</p>
-            <h2 className="mt-2 text-2xl font-bold text-blue-600">{studySetTitle}</h2>
+          <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-center shadow-sm sm:p-12">
+            <h2 className="mt-5 text-3xl font-bold text-slate-900">Hoàn thành bộ thẻ</h2>
+            <h2 className="mt-2 text-2xl font-bold text-blue-700">{studySetTitle}</h2>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl bg-slate-50 p-5">
-                <p className="text-sm font-semibold text-slate-500">Completed</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">
+                <p className="text-sm font-semibold text-slate-500">Số thẻ đã học</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">
                   {cards.length}/{cards.length}
                 </p>
               </div>
               <div className="rounded-2xl bg-slate-50 p-5">
-                <p className="text-sm font-semibold text-slate-500">Accuracy</p>
-                <p className="mt-2 text-3xl font-black text-emerald-600">{accuracy}%</p>
+                <p className="text-sm font-semibold text-slate-500">Tỉ lệ nhớ</p>
+                <p className="mt-2 text-3xl font-bold text-emerald-700">{accuracy}%</p>
               </div>
             </div>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <button onClick={restart} className="rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800">
-                Restart
+              <button onClick={restart} className="ui-btn ui-btn-outline ui-btn-lg">
+                Học lại từ đầu
               </button>
-              <Link href={`/dashboard/student/flashcards/${setId}/learn`} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300">
-                Learn Mode
+              <Link href={`/dashboard/student/flashcards/${setId}/learn`} className="ui-btn ui-btn-outline ui-btn-lg">
+                Học theo câu hỏi
               </Link>
-              <Link href={`/dashboard/student/flashcards/${setId}/test`} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300">
-                Test
+              <Link href={`/dashboard/student/flashcards/${setId}/test`} className="ui-btn ui-btn-outline ui-btn-lg">
+                Kiểm tra
               </Link>
             </div>
           </div>
@@ -311,28 +302,28 @@ export default function FlashcardStudyPage({ params }: PageProps) {
           <div className="mx-auto max-w-5xl space-y-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                  ← Study Set Detail
+                <Link href={`/dashboard/student/flashcards/${setId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Về bộ thẻ
                 </Link>
-                <h1 className="mt-3 text-2xl font-black text-slate-900 sm:text-3xl">{studySetTitle}</h1>
+                <h2 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">{studySetTitle}</h2>
                 <p className="mt-2 text-sm font-semibold text-slate-500">
-                  {totalTerms} Terms{studySetDescription ? ` • ${studySetDescription}` : ""}
+                  {totalTerms} từ{studySetDescription ? `. ${studySetDescription}` : ""}
                 </p>
-                <p className="mt-3 text-sm font-bold uppercase tracking-[0.18em] text-blue-500">Flashcard Mode</p>
               </div>
 
-              <div className="grid gap-2 rounded-2xl bg-white p-4 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3 lg:min-w-[360px]">
+              <div className="grid gap-2 soft-card p-4 text-sm font-semibold text-slate-600  sm:grid-cols-3 lg:min-w-[360px]">
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={isShuffle} onChange={handleShuffleChange} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
-                  Shuffle
+                  <input type="checkbox" checked={isShuffle} onChange={handleShuffleChange} className="h-4 w-4 rounded border-slate-300 text-blue-700" />
+                  Xáo trộn
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={isAutoPlay} onChange={() => setIsAutoPlay((value) => !value)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
-                  Auto Play
+                  <input type="checkbox" checked={isAutoPlay} onChange={() => setIsAutoPlay((value) => !value)} className="h-4 w-4 rounded border-slate-300 text-blue-700" />
+                  Tự động lật
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={hideDefinition} onChange={() => setHideDefinition((value) => !value)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
-                  Hide Definition
+                  <input type="checkbox" checked={hideDefinition} onChange={() => setHideDefinition((value) => !value)} className="h-4 w-4 rounded border-slate-300 text-blue-700" />
+                  Ẩn nghĩa
                 </label>
               </div>
             </div>
@@ -340,12 +331,12 @@ export default function FlashcardStudyPage({ params }: PageProps) {
             <div className="mx-auto max-w-3xl space-y-3">
               <div className="flex items-center justify-between text-sm font-bold text-slate-600">
                 <span>
-                  Card {currentIndex + 1} of {cards.length}
+                  Thẻ {currentIndex + 1} / {cards.length}
                 </span>
                 <span>{progress}%</span>
               </div>
               <div className="h-3 rounded-full bg-slate-200">
-                <div className="h-3 rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 transition-all duration-300" style={{ width: `${progress}%` }} />
+                <div className="h-3 rounded-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -353,20 +344,21 @@ export default function FlashcardStudyPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={toggleStar}
-                className={`rounded-full px-4 py-2 text-sm font-black shadow-sm transition ${
-                  starredIds.has(currentCard.term_id) ? "bg-amber-400 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200 hover:text-amber-500"
+                className={`rounded-full px-4 py-2 text-sm font-bold shadow-sm transition ${
+                  starredIds.has(currentCard.term_id) ? "bg-amber-400 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200 hover:text-amber-700"
                 }`}
-                aria-label="Star current card"
+                aria-label="Đánh dấu sao thẻ này"
+                aria-pressed={starredIds.has(currentCard.term_id)}
               >
-                ★
+                <Star className={`h-5 w-5 ${starredIds.has(currentCard.term_id) ? "fill-current" : ""}`} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => playAudio(currentCard)}
-                className="rounded-full bg-white px-4 py-2 text-sm font-black text-blue-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-blue-50"
-                aria-label="Play pronunciation"
+                className="rounded-full bg-white px-4 py-2 text-sm font-bold text-blue-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-blue-50"
+                aria-label="Nghe phát âm"
               >
-                🔊
+                <Volume2 className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -374,33 +366,30 @@ export default function FlashcardStudyPage({ params }: PageProps) {
               type="button"
               onClick={flipCard}
               className="group mx-auto block h-[300px] w-full max-w-3xl cursor-pointer [perspective:1200px] sm:h-[330px]"
-              aria-label="Flip flashcard"
+              aria-label="Lật thẻ"
             >
-              <div className={`relative h-full w-full transition-transform duration-[380ms] [transform-style:preserve-3d] group-hover:scale-[1.01] ${isFlipped ? "[transform:rotateY(180deg)]" : ""}`}>
-                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[2rem] border border-slate-100 bg-white p-6 text-center shadow-[0_12px_30px_rgba(15,23,42,0.12)] [backface-visibility:hidden] sm:p-8">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-500">Mặt trước</p>
+              <div className={`relative h-full w-full transition-transform duration-[380ms] [transform-style:preserve-3d] ${isFlipped ? "[transform:rotateY(180deg)]" : ""}`}>
+                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm [backface-visibility:hidden] sm:p-8">
+                  <p className="text-xs font-semibold text-blue-700">Mặt trước</p>
                   <div className="mt-7 flex items-center gap-3">
-                    <h2 className="text-4xl font-black text-slate-900 sm:text-5xl">{currentCard.term}</h2>
-                    <span className="text-2xl" aria-hidden="true">
-                      🔊
-                    </span>
+                    <h2 className="text-4xl font-bold text-slate-900 sm:text-5xl">{currentCard.term}</h2>
                   </div>
-                  {currentCard.pronunciation && <p className="mt-4 text-xl font-semibold text-blue-600">{currentCard.pronunciation}</p>}
-                  {currentCard.part_of_speech && <p className="mt-3 rounded-full bg-slate-100 px-3 py-1 text-sm font-black uppercase text-slate-500">{currentCard.part_of_speech}</p>}
-                  <p className="mt-7 text-sm font-medium text-slate-400">Click hoặc Space để lật thẻ</p>
+                  {currentCard.pronunciation && <p className="mt-4 text-xl font-semibold text-blue-700">{currentCard.pronunciation}</p>}
+                  {currentCard.part_of_speech && <p className="mt-3 rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-500">{currentCard.part_of_speech}</p>}
+                  <p className="mt-7 text-sm font-medium text-slate-500">Bấm vào thẻ để lật</p>
                 </div>
 
-                <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto rounded-[2rem] border border-blue-100 bg-white p-6 text-center shadow-[0_12px_30px_rgba(15,23,42,0.12)] [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-500">Mặt sau</p>
-                  <h2 className="mt-4 text-3xl font-black text-slate-900 sm:text-4xl">{currentCard.term}</h2>
+                <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto rounded-2xl border border-blue-100 bg-white p-6 text-center shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-8">
+                  <p className="text-xs font-semibold text-blue-700">Mặt sau</p>
+                  <h2 className="mt-4 text-3xl font-bold text-slate-900 sm:text-4xl">{currentCard.term}</h2>
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                    {currentCard.part_of_speech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black uppercase text-slate-500">{currentCard.part_of_speech}</span>}
-                    {currentCard.pronunciation && <span className="text-base font-semibold text-blue-600">{currentCard.pronunciation}</span>}
+                    {currentCard.part_of_speech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{currentCard.part_of_speech}</span>}
+                    {currentCard.pronunciation && <span className="text-base font-semibold text-blue-700">{currentCard.pronunciation}</span>}
                   </div>
                   <p className="mt-5 text-2xl font-bold text-slate-800 sm:text-3xl">{hideDefinition ? "••••••" : currentCard.definition}</p>
                   {currentCard.example && (
                     <div className="mt-6 w-full rounded-2xl bg-slate-50 p-4 text-left">
-                      <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Example</p>
+                      <p className="text-xs font-bold text-slate-500">Ví dụ</p>
                       <p className="mt-2 text-sm italic text-slate-700">{currentCard.example}</p>
                       {currentCard.example_translation && <p className="mt-2 text-sm font-medium text-slate-500">&ldquo;{currentCard.example_translation}&rdquo;</p>}
                     </div>
@@ -412,38 +401,36 @@ export default function FlashcardStudyPage({ params }: PageProps) {
             <div className="mx-auto flex max-w-3xl flex-col gap-6 sm:gap-8">
               {isFlipped && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <button onClick={() => submitReview(1)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-rose-100 transition hover:bg-rose-50 hover:ring-rose-200">
-                    <span className="block text-xs font-black uppercase tracking-wider text-rose-500">Again</span>
-                    <span className="mt-1 block text-[10px] text-rose-400">Not remembered</span>
+                  <button onClick={() => submitReview(1)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-red-100 transition hover:bg-red-50 hover:ring-red-200">
+                    <span className="block text-xs font-bold text-red-700">Quên</span>
+                    <span className="mt-1 block text-xs text-red-700">Chưa nhớ được</span>
                   </button>
-                  <button onClick={() => submitReview(2)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-orange-100 transition hover:bg-orange-50 hover:ring-orange-200">
-                    <span className="block text-xs font-black uppercase tracking-wider text-orange-500">Hard</span>
-                    <span className="mt-1 block text-[10px] text-orange-400">Recalled with effort</span>
+                  <button onClick={() => submitReview(2)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-amber-100 transition hover:bg-amber-50 hover:ring-amber-200">
+                    <span className="block text-xs font-bold text-amber-700">Khó</span>
+                    <span className="mt-1 block text-xs text-amber-700">Nhớ nhưng mất công</span>
                   </button>
                   <button onClick={() => submitReview(3)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-blue-100 transition hover:bg-blue-50 hover:ring-blue-200">
-                    <span className="block text-xs font-black uppercase tracking-wider text-blue-500">Good</span>
-                    <span className="mt-1 block text-[10px] text-blue-400">Recalled correctly</span>
+                    <span className="block text-xs font-bold text-blue-700">Tốt</span>
+                    <span className="mt-1 block text-xs text-blue-700">Nhớ đúng</span>
                   </button>
                   <button onClick={() => submitReview(5)} className="group relative overflow-hidden rounded-2xl bg-white p-4 text-center ring-1 ring-emerald-100 transition hover:bg-emerald-50 hover:ring-emerald-200">
-                    <span className="block text-xs font-black uppercase tracking-wider text-emerald-500">Easy</span>
-                    <span className="mt-1 block text-[10px] text-emerald-400">Instantly recalled</span>
+                    <span className="block text-xs font-bold text-emerald-700">Dễ</span>
+                    <span className="mt-1 block text-xs text-emerald-700">Nhớ ngay</span>
                   </button>
                 </div>
               )}
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
-                  <button onClick={goToPrevious} disabled={currentIndex === 0} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 disabled:cursor-not-allowed disabled:opacity-40 sm:px-6">
-                    <span className="hidden sm:inline">← Previous</span>
-                    <span className="sm:hidden">◀</span>
+                  <button onClick={goToPrevious} disabled={currentIndex === 0} className="ui-btn ui-btn-outline ui-btn-lg">
+                    Trước
                   </button>
-                  <button onClick={flipCard} className="rounded-2xl bg-slate-900 px-4 py-3 text-base font-black text-white shadow-sm transition hover:bg-slate-800 sm:px-8">
-                    {isFlipped ? "Show Term" : "Flip"}
+                  <button onClick={flipCard} className="ui-btn ui-btn-outline ui-btn-lg">
+                    {isFlipped ? "Xem từ" : "Lật thẻ"}
                   </button>
                   {!isFlipped && (
-                    <button onClick={goToNext} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-black text-slate-700 shadow-sm transition hover:border-blue-300 sm:px-6">
-                      <span className="hidden sm:inline">Skip →</span>
-                      <span className="sm:hidden">▶</span>
+                    <button onClick={goToNext} className="ui-btn ui-btn-outline ui-btn-lg">
+                      Bỏ qua
                     </button>
                   )}
                 </div>
@@ -454,15 +441,15 @@ export default function FlashcardStudyPage({ params }: PageProps) {
                     masteredIds.has(currentCard.term_id) ? "bg-emerald-500 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
                   }`}
                 >
-                  {masteredIds.has(currentCard.term_id) ? "✓ Mastered" : "Mark as Mastered"}
+                  {masteredIds.has(currentCard.term_id) ? "Đã thuộc" : "Đánh dấu đã thuộc"}
                 </button>
               </div>
             </div>
 
-            <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 text-xs font-semibold text-slate-500">
-              <span className="rounded-full bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">← Previous</span>
-              <span className="rounded-full bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">→ Next</span>
-              <span className="rounded-full bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">Space Flip</span>
+            <div className="mx-auto hidden max-w-3xl flex-wrap justify-center gap-6 text-sm text-slate-600 md:flex">
+              <span>Phím ←: thẻ trước</span>
+              <span>Phím →: thẻ sau</span>
+              <span>Phím cách: lật thẻ</span>
             </div>
           </div>
         )}

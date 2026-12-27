@@ -7,19 +7,17 @@ import LearningExperience from "@/components/LearningExperience";
 import Pricing from "@/components/Pricing";
 import SocialProof from "@/components/SocialProof";
 import Testimonials from "@/components/Testimonials";
-import ToeicCourses from "@/components/ToeicCourses";
 
 export default function Home() {
   return (
     <div id="trang-chu" className="bg-slate-50 text-slate-900">
       <Hero />
-      <ToeicCourses />
       <SocialProof />
-      <Courses />
       <Features />
+      <Pricing />
+      <Courses />
       <LearningExperience />
       <Testimonials />
-      <Pricing />
       <FAQ />
       <CTA />
     </div>

@@ -1,8 +1,11 @@
 "use client";
 
+import { ArrowLeft, BookOpen, Plus, Trash2 } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
@@ -12,44 +15,6 @@ import { classService } from "@/services/class";
 import { ClassDetails, StudentInClass } from "@/types/class";
 import AddStudentModal from "@/components/teacher/AddStudentModal";
 import ClassSessionsView from "@/components/teacher/ClassSessionsView";
-
-// Icons
-function ArrowLeftIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m12 19-7-7 7-7" />
-      <path d="M19 12H5" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 6h18" />
-      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-    </svg>
-  );
-}
-
-function BookOpenIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-    </svg>
-  );
-}
 
 export default function ClassDetailsPage() {
   const params = useParams();
@@ -122,10 +87,14 @@ export default function ClassDetailsPage() {
       <DashboardLayout
         requiredRole="teacher"
         roleLabel="Giảng viên"
-        title="Đang tải..."
+        title="Lớp học"
         sidebarItems={TEACHER_SIDEBAR_ITEMS}
       >
-        <div className="text-center py-12 text-slate-500">Đang tải thông tin lớp...</div>
+        <div role="status" className="space-y-4">
+          <span className="sr-only">Đang tải thông tin lớp...</span>
+          <Skeleton className="h-12 rounded-xl" />
+          <Skeleton className="h-72 rounded-2xl" />
+        </div>
       </DashboardLayout>
     );
   }
@@ -140,22 +109,10 @@ export default function ClassDetailsPage() {
       >
         <div className="mx-auto max-w-xl">
           {loadError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{loadError}</span>
-              <button
-                type="button"
-                onClick={() => {
+            <ErrorState message={loadError} onRetry={() => {
                   setLoading(true);
                   fetchData();
-                }}
-                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-              >
-                Thử lại
-              </button>
-            </div>
+                }} />
           ) : (
             <p className="text-center text-slate-500">Không tìm thấy thông tin lớp học.</p>
           )}
@@ -168,55 +125,45 @@ export default function ClassDetailsPage() {
     <DashboardLayout
       requiredRole="teacher"
       roleLabel="Giảng viên"
-      title="Chi tiết lớp học"
-      subtitle={`Quản lý học viên và nội dung cho lớp ${classData.className}`}
+      title={classData.className}
+      subtitle="Quản lý học viên, buổi học và nội dung của lớp."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <div className="mb-6 flex items-center justify-between">
-        <Link
-          href="/dashboard/teacher/classes"
-          className="flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-800"
-        >
-          <ArrowLeftIcon />
-          Quay lại danh sách lớp
-        </Link>
-      </div>
+      <Link
+        href="/dashboard/teacher/classes"
+        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Danh sách lớp
+      </Link>
 
-      <div className="mb-6 flex gap-4 border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab("students")}
-          className={`pb-3 text-sm font-semibold transition-colors ${
-            activeTab === "students"
-              ? "border-b-2 border-blue-600 text-blue-600"
-              : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Danh sách học viên
-        </button>
-        <button
-          onClick={() => setActiveTab("sessions")}
-          className={`pb-3 text-sm font-semibold transition-colors ${
-            activeTab === "sessions"
-              ? "border-b-2 border-blue-600 text-blue-600"
-              : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Buổi học
-        </button>
-        <button
-          onClick={() => setActiveTab("content")}
-          className={`pb-3 text-sm font-semibold transition-colors ${
-            activeTab === "content"
-              ? "border-b-2 border-blue-600 text-blue-600"
-              : "text-slate-500 hover:text-slate-700"
-          }`}
-        >
-          Nội dung khóa học
-        </button>
+      <div role="tablist" aria-label="Nội dung lớp học" className="mb-6 flex gap-6 overflow-x-auto border-b border-border">
+        {(
+          [
+            ["students", "Học viên"],
+            ["sessions", "Buổi học"],
+            ["content", "Nội dung khóa học"],
+          ] as const
+        ).map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={`min-h-11 shrink-0 border-b-2 text-sm font-semibold transition-colors ${
+              activeTab === tab
+                ? "border-primary text-primary-hover"
+                : "border-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {activeTab === "students" && (
-        <section className="soft-card p-6">
+        <section className="soft-card p-5 sm:p-6">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Học viên ({students.length})</h2>
@@ -224,16 +171,16 @@ export default function ClassDetailsPage() {
             </div>
             <button 
               onClick={() => setIsAddStudentModalOpen(true)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700"
+              className="ui-btn ui-btn-primary"
             >
-              <PlusIcon />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Thêm học viên
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <table className="w-full min-w-[600px] text-left text-sm text-slate-600">
+              <thead className="bg-slate-50 text-sm text-slate-600">
                 <tr>
                   <th className="px-4 py-3 rounded-tl-xl font-semibold">Học viên</th>
                   <th className="px-4 py-3 font-semibold">Email</th>
@@ -245,12 +192,12 @@ export default function ClassDetailsPage() {
                 {students.map((student) => {
                   // Handle both nested `user` object and flattened backend response
                   const studentId = student.userId || student.user?.id || student.id;
-                  const fullName = student.user?.fullName || (student as any).fullName || "Unknown";
+                  const fullName = student.user?.fullName || (student as any).fullName || "Chưa có tên";
                   const email = student.user?.email || (student as any).email || "";
                   const avatar = student.user?.avatar || (student as any).avatar;
                   
                   return (
-                    <tr key={studentId || Math.random().toString()} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                    <tr key={studentId} className="border-b border-border hover:bg-slate-50/50 transition-colors">
                       <td className="px-4 py-4 font-medium text-slate-900">
                         <div className="flex items-center gap-3">
                           {avatar ? (
@@ -268,10 +215,10 @@ export default function ClassDetailsPage() {
                       <td className="px-4 py-4 text-right">
                         <button 
                           onClick={() => handleRemoveStudent(studentId)}
-                          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors" 
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-500 transition-colors" 
                           title="Xóa học viên"
-                        >
-                          <TrashIcon />
+                         aria-label={`Xóa ${fullName} khỏi lớp`}>
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
@@ -298,7 +245,7 @@ export default function ClassDetailsPage() {
       />
 
       {activeTab === "content" && (
-        <section className="soft-card p-6">
+        <section className="soft-card p-5 sm:p-6">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Nội dung khóa học ({classData.course})</h2>
@@ -307,9 +254,9 @@ export default function ClassDetailsPage() {
             {(classData as any).courseId && (
               <Link 
                 href={`/dashboard/teacher/courses/${(classData as any).courseId}`}
-                className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-slate-200 transition hover:bg-slate-800"
+                className="ui-btn ui-btn-primary"
               >
-                <BookOpenIcon />
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
                 Chỉnh sửa nội dung
               </Link>
             )}
@@ -318,7 +265,7 @@ export default function ClassDetailsPage() {
           <div className="space-y-3">
             <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-6 text-center text-sm text-blue-800">
               <p>Nội dung khóa học được kế thừa từ khóa học gốc.</p>
-              <p className="mt-2 text-slate-500">Để xem chi tiết hoặc chỉnh sửa các chương/bài giảng, vui lòng nhấn vào nút <strong>"Chỉnh sửa nội dung"</strong> ở góc trên bên phải.</p>
+              <p className="mt-2 text-slate-500">Để xem chi tiết hoặc chỉnh sửa các chương/bài giảng, vui lòng nhấn vào nút <strong>Chỉnh sửa nội dung</strong>.</p>
             </div>
           </div>
         </section>

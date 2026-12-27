@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={sending || !hydrated}
-              className="mt-3 w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+              className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
             >
               {sending ? "Đang gửi..." : "Gửi liên kết"}
             </button>

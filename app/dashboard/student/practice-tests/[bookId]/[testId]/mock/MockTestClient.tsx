@@ -4,18 +4,25 @@ import { practiceTestService } from "@/services/practice-test.service";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useExamTest } from "@/hooks/practice/useExamTest";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Send, Volume2, VolumeX, ChevronLeft, ChevronRight, Grid, Bookmark, Clock, X } from "lucide-react";
+import { AlertCircle, Volume2, VolumeX, ChevronLeft, ChevronRight, Grid, Clock, LogOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useAnswer } from "@/hooks/practice/useAnswer";
 import { useSubmitAttempt } from "@/hooks/practice/useSubmitAttempt";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { getApiErrorMessage } from "@/lib/api-error";
+import type { AttemptState } from "@/types/practice";
 
 interface MockTestClientProps {
   testId: string;
   attemptId: string;
   mode?: "mock" | "practice";
 }
+
+const practiceTimeKey = (attemptId: string) => `practice-time:${attemptId}`;
 
 function formatTime(seconds: number) {
   const h = Math.floor(seconds / 3600);
@@ -41,23 +48,29 @@ const getInstruction = (partNo: number) => {
 export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestClientProps) {
     const { meta, fullTest, loading, error } = useExamTest(testId, undefined, mode === "practice" ? "practice" : "exam");
   const router = useRouter();
+  const confirm = useConfirm();
   const params = useParams();
   const searchParams = useSearchParams();
   const bookId = params.bookId as string;
 
-  const type = searchParams.get("type");
-  const partsParam = searchParams.get("parts");
-  const partParam = searchParams.get("part"); // Param part số ít - dùng để chỉ part hiện tại cần hiển thị
+  // Optional starting part, from the practice intro page.
+  const partParam = Number(searchParams.get("part"));
 
   const [isSubmittingExam, setIsSubmittingExam] = useState(false);
   const { submit, loading: submitting } = useSubmitAttempt();
   const isSubmitting = submitting || isSubmittingExam;
-  const { answers, selectAnswer, waitForPendingAnswers, saveError, clearSaveError } = useAnswer(attemptId, isSubmitting);
+  const { answers, selectAnswer, restoreAnswers, waitForPendingAnswers, saveError, clearSaveError } = useAnswer(attemptId, isSubmitting);
   const submitGuardRef = useRef(false);
 
   const [timeLeft, setTimeLeft] = useState(7200);
-  // The countdown (and its auto-submit) only starts once the real time is known.
-  const [timerReady, setTimerReady] = useState(mode === "practice");
+  // Practice has no time limit: count the time spent, and keep it across visits.
+  const [timeSpent, setTimeSpent] = useState(0);
+  // When an exam ends. The countdown (and its auto-submit) only starts once this is known.
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const timerReady = deadline !== null;
+  const [showLeave, setShowLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const releaseGuard = useLeaveGuard(timerReady, () => setShowLeave(true));
   const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
@@ -68,110 +81,76 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     setShowScript(false);
   }, [activeGroupIndex]);
 
-  // Mock exams: the server knows when the attempt started, so reloading the
-  // page does not give the time back.
+  // The server owns the attempt: its parts, its saved answers and, for exams, the
+  // time left. Reloading or coming back later therefore loses nothing.
+  const [attempt, setAttempt] = useState<AttemptState | null>(null);
+  const [attemptError, setAttemptError] = useState<string | null>(null);
   useEffect(() => {
-    if (mode === "practice" || !attemptId) return;
+    if (!attemptId) return;
     let cancelled = false;
+    let retry = 0;
     const load = () =>
       practiceTestService
-        .getRemainingSeconds(attemptId)
-        .then((seconds) => {
+        .getAttempt(attemptId)
+        .then((state) => {
           if (cancelled) return;
-          setTimeLeft(seconds);
-          setTimerReady(true);
+          if (state.status === "completed" || state.status === "auto_submitted") {
+            router.replace(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
+            return;
+          }
+          if (state.status !== "in_progress") {
+            setAttemptError("Bài này đã được bỏ. Hãy quay lại danh sách đề để bắt đầu bài mới.");
+            return;
+          }
+          restoreAnswers(state.answers);
+          setAttempt(state);
+          if (mode !== "practice") {
+            setTimeLeft(state.remaining_seconds);
+            setDeadline(Date.now() + state.remaining_seconds * 1000);
+          }
         })
-        .catch(() => {
-          if (!cancelled) retry = window.setTimeout(load, 3000);
+        .catch((err) => {
+          if (cancelled) return;
+          // Retry network and server errors; a 4xx answer will not change.
+          const status = err?.response?.status;
+          if (status >= 400 && status < 500) {
+            setAttemptError(getApiErrorMessage(err, "Không mở được bài làm này."));
+          } else {
+            retry = window.setTimeout(load, 3000);
+          }
         });
-    let retry = 0;
     load();
     return () => {
       cancelled = true;
       window.clearTimeout(retry);
     };
-  }, [attemptId, mode]);
+  }, [attemptId, bookId, mode, restoreAnswers, router, testId]);
 
   useEffect(() => {
-    if (mode !== "practice") return;
-    // Read duration from query param first (passed from modal)
-    const durParam = searchParams.get("duration");
-    if (durParam) {
-      const dur = parseInt(durParam, 10);
-      if (!isNaN(dur) && dur > 0) {
-        setTimeLeft(dur * 60);
-        return;
-      }
-    }
-    if (type === "listening") {
-      setTimeLeft(45 * 60);
-    } else if (type === "reading") {
-      setTimeLeft(75 * 60);
-    } else if (meta?.duration_minutes) {
-      setTimeLeft(meta.duration_minutes * 60);
-    }
-  }, [meta, mode, type, searchParams]);
-
-  useEffect(() => {
-    if (!timerReady) return;
+    if (mode !== "practice" || !attempt) return;
+    const key = practiceTimeKey(attemptId);
+    let seconds = Number(localStorage.getItem(key)) || 0;
     const timer = setInterval(() => {
-      setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
+      seconds += 1;
+      localStorage.setItem(key, String(seconds));
+      setTimeSpent(seconds);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timerReady]);
+  }, [attempt, attemptId, mode]);
 
-  // Parts để hiển thị (chỉ 1 part hiện tại)
-  const displayParts = useMemo(() => {
-    if (!fullTest) return [];
-    let allowedParts = [1,2,3,4,5,6,7];
-    
-    // partParam (số ít) - chỉ hiển thị 1 part cụ thể
-    if (partParam) {
-      const partNo = parseInt(partParam, 10);
-      if (!isNaN(partNo) && partNo >= 1 && partNo <= 7) {
-        allowedParts = [partNo];
-      }
-    } else if (type === "listening") {
-      allowedParts = [1,2,3,4];
-    } else if (type === "reading") {
-      allowedParts = [5,6,7];
-    } else if (partsParam) {
-      allowedParts = partsParam.split(",").map(Number);
-    }
-    
-    return fullTest.parts.filter(p => allowedParts.includes(p.part_no));
-  }, [fullTest, type, partsParam, partParam]);
+  useEffect(() => {
+    if (deadline === null) return;
+    // From the clock, not by counting ticks: browsers slow timers down in background tabs.
+    const timer = setInterval(() => {
+      setTimeLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [deadline]);
 
-  // Parts để tính tổng câu hỏi (tất cả parts đã chọn)
-  const allSelectedParts = useMemo(() => {
-    if (!fullTest) return [];
-    
-    // Nếu có partsParam, dùng nó để tính tổng
-    if (partsParam) {
-      const allowedParts = partsParam.split(",").map(Number);
-      return fullTest.parts.filter(p => allowedParts.includes(p.part_no));
-    }
-    
-    // Nếu có type, dùng type
-    if (type === "listening") {
-      return fullTest.parts.filter(p => [1,2,3,4].includes(p.part_no));
-    } else if (type === "reading") {
-      return fullTest.parts.filter(p => [5,6,7].includes(p.part_no));
-    }
-    
-    // Mặc định tất cả
-    return fullTest.parts;
-  }, [fullTest, type, partsParam]);
-
-  // Alias for backward compatibility
-  const filteredParts = displayParts;
-
-  // Groups của part hiện tại (để hiển thị)
-  const displayGroups = useMemo(() => {
-    return filteredParts.flatMap(part => 
-      part.groups.map(group => ({ ...group, part_no: part.part_no }))
-    );
-  }, [filteredParts]);
+  const allSelectedParts = useMemo(
+    () => fullTest?.parts.filter((p) => attempt?.selected_parts.includes(p.part_no)) ?? [],
+    [fullTest, attempt]
+  );
 
   // Tất cả groups của tất cả parts đã chọn (để navigation)
   const allGroups = useMemo(() => {
@@ -179,6 +158,18 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
       part.groups.map(group => ({ ...group, part_no: part.part_no }))
     );
   }, [allSelectedParts]);
+
+  // Once both the test and the attempt are here, go to the chosen part, or to where the student stopped.
+  const positionedRef = useRef(false);
+  useEffect(() => {
+    if (positionedRef.current || !attempt || allGroups.length === 0) return;
+    positionedRef.current = true;
+    const partIndex = allGroups.findIndex((g) => g.part_no === partParam);
+    const last = allGroups.findLastIndex((g) => g.questions.some((q) => attempt.answers[q.question_id]));
+    const lastDone = last >= 0 && allGroups[last].questions.every((q) => attempt.answers[q.question_id]);
+    const index = partIndex >= 0 ? partIndex : last + (lastDone ? 1 : 0);
+    setActiveGroupIndex(Math.min(Math.max(index, 0), allGroups.length - 1));
+  }, [allGroups, attempt, partParam]);
 
   const allQuestions = useMemo(() => {
     return fullTest?.parts.flatMap(p => p.groups.flatMap(g => g.questions)) || [];
@@ -200,7 +191,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     if (audioRef.current && allGroups[activeGroupIndex]?.audio_url) {
       audioRef.current.play().catch(e => console.log("Autoplay prevented:", e));
     }
-  }, [activeGroupIndex, allGroups]);
+  }, [activeGroupIndex, allGroups, mode]);
 
   const handleAudioEnded = () => {
     setTimeout(() => {
@@ -215,14 +206,17 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     if (!attemptId) return;
     submitGuardRef.current = true;
     setIsSubmittingExam(true);
+    setShowLeave(false);
     clearSaveError();
     try {
       // Wait for all pending answer PATCH requests before submitting
       // This will throw if any answer save failed
       await waitForPendingAnswers();
-      const success = await submit(attemptId);
+      const success = await submit(attemptId, mode === "practice" ? timeSpent : undefined);
       if (success) {
-        router.push(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
+        localStorage.removeItem(practiceTimeKey(attemptId));
+        await releaseGuard();
+        router.replace(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
       } else {
         // Submit failed (e.g., network error or attempt already completed)
         // The submit button is re-enabled by submitting state in useSubmitAttempt
@@ -236,7 +230,40 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     }
   };
 
-  // Auto-submit when timer reaches 0 (uses same handler as manual submit)
+  const leaveExam = async () => {
+    setLeaving(true);
+    try {
+      await waitForPendingAnswers();
+    } catch {
+      // saveError now shows in the dialog; leaving again goes ahead without that answer.
+      setLeaving(false);
+      return;
+    }
+    await releaseGuard();
+    router.replace(STUDENT_ROUTES.PRACTICE_HOME);
+  };
+
+  // A manual submit asks first when questions are still blank; the timer never asks.
+  const confirmSubmit = async () => {
+    const total = allSelectedParts.reduce(
+      (sum, part) => sum + part.groups.reduce((n, group) => n + group.questions.length, 0),
+      0
+    );
+    const blank = total - Object.keys(answers).length;
+    if (blank > 0) {
+      const ok = await confirm({
+        title: "Nộp bài ngay?",
+        description: `Bạn còn ${blank} câu chưa trả lời. Sau khi nộp, bạn không thể sửa đáp án.`,
+        confirmLabel: "Nộp bài",
+        cancelLabel: "Làm tiếp",
+        variant: "warning",
+      });
+      if (!ok) return;
+    }
+    handleSubmit();
+  };
+
+  // Exams only: timerReady stays false in practice, which has no time limit.
   useEffect(() => {
     if (timerReady && timeLeft === 0 && attemptId) {
       handleSubmit();
@@ -244,7 +271,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: trigger only on timeLeft change
   }, [timeLeft, timerReady]);
 
-  if (loading) {
+  if (loading || (!attempt && !attemptError && !error)) {
     return (
       <div className="flex h-screen items-center justify-center bg-gray-50">
         <div className="space-y-4 text-center">
@@ -255,12 +282,15 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
     );
   }
 
-  if (error || !meta || !fullTest || allGroups.length === 0) {
+  if (error || attemptError || !meta || !fullTest || allGroups.length === 0) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-gray-50">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="text-red-500 font-medium">{error ?? "Không thể tải dữ liệu bài thi hoặc chưa chọn phần nào."}</p>
-        <Button onClick={() => window.location.reload()} variant="outline">Thử lại</Button>
+        <p className="text-red-500 font-medium">{attemptError ?? error ?? "Không thể tải dữ liệu bài thi hoặc chưa chọn phần nào."}</p>
+        <div className="flex gap-2">
+          <Button onClick={() => router.push(STUDENT_ROUTES.PRACTICE_HOME)}>Về danh sách đề</Button>
+          <Button onClick={() => window.location.reload()} variant="outline">Thử lại</Button>
+        </div>
       </div>
     );
   }
@@ -279,66 +309,94 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
   const instructionText = activeGroup?.part_no ? getInstruction(activeGroup.part_no) : "";
 
   return (
-    <div className="flex flex-col h-screen bg-white font-sans text-[15px]">
+    <div className="flex h-dvh flex-col bg-white text-base">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-2.5 bg-[#2B405B] text-white shadow-sm z-10">
-        <div className="flex items-center gap-4 w-[250px]">
-          <div className="bg-white px-2 py-1 rounded">
-            <img src="/1.jpg" alt="Logo" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          </div>
+      <header className="z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-slate-900 px-3 py-2.5 text-white sm:px-6">
+        <div className="hidden rounded-lg bg-white px-2 py-1 md:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/1.jpg" alt="Easy English" className="h-9 w-auto object-contain" />
         </div>
-        <div className="flex-1 text-center font-medium tracking-wide">
-          {sectionName}: Questions {startQ} {endQ !== startQ ? `- ${endQ}` : ''} of {totalQuestions}
-        </div>
-        <div className="flex items-center justify-end gap-3 w-[250px]">
+        <h1 className="text-sm font-semibold sm:text-base">
+          {sectionName}, câu {startQ}
+          {endQ !== startQ ? `-${endQ}` : ""}
+          {/* Numbers follow the full test, so a total only fits when all parts are chosen. */}
+          {allSelectedParts.length === 7 ? ` / ${totalQuestions}` : ""}
+        </h1>
+        <div className="flex items-center gap-2 sm:gap-3">
           {activeGroup?.part_no && activeGroup.part_no <= 4 && (
-            <button onClick={() => setIsMuted(!isMuted)} className="w-8 h-8 flex items-center justify-center bg-[#3B82F6] rounded-full hover:bg-blue-600 transition-colors">
-              {isMuted ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
+            <button
+              type="button"
+              aria-label={isMuted ? "Bật âm thanh" : "Tắt âm thanh"}
+              aria-pressed={isMuted}
+              onClick={() => setIsMuted(!isMuted)}
+              className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/15 focus-visible:outline-white"
+            >
+              {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
             </button>
           )}
-          <div className="bg-white text-gray-800 px-3.5 py-1.5 rounded-full text-[13px] font-bold flex items-center justify-center min-w-[65px] shadow-sm">
-            {answeredCount}/{totalQuestions}
-          </div>
-          <div className="flex items-center gap-1.5 bg-[#3B82F6] px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-white shadow-sm">
-            <Clock className="w-4 h-4" />
-            {timerReady ? formatTime(timeLeft) : "--:--"}
-          </div>
-          <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-[#F59E0B] hover:bg-[#D97706] text-white font-medium h-8 px-4 rounded-full ml-1 border-none shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
-            <Send className="w-3.5 h-3.5" />
-            Nộp bài 
+          <span className="hidden text-sm tabular-nums sm:inline">
+            Đã làm {answeredCount}/{totalQuestions}
+          </span>
+          <span
+            role="timer"
+            aria-label={mode === "practice" ? "Thời gian đã làm" : "Thời gian còn lại"}
+            title={mode === "practice" ? "Thời gian đã làm" : "Thời gian còn lại"}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold tabular-nums ${
+              timerReady && timeLeft <= 300 ? "bg-red-600" : "bg-white/15"
+            }`}
+          >
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            {mode === "practice" ? formatTime(timeSpent) : timerReady ? formatTime(timeLeft) : "--:--"}
+          </span>
+          {mode !== "practice" && (
+            <button
+              type="button"
+              aria-label="Thoát bài thi"
+              onClick={() => setShowLeave(true)}
+              disabled={isSubmitting}
+              className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold hover:bg-white/15 focus-visible:outline-white sm:px-3"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Thoát</span>
+            </button>
+          )}
+          <Button onClick={confirmSubmit} disabled={isSubmitting}>
+            Nộp bài
           </Button>
         </div>
       </header>
 
       {/* Error Banner for failed answer saves */}
       {saveError && (
-        <div className="bg-red-500 text-white px-4 py-2 text-center text-sm font-medium">
+        <div role="alert" className="bg-red-700 text-white px-4 py-2 text-center text-sm font-medium">
           {saveError}
         </div>
       )}
 
       {/* Main Content: Split Pane */}
-      <div className="flex flex-1 overflow-hidden bg-[#F8F9FA]">
+      <div className="flex flex-1 flex-col overflow-y-auto bg-slate-50 md:flex-row md:overflow-hidden">
         {/* Left Pane (Context) */}
-        <div className="w-1/2 overflow-y-auto p-8 bg-white border-r border-gray-200">
+        <div className="border-b border-border bg-white p-4 sm:p-6 md:w-1/2 md:overflow-y-auto md:border-b-0 md:border-r lg:p-8">
           {instructionText && (
-            <h2 className="text-[15px] font-medium text-gray-900 mb-6">
+            <h2 className="text-base font-medium text-gray-900 mb-6">
               {instructionText}
             </h2>
           )}
           {activeGroup?.title && (
-            <h2 className="text-[15px] font-bold text-gray-900 mb-6">
+            <h2 className="text-base font-bold text-gray-900 mb-6">
               {activeGroup.title}
             </h2>
           )}
           
           {activeGroup?.image_url && (
-            <img src={activeGroup.image_url} alt="Question Context" className="max-w-full rounded-xl mb-6 object-contain" />
+            <img src={activeGroup.image_url} alt="Hình minh họa cho câu hỏi" className="max-h-[45dvh] max-w-full md:max-h-none rounded-xl mb-6 object-contain" />
           )}
           
           {activeGroup?.passage_text && (
             <div 
-              className="prose prose-sm max-w-none text-gray-800 border border-gray-200 rounded-xl p-6 bg-white leading-relaxed"
+              className={`max-w-none rounded-xl border border-border bg-white p-4 leading-relaxed text-slate-900 sm:p-6 ${
+                /<[a-z]/i.test(activeGroup.passage_text) ? "" : "whitespace-pre-line"
+              }`}
               dangerouslySetInnerHTML={{ __html: activeGroup.passage_text }}
             />
           )}
@@ -363,11 +421,13 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
           {mode === "practice" && activeGroup?.transcript && (
             <div className="mt-6 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
               <button
+                type="button"
+                aria-expanded={showScript}
                 onClick={() => setShowScript(!showScript)}
                 className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors text-left font-medium text-gray-800"
               >
-                <span>📝 Script</span>
-                <span className="text-sm text-blue-600 font-semibold">{showScript ? "Ẩn ▲" : "Hiện ▼"}</span>
+                <span>Lời thoại</span>
+                <span className="text-sm text-blue-600 font-semibold">{showScript ? "Ẩn" : "Hiện"}</span>
               </button>
               {showScript && (
                 <div 
@@ -380,8 +440,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         </div>
 
         {/* Right Pane (Questions) */}
-        <div className="w-1/2 overflow-y-auto p-8 bg-[#F8F9FA]">
-          <h3 className="text-[15px] font-medium text-gray-800 mb-6">Question</h3>
+        <div className="bg-slate-50 p-4 sm:p-6 md:w-1/2 md:overflow-y-auto lg:p-8">
           <div className="space-y-8">
             {groupQuestions.map(q => {
               const qNum = getQuestionNumber(q.question_id);
@@ -401,7 +460,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                       <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
                         isCorrect ? "text-green-700 bg-green-100 border border-green-300" : "text-red-700 bg-red-100 border border-red-300"
                       }`}>
-                        {isCorrect ? "✓ Đúng" : "✗ Sai"}
+                        {isCorrect ? "Đúng" : "Sai"}
                       </span>
                     )}
                   </div>
@@ -421,7 +480,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                       const checked = isSelected === opt.option_id;
                       const label = opt.option_label || String.fromCharCode(65 + index);
 
-                      let borderBgClass = checked ? 'border-[#3B82F6] bg-[#EFF6FF]' : 'border-gray-200 hover:border-gray-300 bg-white';
+                      let borderBgClass = checked ? 'border-primary bg-blue-50' : 'border-slate-300 bg-white hover:border-primary';
                       let textClass = checked ? 'text-gray-900' : 'text-gray-700';
                       if (mode === "practice" && isAnswered) {
                         if (opt.is_correct) {
@@ -431,30 +490,30 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                           borderBgClass = 'border-red-500 bg-red-50';
                           textClass = 'text-red-900';
                         } else {
-                          borderBgClass = 'border-gray-200 bg-white opacity-60';
+                          borderBgClass = 'border-border bg-white';
                         }
                       }
 
                       return (
                         <label 
                           key={opt.option_id} 
-                          className={`flex items-center gap-3 p-3.5 border rounded-xl transition-colors ${
+                          className={`flex items-center gap-3 min-h-12 rounded-xl border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 ${
                             isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                           } ${borderBgClass}`}
                         >
-                          <div className={`w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${checked ? 'border-2 border-[#3B82F6]' : 'border border-gray-300'}`}>
-                            {checked && <div className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" />}
+                          <div className={`w-[18px] h-[18px] rounded-full flex items-center justify-center flex-shrink-0 ${checked ? 'border-2 border-primary' : 'border border-gray-300'}`}>
+                            {checked && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
                           </div>
                           
                           <input 
                             type="radio" 
                             name={q.question_id}
-                            className="hidden" 
+                            className="sr-only"
                             checked={checked} 
                             disabled={isSubmitting}
                             onChange={() => selectAnswer(q.question_id, opt.option_id)}
                           />
-                          <span className={`text-[15px] ${textClass}`}>
+                          <span className={`text-base ${textClass}`}>
                             {hideText ? `(${label})` : `(${label}) ${opt.option_text}`}
                           </span>
                         </label>
@@ -470,51 +529,48 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
 
       {/* Footer - Show for practice mode OR for Reading section (Part 5-7) in mock mode */}
       {(mode === "practice" || (activeGroup?.part_no && activeGroup.part_no > 4)) && (
-        <footer className="flex items-center justify-between px-6 py-2.5 bg-white border-t border-gray-200 shadow-sm z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded-full border-2 border-[#3B82F6]" />
-            <button className="text-gray-400 hover:text-gray-600 transition-colors">
-              <Bookmark className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <button 
-              className="bg-[#22C55E] text-white px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 mr-2 shadow-sm cursor-pointer hover:bg-green-600 transition-colors"
-              onClick={() => setShowQuestionPanel(!showQuestionPanel)}
-            >
-              <Grid className="w-4 h-4" />
-              {endQ}/{totalQuestions}
-            </button>
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
-              onClick={() => setActiveGroupIndex(prev => Math.max(0, prev - 1))}
-              disabled={activeGroupIndex === 0}
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-8 w-8 bg-[#3B82F6] hover:bg-blue-600 text-white border-none rounded-md shadow-sm"
-              onClick={() => setActiveGroupIndex(prev => Math.min(allGroups.length - 1, prev + 1))}
-              disabled={activeGroupIndex === allGroups.length - 1}
-            >
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          </div>
+        <footer className="z-10 flex items-center justify-between gap-2 border-t border-border bg-white px-3 py-2.5 sm:px-6">
+          <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => setActiveGroupIndex((prev) => Math.max(0, prev - 1))}
+            disabled={activeGroupIndex === 0}
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Trước
+          </Button>
+          <Button
+            variant="ghost"
+            className="h-11"
+            aria-expanded={showQuestionPanel}
+            onClick={() => setShowQuestionPanel(!showQuestionPanel)}
+          >
+            <Grid className="h-4 w-4" aria-hidden="true" />
+            Danh sách câu
+          </Button>
+          <Button
+            variant="outline"
+            className="h-11"
+            onClick={() => setActiveGroupIndex((prev) => Math.min(allGroups.length - 1, prev + 1))}
+            disabled={activeGroupIndex === allGroups.length - 1}
+          >
+            Sau
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </Button>
         </footer>
       )}
 
       {/* Question Navigation Panel */}
       {showQuestionPanel && (
-        <div className="fixed right-0 top-0 bottom-0 w-80 bg-white shadow-2xl z-50 flex flex-col border-l border-gray-200">
+        <div role="dialog" aria-modal="true" aria-label="Danh sách câu hỏi" className="fixed bottom-0 right-0 top-0 z-50 flex w-80 max-w-[90vw] flex-col border-l border-border bg-white shadow-2xl">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
             <h3 className="font-semibold text-gray-800">Danh sách câu hỏi</h3>
             <button 
+              type="button"
+              autoFocus
+              aria-label="Đóng danh sách câu hỏi"
               onClick={() => setShowQuestionPanel(false)}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
+              className="h-11 w-11 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
             >
               <X className="w-5 h-5 text-gray-500" />
             </button>
@@ -526,7 +582,7 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
               return (
                 <div key={part.part_no} className="mb-6">
                   <h4 className="text-sm font-semibold text-gray-700 mb-3 pb-1 border-b border-gray-200">
-                    Part {part.part_no} ({partQuestions.length} questions)
+                    Part {part.part_no} ({partQuestions.length} câu)
                   </h4>
                   <div className="grid grid-cols-5 gap-2">
                     {partQuestions.map((q) => {
@@ -538,11 +594,11 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
                         <button
                           key={q.question_id}
                           className={`
-                            w-10 h-10 rounded-md text-sm font-medium transition-all
+                            h-11 w-11 rounded-lg text-sm font-semibold transition-colors
                             ${isCurrentQuestion 
-                              ? 'bg-[#3B82F6] text-white ring-2 ring-blue-300' 
+                              ? 'bg-primary text-white ring-2 ring-blue-300' 
                               : isAnswered 
-                                ? 'bg-[#22C55E] text-white hover:bg-green-600' 
+                                ? 'bg-emerald-700 text-white hover:bg-emerald-800' 
                                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }
                           `}
@@ -568,11 +624,11 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
           <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
             <div className="flex items-center gap-4 text-xs text-gray-600">
               <div className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded bg-[#3B82F6]" />
+                <div className="w-4 h-4 rounded bg-primary" />
                 <span>Hiện tại</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded bg-[#22C55E]" />
+                <div className="w-4 h-4 rounded bg-emerald-700" />
                 <span>Đã trả lời</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -592,6 +648,53 @@ export function MockTestClient({ testId, attemptId, mode = "mock" }: MockTestCli
         />
       )}
       
+      <Dialog open={showLeave} onOpenChange={(open) => !leaving && setShowLeave(open)}>
+        <DialogContent className="max-w-md" aria-label="Thoát bài thi?">
+          <DialogHeader>
+            <DialogTitle>Thoát bài thi?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 text-sm leading-6 text-slate-600">
+            <p>
+              Bạn đã làm {answeredCount}/{totalQuestions} câu, còn{" "}
+              <strong className="tabular-nums text-slate-900">{formatTime(timeLeft)}</strong>.
+            </p>
+            <p>
+              Đáp án đã chọn được lưu, nhưng <strong className="text-slate-900">đồng hồ vẫn chạy khi bạn thoát</strong>.
+              {deadline !== null && (
+                <>
+                  {" "}Để làm tiếp, hãy quay lại trước{" "}
+                  {new Date(deadline).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.
+                </>
+              )}
+            </p>
+            {saveError && (
+              <p role="alert" className="font-medium text-red-700">
+                Câu trả lời gần nhất chưa lưu được. Nếu vẫn thoát, bạn có thể mất câu đó.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button className="h-11" onClick={() => setShowLeave(false)} disabled={leaving}>
+              Ở lại làm tiếp
+            </Button>
+            <Button variant="outline" className="h-11" onClick={leaveExam} disabled={leaving}>
+              {leaving ? "Đang thoát..." : "Thoát, làm tiếp sau"}
+            </Button>
+            <Button
+              variant="ghost"
+              className="h-11"
+              onClick={() => {
+                setShowLeave(false);
+                confirmSubmit();
+              }}
+              disabled={leaving}
+            >
+              Nộp bài và xem kết quả
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {mode !== "practice" && activeGroup?.audio_url && (
         <audio 
           ref={audioRef}

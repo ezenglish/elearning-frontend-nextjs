@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -160,10 +161,10 @@ function CreateTestDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Thêm Test</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogDescription className="text-slate-600">
             Thêm test mới vào {book?.title ?? "bộ đề này"}. Chọn một đề thi để liên kết.
           </DialogDescription>
         </DialogHeader>
@@ -171,12 +172,12 @@ function CreateTestDialog({
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Liên kết Đề thi</Label>
             <Select value={assignmentId} onValueChange={setAssignmentId}>
-              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
+              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
                 <SelectValue placeholder="Chọn đề thi..." />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                 {assignments.map((a) => (
-                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                     {a.title}
                   </SelectItem>
                 ))}
@@ -186,23 +187,23 @@ function CreateTestDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="font-medium text-gray-700">Số thứ tự Test</Label>
-              <Input type="number" placeholder="5" value={testNo} onChange={(e) => setTestNo(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input type="number" placeholder="5" value={testNo} onChange={(e) => setTestNo(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
             </div>
             <div className="space-y-2">
               <Label className="font-medium text-gray-700">Thời gian (phút)</Label>
-              <Input type="number" placeholder="120" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+              <Input type="number" placeholder="120" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
             </div>
           </div>
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Tiêu đề</Label>
-            <Input placeholder="e.g. Test 5" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-[#2B59FF]" />
+            <Input placeholder="VD: Test 5" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Hủy
           </Button>
-          <Button onClick={handleCreate} disabled={saving || !assignmentId} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+          <Button onClick={handleCreate} disabled={saving || !assignmentId}>
             {saving ? "Đang thêm..." : "Thêm Test"}
           </Button>
         </DialogFooter>
@@ -254,10 +255,10 @@ function ChangeAssignmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[400px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">Thay đổi Đề thi</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
+          <DialogDescription className="text-slate-600">
             Thay đổi đề thi cho &ldquo;{testTitle}&rdquo;.
           </DialogDescription>
         </DialogHeader>
@@ -265,12 +266,12 @@ function ChangeAssignmentDialog({
           <div className="space-y-2">
             <Label className="font-medium text-gray-700">Đề thi</Label>
             <Select value={assignmentId} onValueChange={setAssignmentId}>
-              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-[#2B59FF]">
+              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-gray-100 shadow-lg">
                 {assignments.map((a) => (
-                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-[#2B59FF]">
+                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
                     {a.title}
                   </SelectItem>
                 ))}
@@ -279,10 +280,10 @@ function ChangeAssignmentDialog({
           </div>
         </div>
         <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Hủy
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white">
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? "Đang lưu..." : "Lưu"}
           </Button>
         </DialogFooter>
@@ -363,11 +364,11 @@ function ImportTestDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[24px] p-6 border-0 shadow-lg">
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
         <DialogHeader className="mb-2">
-          <DialogTitle className="text-xl font-bold text-gray-900">Import Test từ ZIP</DialogTitle>
-          <DialogDescription className="text-[#6B7280]">
-            Upload file ZIP chứa Excel + audio + images để tự động tạo test.
+          <DialogTitle className="text-xl font-bold text-gray-900">Nhập đề từ file ZIP</DialogTitle>
+          <DialogDescription className="text-slate-600">
+            Tải lên file ZIP gồm Excel, audio và hình ảnh để tự động tạo test.
           </DialogDescription>
         </DialogHeader>
 
@@ -376,7 +377,7 @@ function ImportTestDialog({
           <div
             className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-colors cursor-pointer ${
               dragOver
-                ? "border-[#2B59FF] bg-blue-50/50"
+                ? "border-primary bg-blue-50/50"
                 : file
                   ? "border-green-300 bg-green-50/30"
                   : "border-gray-200 hover:border-gray-300 bg-gray-50/50"
@@ -402,15 +403,16 @@ function ImportTestDialog({
             />
             {file ? (
               <div className="flex items-center justify-center gap-3">
-                <FileArchive className="h-8 w-8 text-green-600" />
+                <FileArchive className="h-8 w-8 text-green-700" />
                 <div className="text-left">
                   <p className="font-medium text-gray-900 text-sm">{file.name}</p>
-                  <p className="text-xs text-[#6B7280]">{(file.size / 1024 / 1024).toFixed(1)} MB</p>
+                  <p className="text-xs text-slate-600">{(file.size / 1024 / 1024).toFixed(1)} MB</p>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 rounded-full"
+                  className="h-7 w-7"
+                  aria-label="Bỏ tệp đã chọn"
                   onClick={(e) => {
                     e.stopPropagation();
                     setFile(null);
@@ -421,9 +423,9 @@ function ImportTestDialog({
               </div>
             ) : (
               <>
-                <Upload className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+                <Upload className="mx-auto h-10 w-10 text-slate-500 mb-3" />
                 <p className="text-sm font-medium text-gray-700">Kéo thả file ZIP vào đây</p>
-                <p className="text-xs text-[#6B7280] mt-1">hoặc nhấn để chọn file</p>
+                <p className="text-xs text-slate-600 mt-1">hoặc nhấn để chọn file</p>
               </>
             )}
           </div>
@@ -433,7 +435,7 @@ function ImportTestDialog({
         {uploading && (
           <div className="space-y-2 mt-2">
             <Progress value={progress} className="h-2 rounded-full" />
-            <p className="text-xs text-[#6B7280] text-center">
+            <p className="text-xs text-slate-600 text-center">
               {progress < 90 ? "Đang upload và xử lý..." : "Đang import dữ liệu..."}
             </p>
           </div>
@@ -447,9 +449,9 @@ function ImportTestDialog({
             }`}
           >
             {result.ok ? (
-              <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0 text-green-600" />
+              <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0 text-green-700" />
             ) : (
-              <AlertCircle className="h-5 w-5 mt-0.5 shrink-0 text-red-600" />
+              <AlertCircle className="h-5 w-5 mt-0.5 shrink-0 text-red-700" />
             )}
             <p className="text-sm">{result.message}</p>
           </div>
@@ -459,7 +461,7 @@ function ImportTestDialog({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50"
+           
           >
             {result ? "Đóng" : "Hủy"}
           </Button>
@@ -467,7 +469,7 @@ function ImportTestDialog({
             <Button
               onClick={handleUpload}
               disabled={!file || uploading}
-              className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white"
+             
             >
               {uploading ? "Đang xử lý..." : "Import"}
             </Button>
@@ -582,36 +584,24 @@ export default function BookDetailPage({
   }
 
   return (
-    <div className="space-y-8 bg-[#F8F9FB] min-h-full p-2 sm:p-4 md:p-6 rounded-[32px]">
+    <div className="space-y-6">
       {/* Load error */}
       {loadError ? (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={() => loadData()}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={loadError} onRetry={() => loadData()} />
       ) : null}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-full hover:bg-white shrink-0">
-          <Link href="/dashboard/teacher/exam-management/books">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4">
+        <Button variant="ghost" size="icon" asChild className="h-10 w-10 shrink-0">
+          <Link href="/dashboard/teacher/exam-management/books" aria-label="Về danh sách bộ đề">
             <ArrowLeft className="h-5 w-5 text-gray-600" />
           </Link>
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">
               {book?.title ?? "Chi tiết bộ đề"}
-            </h1>
+            </h2>
             {published ? (
               <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
                 <Globe className="mr-1.5 h-3.5 w-3.5" />
@@ -624,24 +614,24 @@ export default function BookDetailPage({
               </Badge>
             )}
           </div>
-          <p className="text-[#6B7280] text-sm sm:text-base">
-            {[book?.publisher, book?.year].filter(Boolean).join(" · ")}
+          <p className="text-slate-600 text-sm sm:text-base">
+            {[book?.publisher, book?.year].filter(Boolean).join(", ")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 text-sm text-gray-600 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
             <span className="font-medium">Xuất bản</span>
-            <Switch checked={published} onCheckedChange={handlePublishToggle} className="data-[state=checked]:bg-[#2B59FF]" />
+            <Switch aria-label="Xuất bản bộ đề" checked={published} onCheckedChange={handlePublishToggle} className="data-[state=checked]:bg-primary" />
           </div>
-          <Button variant="outline" onClick={() => setEditBookOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
+          <Button variant="outline" onClick={() => setEditBookOpen(true)} className="flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
             Sửa bộ đề
           </Button>
-          <Button variant="outline" onClick={() => setImportOpen(true)} className="rounded-xl border-gray-200 text-gray-700 hover:bg-gray-50 bg-white shadow-sm flex-1 sm:flex-none">
+          <Button variant="outline" onClick={() => setImportOpen(true)} className="flex-1 sm:flex-none">
             <Upload className="mr-2 h-4 w-4" />
-            Import ZIP
+            Nhập từ ZIP
           </Button>
-          <Button onClick={() => setCreateTestOpen(true)} className="rounded-xl bg-[#2B59FF] hover:bg-[#2B59FF]/90 text-white shadow-sm shadow-blue-500/20 flex-1 sm:flex-none">
+          <Button onClick={() => setCreateTestOpen(true)} className="flex-1 sm:flex-none">
             <Plus className="mr-2 h-4 w-4" />
             Thêm Test
           </Button>
@@ -650,35 +640,35 @@ export default function BookDetailPage({
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-purple-50 rounded-2xl">
-              <FileText className="h-6 w-6 text-purple-600" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-primary-light rounded-2xl">
+              <FileText className="h-6 w-6 text-primary-hover" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Tổng số Test</p>
+              <p className="text-sm font-medium text-slate-600">Tổng số Test</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{tests.length}</div>
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-blue-50 rounded-2xl">
-              <BookOpen className="h-6 w-6 text-[#2B59FF]" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-blue-50 rounded-2xl">
+              <BookOpen className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Nhà xuất bản</p>
+              <p className="text-sm font-medium text-slate-600">Nhà xuất bản</p>
               <div className="text-lg font-bold text-gray-900 mt-1 truncate">{book?.publisher ?? "-"}</div>
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-orange-50 rounded-2xl">
-              <Calendar className="h-6 w-6 text-orange-600" />
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
+            <div className="p-2.5 bg-primary-light rounded-2xl">
+              <Calendar className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-[#6B7280]">Năm xuất bản</p>
+              <p className="text-sm font-medium text-slate-600">Năm xuất bản</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">{book?.year ?? "-"}</div>
             </div>
           </CardContent>
@@ -686,11 +676,11 @@ export default function BookDetailPage({
       </div>
 
       {/* Tests Table */}
-      <Card className="rounded-[24px] border-0 shadow-sm overflow-hidden bg-white">
+      <Card className="overflow-hidden">
         <CardHeader className="px-6 py-6 border-b border-gray-50 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-lg font-bold text-gray-900">Danh sách Test</CardTitle>
-            <CardDescription className="text-[#6B7280] text-sm mt-1">
+            <CardDescription className="text-slate-600 text-sm mt-1">
               Kéo thả các hàng để sắp xếp. Thứ tự sẽ được lưu tự động.
             </CardDescription>
           </div>
@@ -698,10 +688,10 @@ export default function BookDetailPage({
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-[#F8F9FB]/50">
+              <TableHeader className="bg-slate-50/50">
                 <TableRow className="border-b-0 hover:bg-transparent">
                   <TableHead className="w-[40px] pl-6 h-12"></TableHead>
-                  <TableHead className="w-[80px] font-semibold text-gray-500 h-12">No.</TableHead>
+                  <TableHead className="w-[80px] font-semibold text-gray-500 h-12">Số</TableHead>
                   <TableHead className="font-semibold text-gray-500 h-12">Tiêu đề</TableHead>
                   <TableHead className="font-semibold text-gray-500 h-12">Đề thi</TableHead>
                   <TableHead className="text-center font-semibold text-gray-500 h-12">Thời gian</TableHead>
@@ -711,11 +701,11 @@ export default function BookDetailPage({
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Đang tải...</TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-slate-600">Đang tải...</TableCell>
                   </TableRow>
                 ) : tests.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-[#6B7280]">Chưa có test nào.</TableCell>
+                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-slate-600">Chưa có test nào.</TableCell>
                   </TableRow>
                 ) : tests.map((test, idx) => (
                   <TableRow
@@ -727,38 +717,38 @@ export default function BookDetailPage({
                     className={`border-b border-gray-50 hover:bg-blue-50/30 transition-colors ${dragIdx === idx ? "opacity-50 bg-gray-50" : ""}`}
                   >
                     <TableCell className="pl-6 py-4">
-                      <GripVertical className="h-4 w-4 text-gray-400 cursor-grab hover:text-gray-600 active:cursor-grabbing" />
+                      <GripVertical className="h-4 w-4 text-slate-500 cursor-grab hover:text-gray-600 active:cursor-grabbing" />
                     </TableCell>
-                    <TableCell className="font-mono text-[#6B7280] py-4">#{test.test_no}</TableCell>
+                    <TableCell className="tabular-nums text-slate-600 py-4">#{test.test_no}</TableCell>
                     <TableCell className="font-bold text-gray-900 py-4">{test.title}</TableCell>
                     <TableCell className="py-4">
-                      <Badge className="bg-purple-50 text-purple-700 hover:bg-purple-100 border-0 font-medium px-2.5 py-0.5 rounded-md">
+                      <Badge className="bg-primary-light text-primary-hover hover:bg-primary-light border-0 font-medium px-2.5 py-0.5 rounded-md">
                         {test.assignment_title ?? "-"}
                       </Badge>
                     </TableCell>
                     <TableCell className="py-4">
-                      <div className="flex items-center justify-center gap-1.5 text-[#6B7280]">
+                      <div className="flex items-center justify-center gap-1.5 text-slate-600">
                         <Clock className="h-4 w-4" />
-                        <span>{test.duration_minutes ?? "-"} min</span>
+                        <span>{test.duration_minutes ?? "-"} phút</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right pr-6 py-4">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-gray-100 text-gray-500">
+                          <Button variant="ghost" size="icon" aria-label="Mở thao tác">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-lg border-gray-100 p-1.5">
                           <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
                             onClick={() => setConversionTarget(test)}
                           >
                             <Calculator className="mr-2 h-4 w-4" />
                             Bảng quy đổi điểm
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-[#2B59FF]"
+                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
                             onClick={() => setChangeTarget({ testId: test.test_id, testTitle: test.title, assignmentId: test.assignment_id })}
                           >
                             <RefreshCw className="mr-2 h-4 w-4" />
@@ -766,7 +756,7 @@ export default function BookDetailPage({
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-gray-100 my-1" />
                           <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-red-600 focus:bg-red-50 focus:text-red-700"
+                            className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700"
                             onClick={() => handleDeleteTest(test.test_id)}
                           >
                             <Trash2 className="mr-2 h-4 w-4" />

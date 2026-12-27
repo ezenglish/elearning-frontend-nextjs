@@ -155,7 +155,7 @@ export default function LoginPage() {
 
             <Link
               href="/forgot-password"
-              className="text-sm font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
+              className="text-sm font-semibold text-primary hover:text-primary-hover"
             >
               Quên mật khẩu?
             </Link>
@@ -164,7 +164,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting || !hydrated}
-            className="mt-1 h-12 w-full rounded-xl bg-[#2B6BF3] px-4 text-sm font-semibold text-white transition hover:bg-[#1F5AE0] disabled:opacity-60"
+            className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
@@ -176,7 +176,7 @@ export default function LoginPage() {
           Chưa có tài khoản?{" "}
           <Link
             href="/register"
-            className="font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
+            className="font-semibold text-primary hover:text-primary-hover"
           >
             Đăng ký ngay
           </Link>

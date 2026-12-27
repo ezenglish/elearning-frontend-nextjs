@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FolderOpen } from "lucide-react";
 import FullscreenModal, {
@@ -30,7 +31,7 @@ function formatFileSize(bytes?: number): string {
 function getSessionLabel(session: CourseSession): string {
   const title = session.title.trim();
   if (/^session\s+\d+/i.test(title)) return title;
-  return `Session ${session.session_number} - ${title}`;
+  return `Buổi ${session.session_number}: ${title}`;
 }
 
 export default function SessionMaterialsPanel({
@@ -279,7 +280,7 @@ export default function SessionMaterialsPanel({
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary mt-4"
             >
               {isUploading ? "Đang tải lên..." : "+ Thêm tài liệu"}
             </button>
@@ -293,19 +294,7 @@ export default function SessionMaterialsPanel({
           </div>
 
           {loadError ? (
-            <div
-              role="alert"
-              className="mt-4 flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span>{loadError}</span>
-              <button
-                type="button"
-                onClick={() => loadMaterials()}
-                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-              >
-                Thử lại
-              </button>
-            </div>
+            <ErrorState message={loadError} onRetry={() => loadMaterials()} />
           ) : null}
 
           <div className="mt-6">
@@ -343,17 +332,13 @@ export default function SessionMaterialsPanel({
                                   if (nameError) setNameError("");
                                 }}
                                 aria-invalid={Boolean(nameError) || undefined}
-                                className={`w-full min-w-0 rounded-lg border px-3 py-2 text-sm outline-none sm:max-w-xs ${
-                                  nameError
-                                    ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-400/20"
-                                    : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                }`}
+                                className="ui-field"
                               />
                               <button
                                 type="button"
                                 disabled={savingId === material.id}
                                 onClick={() => saveName(material.id)}
-                                className="rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                                className="ui-btn ui-btn-primary ui-btn-sm"
                               >
                                 {savingId === material.id ? "Lưu..." : "Lưu"}
                               </button>
@@ -364,19 +349,19 @@ export default function SessionMaterialsPanel({
                                   setEditingName("");
                                   setNameError("");
                                 }}
-                                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500"
+                                className="ui-btn ui-btn-outline ui-btn-sm"
                               >
                                 Hủy
                               </button>
                             </div>
                             {nameError ? (
-                              <p className="mt-1 text-xs text-red-600">{nameError}</p>
+                              <p className="mt-1 text-xs text-red-700">{nameError}</p>
                             ) : null}
                           </div>
                         ) : (
                           <>
                             <p className="truncate text-sm font-semibold text-slate-900">
-                              📄 {material.name}
+                              {material.name}
                             </p>
                             {material.file_size ? (
                               <p className="mt-0.5 text-xs text-slate-500">
@@ -392,14 +377,14 @@ export default function SessionMaterialsPanel({
                           <button
                             type="button"
                             onClick={() => startEditing(material)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                            className="ui-btn ui-btn-outline ui-btn-sm"
                           >
                             Cập nhật tên
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDownload(material)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                            className="ui-btn ui-btn-outline ui-btn-sm"
                           >
                             Download
                           </button>
@@ -407,7 +392,7 @@ export default function SessionMaterialsPanel({
                             type="button"
                             disabled={deletingId === material.id}
                             onClick={() => handleDelete(material)}
-                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                            className="ui-btn ui-btn-outline ui-btn-sm text-red-700"
                           >
                             {deletingId === material.id ? "Đang xóa..." : "Delete"}
                           </button>

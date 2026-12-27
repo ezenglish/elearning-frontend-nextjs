@@ -14,8 +14,7 @@ const AUDIENCES: { value: BroadcastAudience; label: string }[] = [
   { value: "teacher", label: "Giáo viên" },
 ];
 
-const inputClass =
-  "mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-blue-500";
+const inputClass = "ui-field mt-2 font-normal";
 
 export default function AdminNotificationsPage() {
   const confirm = useConfirm();
@@ -61,7 +60,7 @@ export default function AdminNotificationsPage() {
       subtitle="Thông báo từ trung tâm sẽ hiện ở chuông thông báo của người nhận."
       sidebarItems={ADMIN_SIDEBAR_ITEMS}
     >
-      <form onSubmit={send} className="soft-card max-w-2xl space-y-5 p-6">
+      <form onSubmit={send} className="soft-card max-w-2xl space-y-5 p-5 sm:p-6">
         <label className="block text-sm font-semibold text-slate-700">
           Người nhận
           <select
@@ -98,7 +97,7 @@ export default function AdminNotificationsPage() {
         <button
           type="submit"
           disabled={sending}
-          className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+          className="ui-btn ui-btn-primary"
         >
           {sending ? "Đang gửi..." : "Gửi thông báo"}
         </button>

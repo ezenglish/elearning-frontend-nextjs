@@ -55,7 +55,7 @@ export default function TeacherCalendar({
         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-500">
           Không có lớp học phù hợp trong tháng này. Thử đổi bộ lọc hoặc chọn tháng khác.
         </div>
-        <div className="soft-card overflow-hidden rounded-2xl border border-slate-200 opacity-60">
+        <div className="soft-card overflow-hidden rounded-2xl border border-slate-200">
           <CalendarGrid
             year={year}
             month={month}
@@ -98,7 +98,7 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
         {WEEKDAY_HEADERS.map((day) => (
           <div
             key={day}
-            className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500"
+            className="px-2 py-3 text-center text-xs font-semibold text-slate-500"
           >
             {day}
           </div>
@@ -123,7 +123,7 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
           return (
             <div
               key={dateKey}
-              className="min-h-[100px] rounded-2xl border border-slate-200 bg-white p-3 md:min-h-[120px] md:rounded-none md:border-0 md:border-b md:border-r md:border-slate-100 md:p-2"
+              className={`${dayEvents.length || isToday ? "" : "hidden md:block"} rounded-xl border border-border bg-white p-3 md:min-h-[120px] md:rounded-none md:border-0 md:border-b md:border-r md:border-slate-100 md:p-2`}
             >
               <div className="mb-2 flex items-center justify-between md:mb-1">
                 <span
@@ -135,7 +135,7 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
                 >
                   {day}
                 </span>
-                <span className="text-xs text-slate-400 md:hidden">
+                <span className="text-sm text-slate-600 md:hidden">
                   {WEEKDAY_HEADERS[index % 7]}
                 </span>
               </div>

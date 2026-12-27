@@ -49,9 +49,9 @@ export default function ProfilePage() {
   const profile = useMemo(() => {
     const resolvedName =
       user?.full_name?.trim() || user?.name?.trim() || user?.email || "Người dùng";
-    const resolvedEmail = user?.email || "chua-cap-nhat@email.com";
+    const resolvedEmail = user?.email || "Chưa cập nhật";
     const resolvedRole = resolveRole(user);
-    const resolvedId = user?.user_id || "EE-2026-001";
+    const resolvedId = user?.user_id || "Chưa cập nhật";
     return {
       name: resolvedName,
       email: resolvedEmail,
@@ -62,8 +62,8 @@ export default function ProfilePage() {
 
   if (!auth.token) {
     return (
-      <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50 pt-24">
-        <div className="mx-auto w-full max-w-6xl px-4 py-16">
+      <div className="bg-slate-50">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
           <div className="h-28 animate-pulse rounded-2xl bg-slate-200" />
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <div className="h-80 animate-pulse rounded-2xl bg-slate-200" />
@@ -75,10 +75,10 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-5.5rem)] bg-slate-50 pt-24">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16">
+    <div className="bg-slate-50">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
         <header>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Thông tin cá nhân
           </h1>
           <p className="mt-2 text-sm text-slate-600 sm:text-base">
@@ -104,4 +104,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
