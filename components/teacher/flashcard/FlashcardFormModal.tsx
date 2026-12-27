@@ -1,7 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Layers } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { Flashcard } from "@/types/flashcard";
 
 type Props = {
@@ -11,192 +16,308 @@ type Props = {
   initialData?: Flashcard | null;
 };
 
-export default function FlashcardFormModal({ isOpen, onClose, onSave, initialData }: Props) {
-  const [mounted, setMounted] = useState(false);
-  const [formData, setFormData] = useState<Partial<Flashcard>>({
-    term: "",
-    definition: "",
-    example: "",
-    example_translation: "",
-    note: "",
-    image_url: "",
-  });
+type Field =
+  | "term"
+  | "definition"
+  | "example"
+  | "example_translation"
+  | "note"
+  | "image_url";
+
+const FORM_FIELDS: Field[] = [
+  "term",
+  "definition",
+  "example",
+  "example_translation",
+  "note",
+  "image_url",
+];
+
+function toFormState(data?: Partial<Flashcard> | null): Partial<Flashcard> {
+  const next: Partial<Flashcard> = {};
+  for (const field of FORM_FIELDS) {
+    next[field] = data?.[field] ?? "";
+  }
+  return next;
+}
+
+export default function FlashcardFormModal({
+  isOpen,
+  onClose,
+  onSave,
+  initialData,
+}: Props) {
+  const confirm = useConfirm();
+  const [formData, setFormData] = useState<Partial<Flashcard>>(() =>
+    toFormState(initialData)
+  );
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setMounted(true);
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
-    if (initialData) {
-      setFormData(initialData);
-    } else {
-      setFormData({
-        term: "",
-        definition: "",
-        example: "",
-        example_translation: "",
-        note: "",
-        image_url: "",
-      });
+    setFormData(toFormState(initialData));
+    setTouched({});
+    if (!isOpen) {
+      setIsClosing(false);
+      isConfirmingCloseRef.current = false;
     }
   }, [initialData, isOpen]);
 
-  if (!isOpen || !mounted) return null;
+  const baseline = useMemo(() => toFormState(initialData), [initialData]);
+  const hasUnsavedChanges = FORM_FIELDS.some(
+    (field) => (formData[field] ?? "") !== (baseline[field] ?? "")
+  );
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (isConfirmingCloseRef.current || closeTimerRef.current !== null) return;
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn có thay đổi chưa được lưu. Nếu đóng bây giờ, các thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges]);
+
+  useFullscreenModal({ open: isOpen, onRequestClose: requestClose });
+
+  const errors: Partial<Record<Field, string>> = {};
+  if (!formData.term?.trim()) errors.term = "Vui lòng nhập thuật ngữ (term).";
+  if (!formData.definition?.trim()) {
+    errors.definition = "Vui lòng nhập định nghĩa (definition).";
+  }
+
+  const fieldError = (field: Field) =>
+    touched[field] ? errors[field] ?? "" : "";
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleBlur = (field: Field) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setTouched({ term: true, definition: true });
+    if (Object.keys(errors).length > 0) return;
     onSave(formData);
   };
 
-  const modalContent = (
-    <div className="fixed inset-0 z-[100] flex items-center justify-end">
-      <div 
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-      
-      <div className="relative z-10 w-full max-w-md h-full bg-white shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out sm:max-w-lg md:max-w-xl animate-in slide-in-from-right">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {initialData ? "Edit Flashcard" : "Add Flashcard"}
-          </h2>
-          <button 
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 transition-colors p-1"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-        
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-50">
-          <form id="flashcard-form" onSubmit={handleSubmit} className="space-y-6">
-            
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label htmlFor="term" className="block text-sm font-medium text-slate-700 mb-1">
-                  Term *
-                </label>
-                <input
-                  type="text"
-                  id="term"
-                  name="term"
-                  required
-                  value={formData.term || ""}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
+  if (!isOpen) return null;
 
-              <div className="sm:col-span-2">
-                <label htmlFor="definition" className="block text-sm font-medium text-slate-700 mb-1">
-                  Definition *
-                </label>
-                <textarea
-                  id="definition"
-                  name="definition"
-                  required
-                  rows={2}
-                  value={formData.definition || ""}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
+  const invalidClass =
+    "";
+  const normalClass =
+    "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20";
+  const inputClass =
+    "ui-field";
+  const textareaClass = `${inputClass} resize-y`;
+  const normalTextareaClass =
+    "border-slate-300 focus:border-blue-500 focus:ring-blue-500/20";
 
+  return (
+    <FullscreenModal
+      width={680}
+      title={initialData ? "Sửa từ" : "Thêm từ"}
+      icon={<Layers className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="term"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
+                  >
+                    Từ <span className="text-red-700">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="term"
+                    name="term"
+                    value={formData.term || ""}
+                    onChange={handleChange}
+                    onBlur={() => handleBlur("term")}
+                    aria-invalid={Boolean(fieldError("term")) || undefined}
+                    className={`${inputClass} ${
+                      fieldError("term") ? invalidClass : normalClass
+                    }`}
+                  />
+                  {fieldError("term") ? (
+                    <p className="mt-1 text-sm text-red-700">
+                      {fieldError("term")}
+                    </p>
+                  ) : null}
+                </div>
 
+                <div>
+                  <label
+                    htmlFor="definition"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
+                  >
+                    Nghĩa <span className="text-red-700">*</span>
+                  </label>
+                  <textarea
+                    id="definition"
+                    name="definition"
+                    rows={2}
+                    value={formData.definition || ""}
+                    onChange={handleChange}
+                    onBlur={() => handleBlur("definition")}
+                    aria-invalid={Boolean(fieldError("definition")) || undefined}
+                    className={`${textareaClass} ${
+                      fieldError("definition") ? invalidClass : normalClass
+                    }`}
+                  />
+                  {fieldError("definition") ? (
+                    <p className="mt-1 text-sm text-red-700">
+                      {fieldError("definition")}
+                    </p>
+                  ) : null}
+                </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="example" className="block text-sm font-medium text-slate-700 mb-1">
-                  Example
-                </label>
-                <textarea
-                  id="example"
-                  name="example"
-                  rows={2}
-                  value={formData.example || ""}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="example"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
+                  >
+                    Ví dụ
+                  </label>
+                  <textarea
+                    id="example"
+                    name="example"
+                    rows={2}
+                    value={formData.example || ""}
+                    onChange={handleChange}
+                    className={`${textareaClass} ${normalTextareaClass}`}
+                  />
+                </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="example_translation" className="block text-sm font-medium text-slate-700 mb-1">
-                  Example Translation
-                </label>
-                <textarea
-                  id="example_translation"
-                  name="example_translation"
-                  rows={2}
-                  value={formData.example_translation || ""}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="example_translation"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
+                  >
+                    Dịch ví dụ
+                  </label>
+                  <textarea
+                    id="example_translation"
+                    name="example_translation"
+                    rows={2}
+                    value={formData.example_translation || ""}
+                    onChange={handleChange}
+                    className={`${textareaClass} ${normalTextareaClass}`}
+                  />
+                </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="note" className="block text-sm font-medium text-slate-700 mb-1">
-                  Note
-                </label>
-                <input
-                  type="text"
-                  id="note"
-                  name="note"
-                  value={formData.note || ""}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
+                <div>
+                  <label
+                    htmlFor="note"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
+                  >
+                    Ghi chú
+                  </label>
+                  <input
+                    type="text"
+                    id="note"
+                    name="note"
+                    value={formData.note || ""}
+                    onChange={handleChange}
+                    className={`${inputClass} ${normalClass}`}
+                  />
+                </div>
 
-              <div className="sm:col-span-2 border-t border-slate-200 pt-4 mt-2">
-                <h3 className="text-sm font-medium text-slate-900 mb-4">Media (Mock URLs)</h3>
-                
-                <div className="space-y-4">
+                <div>
                   <div>
-                    <label htmlFor="image_url" className="block text-sm font-medium text-slate-700 mb-1">
-                      Image URL
+                    <label
+                      htmlFor="image_url"
+                      className="mb-2 block text-sm font-semibold text-slate-900"
+                    >
+                      Link hình ảnh
                     </label>
                     <input
                       type="text"
                       id="image_url"
                       name="image_url"
-                      placeholder="https://example.com/image.jpg"
+                      placeholder="https://"
                       value={formData.image_url || ""}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className={`${inputClass} ${normalClass}`}
                     />
                   </div>
-
-
                 </div>
               </div>
-
             </div>
-          </form>
+          </div>
         </div>
-        
-        <div className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-end gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="flashcard-form"
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            Save
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 
-  return createPortal(modalContent, document.body);
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={requestClose}
+              className="ui-btn ui-btn-outline"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              className="ui-btn ui-btn-primary"
+            >
+              Lưu
+            </button>
+          </div>
+        </div>
+      </form>
+    </FullscreenModal>
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ScheduleLesson } from "@/constants/schedule";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import HomeworkStatus from "./HomeworkStatus";
 import LessonBadge from "./LessonBadge";
 
@@ -12,6 +13,11 @@ type LessonDrawerProps = {
 
 export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProps) {
   const isOpen = lesson !== null;
+  useFullscreenModal({
+    open: isOpen,
+    onRequestClose: onClose,
+    syncHistory: false,
+  });
 
   return (
     <>
@@ -28,6 +34,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!isOpen}
+        aria-modal={isOpen ? true : undefined}
         role="dialog"
         aria-label="Chi tiết buổi học"
       >
@@ -46,7 +53,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Đóng"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -58,7 +65,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
             <div className="flex-1 overflow-y-auto px-6 py-5">
               <div className="space-y-6">
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Giáo viên
                   </h3>
                   <p className="mt-2 text-slate-900">{lesson.teacher}</p>
@@ -66,7 +73,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
 
                 {mode === "teacher" ? (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Ghi chú giảng dạy
                     </h3>
                     <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
@@ -75,7 +82,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                   </section>
                 ) : (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Ghi chú giáo viên
                     </h3>
                     <p className="mt-2 rounded-xl border border-slate-200 bg-amber-50/50 px-3 py-2.5 text-sm text-slate-700">
@@ -85,7 +92,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                 )}
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Mục tiêu buổi học
                   </h3>
                   <ul className="mt-2 space-y-2">
@@ -99,7 +106,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Tài liệu
                   </h3>
                   <ul className="mt-2 space-y-2">
@@ -116,7 +123,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                   {mode === "student" ? (
                     <button
                       type="button"
-                      className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+                      className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-700"
                     >
                       Mở tài liệu
                     </button>
@@ -124,7 +131,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Homework
                   </h3>
                   {lesson.homework.length > 0 ? (
@@ -160,7 +167,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Vocabulary
                   </h3>
                   <p className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -179,7 +186,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
 
                 {lesson.recording && (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Recording
                     </h3>
                     <a
@@ -194,7 +201,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
 
                 {mode === "teacher" ? (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Điểm danh
                     </h3>
                     <div className="mt-2 rounded-xl border border-slate-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
@@ -205,7 +212,7 @@ export default function LessonDrawer({ lesson, mode, onClose }: LessonDrawerProp
 
                 {mode === "teacher" ? (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Bài nộp homework
                     </h3>
                     <div className="mt-2 space-y-2">

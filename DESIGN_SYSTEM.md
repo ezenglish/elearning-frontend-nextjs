@@ -1,5 +1,9 @@
 # FluentPath Design System
 
+> **Canonical Status:** Primary UI design system & token source of truth for `elearning-frontend`.  
+> Central Architecture Index: [Central Architecture](../../eze-ai-workspace/architecture/README.md)  
+> Related Design Benchmark: [DESIGN.md](./DESIGN.md) (Inspirational benchmark from Meta Store)
+
 Tài liệu này là **nguồn chuẩn chính thức (single source of truth)** cho toàn bộ UI của dự án FluentPath.  
 Mục tiêu là giữ mọi màn hình (marketing site + app product) cùng một bản sắc: hiện đại, premium, đáng tin cậy, dễ học và tập trung chuyển đổi.
 

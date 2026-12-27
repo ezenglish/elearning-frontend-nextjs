@@ -30,7 +30,7 @@ export default function RoadmapView({
         <div className="max-h-[calc(100vh-18rem)] overflow-auto">
           <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 shadow-sm">
-              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
                 <th className="w-16 px-4 py-3.5 text-center">Buổi</th>
                 <th className="px-4 py-3.5">Ngày</th>
                 <th className="px-4 py-3.5">Giờ học</th>
@@ -68,10 +68,10 @@ export default function RoadmapView({
                       <div
                         className={`relative z-10 mx-auto flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold shadow-sm transition-transform group-hover:scale-110 ${
                           isCompleted
-                            ? "bg-emerald-500 text-white shadow-emerald-200"
+                            ? "bg-emerald-500 text-white"
                             : isPending
-                              ? "bg-amber-400 text-white shadow-amber-200"
-                              : "bg-slate-300 text-white shadow-slate-200"
+                              ? "bg-amber-400 text-white"
+                              : "bg-slate-300 text-white"
                         }`}
                       >
                         {isCompleted ? (
@@ -92,7 +92,7 @@ export default function RoadmapView({
                     {/* Giờ học */}
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1.5 text-slate-700">
-                        <svg className="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         {lesson.time}
@@ -130,7 +130,7 @@ export default function RoadmapView({
                           ))}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-slate-500">—</span>
                       )}
                     </td>
 
@@ -146,7 +146,7 @@ export default function RoadmapView({
                           {lesson.homeworkScore}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-slate-500">—</span>
                       )}
                     </td>
 
@@ -172,7 +172,7 @@ export default function RoadmapView({
                               key={mat}
                               className="flex items-center gap-1 text-xs text-slate-600"
                             >
-                              <svg className="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg className="h-3.5 w-3.5 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                               </svg>
                               <span className="truncate">{mat}</span>
@@ -180,7 +180,7 @@ export default function RoadmapView({
                           ))}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-slate-500">—</span>
                       )}
                     </td>
 
@@ -212,10 +212,10 @@ export default function RoadmapView({
                 <div
                   className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold shadow-sm ${
                     isCompleted
-                      ? "bg-emerald-500 text-white shadow-emerald-200"
+                      ? "bg-emerald-500 text-white"
                       : isPending
-                        ? "bg-amber-400 text-white shadow-amber-200"
-                        : "bg-slate-300 text-white shadow-slate-200"
+                        ? "bg-amber-400 text-white"
+                        : "bg-slate-300 text-white"
                   }`}
                 >
                   {isCompleted ? (
@@ -269,14 +269,14 @@ export default function RoadmapView({
                             key={hw.id}
                             href={`/homework/${hw.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-100"
+                            className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-0.5 text-xs font-medium text-primary-hover transition-colors hover:bg-blue-100"
                           >
                             🔗 {hw.title}
                           </a>
                         ))}
                       </div>
                     ) : (
-                      <p className="mt-1 text-xs text-slate-400">Không có</p>
+                      <p className="mt-1 text-xs text-slate-500">Không có</p>
                     )}
                   </div>
 

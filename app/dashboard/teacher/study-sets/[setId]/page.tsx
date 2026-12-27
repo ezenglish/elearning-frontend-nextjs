@@ -1,12 +1,17 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+import { Plus, Upload } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useEffect, useState, use } from "react";
-import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import SortableFlashcardItem from "@/components/teacher/flashcard/SortableFlashcardItem";
 import FlashcardFormModal from "@/components/teacher/flashcard/FlashcardFormModal";
 import ImportExcelModal from "@/components/teacher/flashcard/ImportExcelModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { Flashcard, StudySet } from "@/types/flashcard";
 import { 
   DndContext, 
@@ -25,13 +30,17 @@ import {
 } from "@dnd-kit/sortable";
 import { flashcardService } from "@/services/flashcard";
 
+const BACK = { label: "Tất cả bộ thẻ", href: "/dashboard/teacher/study-sets" };
+
 export default function ManageFlashcardsPage({ params }: { params: Promise<{ setId: string }> }) {
   // Use React.use to unwrap params
   const { setId } = use(params);
+  const confirm = useConfirm();
   
   const [studySet, setStudySet] = useState<StudySet | null>(null);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -55,6 +64,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      setLoadError("");
       const setData = await flashcardService.getStudySetDetails(setId);
       const cardsData = await flashcardService.getFlashcards(setId);
       
@@ -62,28 +72,26 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
       setFlashcards(cardsData.sort((a, b) => (a.order_index || 0) - (b.order_index || 0)));
     } catch (error) {
       console.error("Failed to fetch data", error);
+      setLoadError(
+        getApiErrorMessage(error, "Không thể tải bộ thẻ. Vui lòng thử lại.")
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      setFlashcards((items) => {
-        const oldIndex = items.findIndex(item => item.term_id === active.id);
-        const newIndex = items.findIndex(item => item.term_id === over.id);
-        
-        const newItems = arrayMove(items, oldIndex, newIndex);
-        
-        // Update order_index
-        return newItems.map((item, index) => ({
-          ...item,
-          order_index: index + 1
-        }));
-      });
-      // In real app, make API call to save new order
+  // Shown at once, then saved.
+  const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = flashcards.findIndex((item) => item.term_id === active.id);
+    const to = flashcards.findIndex((item) => item.term_id === over.id);
+    const next = arrayMove(flashcards, from, to).map((item, index) => ({ ...item, order_index: index + 1 }));
+    setFlashcards(next);
+    try {
+      await flashcardService.reorderFlashcards(setId, next.map((item) => item.term_id));
+    } catch (error) {
+      setFlashcards(flashcards);
+      notify.error(getApiErrorMessage(error, "Chưa lưu được thứ tự. Vui lòng thử lại."));
     }
   };
 
@@ -95,29 +103,45 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         setFlashcards(prev => prev.map(c => 
           c.term_id === editingCard.term_id ? { ...c, ...data } as Flashcard : c
         ));
+        notify.success("Đã lưu từ.");
       } else {
         // Create
         const newCardData = await flashcardService.addFlashcard(setId, data as Omit<Flashcard, "term_id" | "order_index">);
         setFlashcards(prev => [...prev, newCardData]);
+        notify.success("Đã thêm từ.");
       }
       setIsModalOpen(false);
       setEditingCard(null);
     } catch (error) {
       console.error("Failed to save flashcard", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể lưu từ. Vui lòng thử lại.")
+      );
     }
   };
 
   const handleDeleteFlashcard = async (termId: string) => {
-    if (confirm("Are you sure you want to delete this flashcard?")) {
-      try {
-        await flashcardService.deleteFlashcard(termId);
-        setFlashcards(prev => prev.filter(c => c.term_id !== termId).map((c, i) => ({
-          ...c,
-          order_index: i + 1
-        })));
-      } catch (error) {
-        console.error("Failed to delete flashcard", error);
-      }
+    const confirmed = await confirm({
+      title: "Xóa từ này?",
+      description: "Tiến độ học từ này của học viên cũng mất. Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa từ",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      await flashcardService.deleteFlashcard(termId);
+      setFlashcards(prev => prev.filter(c => c.term_id !== termId).map((c, i) => ({
+        ...c,
+        order_index: i + 1
+      })));
+      notify.success("Đã xóa từ.");
+    } catch (error) {
+      console.error("Failed to delete flashcard", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa từ. Vui lòng thử lại.")
+      );
     }
   };
 
@@ -135,13 +159,16 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
     return (
       <DashboardLayout
         requiredRole="teacher"
-        roleLabel="Giáo viên"
-        title="Manage Flashcards"
+        roleLabel="Giảng viên"
+        title="Bộ thẻ"
+        back={BACK}
         sidebarItems={TEACHER_SIDEBAR_ITEMS}
       >
-        <div className="flex justify-center items-center py-20">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        </div>
+        <div role="status" className="space-y-4">
+            <span className="sr-only">Đang tải...</span>
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-64 rounded-2xl" />
+          </div>
       </DashboardLayout>
     );
   }
@@ -149,82 +176,40 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
   return (
     <DashboardLayout
       requiredRole="teacher"
-      roleLabel="Giáo viên"
-      title="Manage Flashcards"
+      roleLabel="Giảng viên"
+      title={studySet?.title ?? "Bộ thẻ"}
+      subtitle={loadError ? undefined : `${flashcards.length} từ trong bộ thẻ`}
+      back={BACK}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
+      actions={loadError ? null : (
+        <>
+          <button type="button" onClick={() => setIsImportModalOpen(true)} className="ui-btn ui-btn-outline">
+            <Upload className="h-5 w-5" aria-hidden="true" />
+            Nhập từ Excel
+          </button>
+          <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-primary">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            Thêm từ
+          </button>
+        </>
+      )}
     >
-      <div className="space-y-8 max-w-5xl mx-auto">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <Link
-                  href="/dashboard/teacher/study-sets"
-                  className="text-slate-400 hover:text-slate-600 transition-colors p-1 -ml-1"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                </Link>
-                <h1 className="text-2xl font-bold text-slate-900">{studySet?.title}</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                  {flashcards.length} terms
-                </span>
-              </div>
-              <p className="text-slate-600 text-sm">{studySet?.description}</p>
-            </div>
-            
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <button
-                className="flex-1 sm:flex-none px-4 py-2 bg-white text-slate-700 font-medium rounded-lg border border-slate-300 hover:bg-slate-50 transition-colors"
-              >
-                Study Preview
-              </button>
-              <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Import Excel
-              </button>
-              <button
-                onClick={openCreateModal}
-                className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add Card
-              </button>
-            </div>
-          </div>
-        </div>
+      <div className="space-y-6">
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={() => fetchData()} />
+        ) : null}
+        {studySet?.description ? <p className="max-w-3xl text-slate-600">{studySet.description}</p> : null}
 
-        {flashcards.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 border-dashed py-16 text-center">
-            <div className="mx-auto flex justify-center text-slate-300 mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-            </div>
-            <h3 className="text-lg font-medium text-slate-900 mb-1">No flashcards yet</h3>
-            <p className="text-slate-500 mb-6">Start building this study set by adding some terms.</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-3">
-              <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Import Excel
-              </button>
-              <button
-                onClick={openCreateModal}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add First Card
-              </button>
-            </div>
+        {loadError ? null : flashcards.length === 0 ? (
+          <div className="soft-card px-6 py-14 text-center">
+            <p className="font-bold text-slate-900">Bộ thẻ chưa có từ nào</p>
+            <p className="mt-1 text-slate-600">Thêm từng từ hoặc nhập cả danh sách từ file Excel.</p>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex justify-between items-center px-1">
-              <h2 className="text-lg font-semibold text-slate-800">Terms in this set</h2>
-              <span className="text-sm text-slate-500">Drag to reorder</span>
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-bold text-slate-900">Danh sách từ</h2>
+              <span className="text-sm text-slate-600">Kéo để đổi thứ tự</span>
             </div>
             
             <DndContext 
@@ -236,7 +221,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
                 items={flashcards.map(f => f.term_id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="space-y-3">
+                <div className="soft-card divide-y divide-border overflow-hidden">
                   {flashcards.map(card => (
                     <SortableFlashcardItem
                       key={card.term_id}
@@ -249,15 +234,10 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
               </SortableContext>
             </DndContext>
             
-            <div className="pt-6 pb-20 flex justify-center border-t border-slate-200 mt-8">
-              <button
-                onClick={openCreateModal}
-                className="inline-flex justify-center items-center gap-2 px-6 py-3 bg-white text-blue-600 border border-blue-200 font-medium rounded-xl hover:bg-blue-50 transition-colors shadow-sm w-full max-w-sm"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Add another card
-              </button>
-            </div>
+            <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-outline">
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Thêm từ khác
+            </button>
           </div>
         )}
       </div>

@@ -3,7 +3,14 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { assignmentService } from "@/src/services/assignment.service";
+import { ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Grid3x3 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { assignmentService } from "@/services/assignment.service";
 import type {
   AttemptData,
   AssignmentHistory,
@@ -11,12 +18,13 @@ import type {
   FullPart,
   FullQuestionGroup,
   FullQuestion,
-} from "@/src/types/assignment.type";
+} from "@/types/assignment.type";
 import ExamHeader from "@/components/homework/ExamHeader";
 import ExamSidebar from "@/components/homework/ExamSidebar";
+import { flattenQuestions } from "@/components/homework/flatten-questions";
 import ExamQuestionContent, {
+  ExamQuestionContext,
   type ExamQuestion,
-  type ExamOption,
 } from "@/components/homework/ExamQuestionContent";
 import ExamResultPanel from "@/components/homework/ExamResultPanel";
 
@@ -28,61 +36,6 @@ type ViewState = "loading" | "error" | "exam" | "result";
 
 type SaveBadge = "idle" | "saving" | "saved" | "error";
 
-/* ──────────────────────────────────────────────────────────────
-   Helper: flatten FullAssignment → ExamQuestion[]
-────────────────────────────────────────────────────────────── */
-function flattenQuestions(assignment: FullAssignment): ExamQuestion[] {
-  const out: ExamQuestion[] = [];
-  let questionNo = 1;
-
-  const parts = [...(assignment.assignment_parts ?? [])].sort(
-    (a, b) => a.order_index - b.order_index
-  );
-
-  for (const part of parts) {
-    const groups = [...(part.question_groups ?? [])].sort(
-      (a, b) => a.order_index - b.order_index
-    );
-
-    for (const group of groups) {
-      const qs = [...(group.assignment_questions ?? [])].sort(
-        (a, b) => a.order_index - b.order_index
-      );
-
-      for (const q of qs) {
-        const opts = [...(q.question_options ?? [])].sort(
-          (a, b) => a.order_index - b.order_index
-        );
-        const options: ExamOption[] = opts.map((o, idx) => ({
-          id: o.option_id,
-          label: String.fromCharCode(65 + idx), // A, B, C, D
-          text: o.option_text,
-        }));
-
-        const correctOpt = opts.find((o) => o.is_correct);
-
-        out.push({
-          id: q.question_id,
-          questionNo: questionNo++,
-          text: q.question_text,
-          options,
-          partNo: part.part_no,
-          partTitle: part.title,
-          groupInstructions: group.instructions ?? undefined,
-          groupAudioUrl: group.audio_url ?? undefined,
-          groupImageUrl: group.image_url ?? undefined,
-          explanation: q.explanation,
-          // Store correctOptionId as extra data via closure reference
-          // (accessed separately via correctOptionId map)
-          _correctOptionId: correctOpt?.option_id,
-        } as ExamQuestion & { _correctOptionId?: string });
-      }
-    }
-  }
-
-  return out;
-}
-
 /** Build sidebar bubble entries */
 function buildSidebarItems(
   questions: (ExamQuestion & { _correctOptionId?: string })[]
@@ -90,6 +43,7 @@ function buildSidebarItems(
   return questions.map((q, _idx) => ({
     id: q.id,
     partNo: q.partNo,
+    partTitle: q.partTitle,
     label: String(q.questionNo),
   }));
 }
@@ -100,13 +54,13 @@ function buildSidebarItems(
 function SaveBadgeUI({ status }: { status: SaveBadge }) {
   if (status === "idle") return null;
   const map: Record<Exclude<SaveBadge, "idle">, { label: string; cls: string }> = {
-    saving: { label: "Đang lưu…", cls: "text-slate-400" },
-    saved: { label: "✓ Đã lưu", cls: "text-emerald-600 font-medium" },
-    error: { label: "⚠ Lưu thất bại", cls: "text-red-500" },
+    saving: { label: "Đang lưu…", cls: "text-slate-500" },
+    saved: { label: "Đã lưu", cls: "text-emerald-700 font-medium" },
+    error: { label: "Lưu thất bại", cls: "text-red-700 font-medium" },
   };
   const { label, cls } = map[status as Exclude<SaveBadge, "idle">];
   return (
-    <span className={`text-xs transition-all ${cls}`}>{label}</span>
+    <span role="status" className={`text-sm ${cls}`}>{label}</span>
   );
 }
 
@@ -131,65 +85,35 @@ function ConfirmDialog({
   const unanswered = totalCount - answeredCount;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-        onClick={onCancel}
-      />
-      <div className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
-        {isSubmitting ? (
-          <div className="flex flex-col items-center gap-4 py-4 text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-            <p className="font-semibold text-slate-700">Đang nộp bài…</p>
-            <p className="text-sm text-slate-400">Vui lòng không tắt trình duyệt</p>
-          </div>
-        ) : (
-          <>
-            <div className="text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl">
-                📋
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">Xác nhận nộp bài</h2>
-              {unanswered > 0 ? (
-                <p className="mt-2 text-sm text-amber-600 font-medium">
-                  ⚠ Còn {unanswered} câu chưa trả lời
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-emerald-600 font-medium">
-                  ✓ Đã trả lời tất cả {totalCount} câu
-                </p>
-              )}
-              <p className="mt-1 text-sm text-slate-500">
-                Sau khi nộp sẽ không thể chỉnh sửa.
-              </p>
-            </div>
-
-            {submitError && (
-              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-600">
-                {submitError}
-              </div>
-            )}
-
-            <div className="mt-5 flex gap-3">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                Xem lại
-              </button>
-              <button
-                type="button"
-                onClick={onConfirm}
-                className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-              >
-                {submitError ? "Thử lại" : "Nộp bài"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+    <Modal
+      title={submitError ? "Chưa nộp được bài" : "Nộp bài?"}
+      description={
+        submitError
+          ? "Đáp án của bạn vẫn được giữ. Kiểm tra mạng rồi nộp lại."
+          : `${
+              unanswered > 0 ? `Bạn còn ${unanswered} câu chưa trả lời.` : `Bạn đã trả lời đủ ${totalCount} câu.`
+            } Sau khi nộp, bạn không thể sửa đáp án.`
+      }
+      icon={submitError ? CircleAlert : ClipboardCheck}
+      tone={submitError ? "red" : "blue"}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+            Xem lại
+          </Button>
+          <Button type="button" onClick={onConfirm} disabled={isSubmitting}>
+            {isSubmitting ? "Đang nộp bài..." : submitError ? "Nộp lại" : "Nộp bài"}
+          </Button>
+        </>
+      }
+    >
+      {submitError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {submitError}
+        </p>
+      ) : null}
+    </Modal>
   );
 }
 
@@ -271,6 +195,12 @@ export default function HomeworkPage({ params }: PageProps) {
         const qs = flattenQuestions(full);
         setQuestions(qs);
         setHistory(hist);
+        // Published before any question was added: do not start an empty attempt.
+        if (qs.length === 0) {
+          setLoadError("Bài tập này chưa có câu hỏi. Giáo viên sẽ bổ sung sau.");
+          setView("error");
+          return;
+        }
 
         /* 2. Determine attempt */
         let activeAttempt: AttemptData | null = null;
@@ -318,6 +248,13 @@ export default function HomeworkPage({ params }: PageProps) {
                 started_at: hist.official.started_at,
                 submitted_at: hist.official.submitted_at,
               });
+              setAnswers(
+                Object.fromEntries(
+                  (await assignmentService.getAnswers(hist.official.attempt_id))
+                    .filter((a) => a.questionId && a.selectedOptionId)
+                    .map((a) => [a.questionId, a.selectedOptionId as string])
+                )
+              );
               setView("result");
               return;
             }
@@ -354,10 +291,9 @@ export default function HomeworkPage({ params }: PageProps) {
 
         setView("exam");
       } catch (err: unknown) {
-        const msg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data
-            ?.message ?? "Không thể tải bài tập. Vui lòng thử lại.";
-        setLoadError(msg);
+        setLoadError(
+          getApiErrorMessage(err, "Không thể tải bài tập. Vui lòng thử lại.")
+        );
         setView("error");
       }
     },
@@ -399,8 +335,11 @@ export default function HomeworkPage({ params }: PageProps) {
           savedOnServerRef.current.add(questionId);
         }
         setSaveBadge("saved");
-      } catch {
+      } catch (error) {
         setSaveBadge("error");
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu đáp án. Vui lòng thử lại.")
+        );
       } finally {
         saveBadgeTimerRef.current = setTimeout(
           () => setSaveBadge("idle"),
@@ -452,19 +391,21 @@ export default function HomeworkPage({ params }: PageProps) {
         prev ? { ...prev, status: "submitted" } : prev
       );
 
-      // Refresh history
-      const newHist = await assignmentService
-        .getHistory(assignmentId)
-        .catch(() => history);
+      // Refresh history, and the questions: answers are only sent after submitting
+      const [newHist, full] = await Promise.all([
+        assignmentService.getHistory(assignmentId).catch(() => history),
+        assignmentService.getFull(assignmentId).catch(() => null),
+      ]);
       setHistory(newHist);
+      if (full) setQuestions(flattenQuestions(full));
 
       setShowConfirm(false);
       setView("result");
+      notify.success("Nộp bài thành công.");
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Nộp bài thất bại. Vui lòng thử lại.";
-      setSubmitError(msg);
+      setSubmitError(
+        getApiErrorMessage(err, "Nộp bài thất bại. Vui lòng thử lại.")
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -496,10 +437,9 @@ export default function HomeworkPage({ params }: PageProps) {
 
       setView("exam");
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Không thể tạo bài luyện. Vui lòng thử lại.";
-      alert(msg);
+      notify.error(
+        getApiErrorMessage(err, "Không thể tạo bài luyện. Vui lòng thử lại.")
+      );
     } finally {
       setIsRetrying(false);
     }
@@ -532,12 +472,12 @@ export default function HomeworkPage({ params }: PageProps) {
   ────────────────────────────────────── */
   if (view === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-14 w-14 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
-          <p className="text-sm font-medium text-slate-500">
-            Đang tải bài thi…
-          </p>
+      <div role="status" className="min-h-dvh bg-[var(--background)]">
+        <span className="sr-only">Đang tải bài tập...</span>
+        <div className="h-16 bg-blue-950" />
+        <div className="mx-auto grid max-w-[1440px] gap-6 p-4 lg:grid-cols-2 lg:p-8">
+          <Skeleton className="h-72 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl" />
         </div>
       </div>
     );
@@ -548,31 +488,12 @@ export default function HomeworkPage({ params }: PageProps) {
   ────────────────────────────────────── */
   if (view === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">
-            ⚠️
-          </div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Không thể tải bài tập
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">{loadError}</p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={() => initPage()}
-              className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-            >
-              Thử lại
-            </button>
-            <Link
-              href="/dashboard/student/my-courses"
-              className="rounded-xl border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              Về Khóa học
-            </Link>
-          </div>
-        </div>
+      <div className="mx-auto max-w-xl space-y-4 px-4 py-16">
+        <h1 className="text-xl font-bold text-slate-900">Không tải được bài tập</h1>
+        <ErrorState message={loadError ?? "Vui lòng thử lại."} onRetry={() => initPage()} />
+        <Link href="/dashboard/student/my-courses" className="ui-btn ui-btn-outline">
+          Về Lớp học của tôi
+        </Link>
       </div>
     );
   }
@@ -582,7 +503,7 @@ export default function HomeworkPage({ params }: PageProps) {
   ────────────────────────────────────── */
   if (view === "result") {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-dvh bg-[var(--background)]">
         <ExamResultPanel
           assignmentTitle={assignment?.title ?? "Bài thi"}
           officialRecord={history.official}
@@ -601,218 +522,123 @@ export default function HomeworkPage({ params }: PageProps) {
   ────────────────────────────────────── */
   const currentQuestion = questions[currentIndex];
 
+  const results = isSubmitted
+    ? Object.fromEntries(questions.map((q) => [q.id, Boolean(answers[q.id]) && answers[q.id] === q._correctOptionId]))
+    : undefined;
+  const attemptLabel =
+    attempt?.attempt_type === "practice" ? `Luyện tập lần ${attempt.attempt_no}` : "Bài chính thức";
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Fixed header */}
+    <div className="flex min-h-dvh flex-col bg-[var(--background)]">
       <ExamHeader
-        title={assignment?.title ?? "Bài thi"}
-        attemptType={attempt?.attempt_type ?? "official"}
-        attemptNo={attempt?.attempt_no ?? 1}
+        title={assignment?.title ?? "Bài tập"}
+        subtitle={isSubmitted ? "Chế độ xem lại đáp án" : attemptLabel}
         startedAtMs={examStartMs}
         answeredCount={answeredCount}
         totalCount={total}
-        isSubmitted={isSubmitted ?? false}
         onSubmit={() => {
           setSubmitError(null);
           setShowConfirm(true);
         }}
+        review={
+          results
+            ? {
+                correct: Object.values(results).filter(Boolean).length,
+                score: submitResult?.score ?? history.official?.score ?? null,
+                onClose: () => setView("result"),
+              }
+            : undefined
+        }
       />
 
-      {/* Main layout: content + sidebar */}
-      <div className="flex pt-[72px]">
-        {/* Content area */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
-            {/* Already submitted banner (review mode) */}
-            {isSubmitted && (
-              <div className="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                <svg
-                  className="h-5 w-5 text-emerald-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <p className="flex-1 text-sm font-medium text-emerald-700">
-                  Chế độ xem lại đáp án
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setView("result")}
-                  className="text-xs font-bold text-emerald-700 underline hover:no-underline"
-                >
-                  Xem kết quả
-                </button>
-              </div>
-            )}
-
-            {/* Question content */}
-            {currentQuestion && (
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 content-start items-start gap-x-6 gap-y-4 p-4 lg:grid-cols-2 lg:px-8 lg:py-6">
+        {currentQuestion ? (
+          <>
+            <ExamQuestionContext question={currentQuestion} />
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <ExamQuestionContent
+                key={currentQuestion.id}
                 question={currentQuestion}
+                hideContext
                 selectedOptionId={answers[currentQuestion.id] ?? null}
                 showResult={isSubmitted ?? false}
-                correctOptionId={
-                  (currentQuestion as ExamQuestion & { _correctOptionId?: string })
-                    ._correctOptionId
-                }
+                correctOptionId={currentQuestion._correctOptionId}
                 onSelect={handleSelect}
               />
-            )}
-
-            {/* Navigation */}
-            <div className="mt-6 flex items-center justify-between">
-              <button
-                type="button"
-                disabled={currentIndex === 0}
-                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-                Câu trước
-              </button>
-
-              <SaveBadgeUI status={saveBadge} />
-
-              {currentIndex < total - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setCurrentIndex((i) => i + 1)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-                >
-                  Câu sau
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </button>
-              ) : !isSubmitted ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitError(null);
-                    setShowConfirm(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-700"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                  Nộp bài
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setView("result")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-                >
-                  Xem kết quả
-                </button>
-              )}
             </div>
+          </>
+        ) : null}
 
-            {/* Retry button in exam review mode */}
-            {isSubmitted && (
-              <div className="mt-4 flex justify-center">
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  disabled={isRetrying}
-                  className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-5 py-2.5 text-sm font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-60"
-                >
-                  {isRetrying ? (
-                    <>
-                      <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                      </svg>
-                      Đang tạo…
-                    </>
-                  ) : (
-                    <>
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      Luyện lại
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
+        <section id="danh-sach-cau" className="soft-card scroll-mt-24 p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-slate-900">
+              {isSubmitted ? "Danh sách câu" : `Đã trả lời ${answeredCount}/${total}`}
+            </h2>
+            <SaveBadgeUI status={saveBadge} />
           </div>
-        </main>
-
-        {/* Sidebar — desktop only */}
-        <div className="hidden lg:flex">
           <ExamSidebar
             questions={sidebarItems}
             currentIndex={currentIndex}
             answeredIds={answeredIds}
-            onNavigate={setCurrentIndex}
+            results={results}
+            onNavigate={(index) => {
+              setCurrentIndex(index);
+              window.scrollTo({ top: 0 });
+            }}
           />
-        </div>
-      </div>
+          {isSubmitted ? (
+            <button type="button" onClick={handleRetry} disabled={isRetrying} className="ui-btn ui-btn-outline mt-5">
+              {isRetrying ? "Đang tạo bài luyện..." : "Luyện lại"}
+            </button>
+          ) : null}
+        </section>
+      </main>
 
-      {/* Mobile: bottom nav bubbles toggle */}
-      <div className="fixed bottom-0 inset-x-0 lg:hidden bg-white border-t border-slate-200 px-4 py-2 overflow-x-auto">
-        <div className="flex gap-1.5 min-w-max">
-          {sidebarItems.map((item, idx) => {
-            const state =
-              idx === currentIndex
-                ? "bg-blue-600 text-white"
-                : answeredIds.has(item.id)
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-300"
-                : "bg-white text-slate-600 border border-slate-200";
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setCurrentIndex(idx)}
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold transition ${state}`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+      <footer className="sticky bottom-0 z-30 border-t border-border bg-white">
+        <div className="flex items-center justify-between gap-3 px-3 py-2.5 lg:px-8 lg:py-3">
+          <button
+            type="button"
+            disabled={currentIndex === 0}
+            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+            className="ui-btn ui-btn-outline"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Trước
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById("danh-sach-cau")?.scrollIntoView({ block: "start" })}
+            className="ui-btn ui-btn-ghost !px-2 lg:hidden"
+          >
+            <Grid3x3 className="h-5 w-5" aria-hidden="true" />
+            Câu {currentIndex + 1}/{total}
+          </button>
+          <span className="hidden text-sm tabular-nums text-slate-600 lg:inline">
+            Câu {currentIndex + 1}/{total}
+          </span>
+          {currentIndex < total - 1 ? (
+            <button type="button" onClick={() => setCurrentIndex((i) => i + 1)} className="ui-btn ui-btn-primary">
+              Sau
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          ) : isSubmitted ? (
+            <button type="button" onClick={() => setView("result")} className="ui-btn ui-btn-primary">
+              Xem kết quả
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSubmitError(null);
+                setShowConfirm(true);
+              }}
+              className="ui-btn ui-btn-primary"
+            >
+              Nộp bài
+            </button>
+          )}
         </div>
-      </div>
+      </footer>
 
       {/* Confirm submit dialog */}
       {showConfirm && (

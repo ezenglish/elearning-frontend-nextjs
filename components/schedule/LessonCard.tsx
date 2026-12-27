@@ -19,7 +19,7 @@ export default function LessonCard({ lesson, mode, onClick }: LessonCardProps) {
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+          <p className="text-xs font-semibold text-blue-600">
             {lesson.session}
           </p>
           <h4 className="mt-1 text-sm font-semibold text-slate-900">{lesson.content}</h4>
@@ -34,33 +34,33 @@ export default function LessonCard({ lesson, mode, onClick }: LessonCardProps) {
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div>
-          <p className="text-slate-400">Homework</p>
+          <p className="text-slate-500">Homework</p>
           <p className="font-medium text-slate-800">
             {lesson.homeworkCount > 0 ? `${lesson.homeworkCount} bài` : "—"}
           </p>
         </div>
         <div>
-          <p className="text-slate-400">Tài liệu</p>
+          <p className="text-slate-500">Tài liệu</p>
           <p className="font-medium text-slate-800">{lesson.material}</p>
         </div>
         <div>
-          <p className="text-slate-400">Vocabulary</p>
+          <p className="text-slate-500">Vocabulary</p>
           <p className="font-medium text-slate-800">{lesson.vocabulary}</p>
         </div>
         {mode === "student" ? (
           <>
             <div>
-              <p className="text-slate-400">Điểm HW</p>
+              <p className="text-slate-500">Điểm HW</p>
               <p className="font-medium text-slate-800">{lesson.homeworkScore ?? "—"}</p>
             </div>
             <div className="col-span-2">
-              <p className="text-slate-400">Deadline</p>
+              <p className="text-slate-500">Deadline</p>
               <p className="font-medium text-slate-800">{lesson.deadline}</p>
             </div>
           </>
         ) : (
           <div>
-            <p className="text-slate-400">Điểm danh</p>
+            <p className="text-slate-500">Điểm danh</p>
             <p className="font-medium text-slate-800">18/18</p>
           </div>
         )}

@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Volume2 } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { StudyFinish, StudyProgress } from "@/components/flashcards/StudyParts";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { AnswerResult, Flashcard, LearnQuestion, StudySet } from "@/types/flashcard";
 
@@ -98,6 +104,7 @@ function formatDuration(totalSeconds: number) {
 export default function LearnModePage({ params }: PageProps) {
   const { setId } = use(params);
   const startedAtRef = useRef(Date.now());
+  const questionStartedAtRef = useRef(Date.now());
   const [studySet, setStudySet] = useState<StudySet>();
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [question, setQuestion] = useState<LearnQuestion | Flashcard>();
@@ -110,12 +117,17 @@ export default function LearnModePage({ params }: PageProps) {
   const [answeredCount, setAnsweredCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadLearnMode() {
       try {
         setIsLoading(true);
-        startedAtRef.current = Date.now();
+        setLoadError("");
+        const now = Date.now();
+        startedAtRef.current = now;
+        questionStartedAtRef.current = now;
 
         const [start, fallbackCards, details] = await Promise.all([
           flashcardService.startLearnMode(setId).catch(() => undefined),
@@ -128,13 +140,16 @@ export default function LearnModePage({ params }: PageProps) {
         setQuestion(start?.firstQuestion ?? fallbackCards[0]);
       } catch (error) {
         console.error("Failed to start learn mode", error);
+        setLoadError(
+          getApiErrorMessage(error, "Không thể tải chế độ học. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
     }
 
     loadLearnMode();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   const options = useMemo(() => getOptions(question, cards), [cards, question]);
   const totalQuestions = cards.length || (question ? 1 : 0);
@@ -159,8 +174,10 @@ export default function LearnModePage({ params }: PageProps) {
 
       try {
         const termId = getTermId(question);
+        const responseTime = Date.now() - questionStartedAtRef.current;
+        
         const response = termId
-          ? await flashcardService.submitLearnAnswer(setId, { termId, answer })
+          ? await flashcardService.submitLearnAnswer(setId, { termId, answer, responseTime })
           : { correct: answer === question.definition, explanation: getExplanation(question), correctAnswer: question.definition };
 
         setResult(response);
@@ -170,6 +187,9 @@ export default function LearnModePage({ params }: PageProps) {
         }
       } catch (error) {
         console.error("Failed to submit learn answer", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu câu trả lời. Vui lòng thử lại.")
+        );
         const fallbackResult = {
           correct: answer === question.definition,
           explanation: getExplanation(question),
@@ -198,10 +218,11 @@ export default function LearnModePage({ params }: PageProps) {
         return;
       }
 
-      setCurrentIndex(nextIndex);
       setQuestion(nextQuestion ?? cards[nextIndex]);
+      setCurrentIndex(nextIndex);
       setSelectedAnswer("");
       setResult(undefined);
+      questionStartedAtRef.current = Date.now();
     },
     [cards, currentIndex, totalQuestions],
   );
@@ -237,7 +258,7 @@ export default function LearnModePage({ params }: PageProps) {
     const textToSpeak = vocabularyTerm || prompt;
     if (typeof window !== "undefined" && "speechSynthesis" in window && textToSpeak) {
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = "en-US";
+      utterance.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
@@ -263,98 +284,67 @@ export default function LearnModePage({ params }: PageProps) {
   }, [goNext, options, result, submitAnswer]);
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Learn Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title="Học theo câu hỏi"
+      subtitle={studySet?.title}
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
       ) : !question ? (
         <div className="soft-card p-10 text-center">
-          <h1 className="text-xl font-bold text-slate-900">Chưa có câu hỏi để học</h1>
-          <Link href={`/dashboard/student/flashcards/${setId}`} className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-            Quay lại Study Set
+          <h2 className="text-xl font-bold text-slate-900">Bộ thẻ này chưa có câu hỏi để học</h2>
+          <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-primary ui-btn-lg mt-4">
+            Về bộ thẻ
           </Link>
         </div>
       ) : isFinished ? (
-        <div className="mx-auto max-w-3xl">
-          <section className="rounded-[2rem] bg-white p-8 text-center shadow-sm ring-1 ring-slate-200 sm:p-10">
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-500">Learn Mode Complete</p>
-            <h1 className="mt-3 text-4xl font-black text-slate-900">Excellent!</h1>
-            <p className="mt-2 text-slate-500">Bạn đã hoàn thành {studySet?.title ?? "study set"} này.</p>
+        <StudyFinish
+          title="Đã học xong"
+          facts={[
+            ["Số câu đúng", `${correctCount}/${answeredCount || totalQuestions}`],
+            ["Tỉ lệ đúng", `${answeredCount ? Math.round((correctCount / answeredCount) * 100) : 0}%`],
+            ["Thời gian", formatDuration(elapsedSeconds)],
+          ]}
+        >
+          <button type="button" onClick={restart} className="ui-btn ui-btn-primary">
+            Học lại
+          </button>
+          <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline">
+            Về bộ thẻ
+          </Link>
+        </StudyFinish>
+      ) : (
+        <div className="mx-auto max-w-[760px] space-y-4">
+          <StudyProgress
+            label={`Câu ${visibleQuestionNumber}/${totalQuestions || "?"}`}
+            value={result ? Math.round((visibleQuestionNumber / totalQuestions) * 100) : progressPercent}
+          />
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-3xl bg-blue-50 p-5">
-                <p className="text-sm font-bold text-blue-600">Score</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">
-                  {correctCount}/{answeredCount || totalQuestions}
-                </p>
-              </div>
-              <div className="rounded-3xl bg-emerald-50 p-5">
-                <p className="text-sm font-bold text-emerald-600">Accuracy</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">{answeredCount ? Math.round((correctCount / answeredCount) * 100) : 0}%</p>
-              </div>
-              <div className="rounded-3xl bg-violet-50 p-5">
-                <p className="text-sm font-bold text-violet-600">Time</p>
-                <p className="mt-2 text-3xl font-black text-slate-900">{formatDuration(elapsedSeconds)}</p>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="rounded-2xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">
-                Continue
-              </Link>
-              <button type="button" onClick={restart} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700">
-                Restart
+          <section className="soft-card p-5 sm:p-6">
+            <p className="text-sm text-slate-600">Chọn nghĩa đúng của từ</p>
+            <div className="mt-2 flex items-center gap-3">
+              <h2 className="min-w-0 break-words text-[1.75rem] font-bold leading-9 text-slate-900">{vocabularyTerm}</h2>
+              <button type="button" onClick={playPronunciation} className="ui-btn ui-btn-outline ui-btn-icon shrink-0" aria-label="Nghe phát âm">
+                <Volume2 className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-          </section>
-        </div>
-      ) : (
-        <div className="mx-auto max-w-4xl space-y-4">
-          <div className="rounded-[1.5rem] bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                  ← Study Set
-                </Link>
-                <h1 className="mt-1 text-2xl font-black text-slate-900">{studySet?.title ?? "Business Vocabulary"}</h1>
-                <p className="mt-1 text-sm font-semibold text-slate-500">
-                  {studySet?.total_terms ?? totalQuestions} Terms · Learn Mode
-                </p>
-              </div>
+            {pronunciation || partOfSpeech ? (
+              <p className="mt-1 text-slate-600">
+                {[pronunciation && `/${pronunciation.replace(/^\/|\/$/g, "")}/`, partOfSpeech].filter(Boolean).join(" ")}
+              </p>
+            ) : null}
 
-              <div className="text-left sm:text-right">
-                <p className="text-sm font-black text-slate-900">
-                  Question {visibleQuestionNumber} of {totalQuestions || "?"}
-                </p>
-                <p className="mt-1 text-xs font-semibold text-slate-400">Shortcuts: 1-4 answer · Enter continue</p>
-              </div>
-            </div>
-
-            <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${result ? Math.round((visibleQuestionNumber / totalQuestions) * 100) : progressPercent}%` }} />
-            </div>
-          </div>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm ring-1 ring-slate-200 transition-all duration-300 sm:p-8">
-            <div className="text-center">
-              <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-500">Choose the correct meaning</p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                <h2 className="text-3xl font-black text-slate-900 sm:text-4xl">{vocabularyTerm}</h2>
-                {partOfSpeech && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{partOfSpeech}</span>}
-                <button
-                  type="button"
-                  onClick={playPronunciation}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-lg text-blue-600 transition hover:bg-blue-100"
-                  aria-label="Play pronunciation"
-                >
-                  🔊
-                </button>
-              </div>
-              {pronunciation && <p className="mt-2 text-base font-semibold text-slate-500">/{pronunciation.replace(/^\/|\/$/g, "")}/</p>}
-            </div>
-
-            <div className="mt-7 grid gap-3">
+            <div className="mt-5 grid gap-2.5">
               {options.map((option, index) => {
                 const isSelected = selectedAnswer === option;
                 const shouldShowCorrect = Boolean(result) && option === correctAnswer;
@@ -366,64 +356,54 @@ export default function LearnModePage({ params }: PageProps) {
                     type="button"
                     disabled={Boolean(result) || isSubmitting}
                     onClick={() => submitAnswer(option)}
-                    className={`flex cursor-pointer items-center gap-4 rounded-2xl border p-4 text-left transition duration-200 ${
+                    className={`focus-ring flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-slate-900 transition-colors ${
                       shouldShowCorrect
-                        ? "border-emerald-400 bg-emerald-50 shadow-sm"
+                        ? "border-emerald-700 bg-emerald-50"
                         : shouldShowIncorrect
-                          ? "border-rose-400 bg-rose-50 shadow-sm"
+                          ? "border-red-700 bg-red-50"
                           : isSelected
-                            ? "border-blue-300 bg-blue-50"
-                            : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
-                    } disabled:cursor-default disabled:hover:translate-y-0`}
+                            ? "border-primary bg-primary-light"
+                            : "border-border bg-white enabled:hover:border-primary"
+                    } disabled:cursor-default`}
                   >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
-                        shouldShowCorrect
-                          ? "bg-emerald-500 text-white"
-                          : shouldShowIncorrect
-                            ? "bg-rose-500 text-white"
-                            : "bg-slate-100 text-slate-700"
-                      }`}
-                    >
-                      {shouldShowCorrect ? "✓" : shouldShowIncorrect ? "×" : optionLabels[index]}
-                    </span>
-                    <span className="text-sm font-semibold text-slate-800">{option}</span>
+                    <span className="font-semibold text-slate-600">{optionLabels[index]}</span>
+                    <span className="min-w-0 flex-1 break-words">{option}</span>
+                    {shouldShowCorrect ? <span className="text-sm font-semibold text-emerald-700">Đáp án đúng</span> : null}
+                    {shouldShowIncorrect ? <span className="text-sm font-semibold text-red-700">Bạn chọn</span> : null}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-5">
-              <button type="button" disabled={Boolean(result)} onClick={skipQuestion} className="text-sm font-bold text-slate-400 transition hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">
-                Skip
-              </button>
-              {result && (
-                <button type="button" onClick={goNext} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700">
-                  Continue →
+            {result ? (
+              <div className="mt-5 rounded-xl bg-primary-light p-5">
+                <p className="text-sm font-semibold text-primary-hover">{isCorrect ? "Chính xác" : "Giải thích"}</p>
+                <p className="mt-1 text-slate-900">
+                  <span className="font-semibold">{prompt}</span>
+                  {partOfSpeech ? ` (${partOfSpeech})` : ""}: {correctAnswer}
+                </p>
+                {example ? (
+                  <p className="mt-2 text-sm text-slate-600">
+                    {example}
+                    {exampleTranslation ? <span className="mt-0.5 block">{exampleTranslation}</span> : null}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="mt-5 flex justify-end">
+              {result ? (
+                <button type="button" onClick={goNext} className="ui-btn ui-btn-primary w-full sm:w-auto">
+                  Tiếp tục
+                </button>
+              ) : (
+                <button type="button" onClick={skipQuestion} className="ui-btn ui-btn-ghost">
+                  Bỏ qua
                 </button>
               )}
             </div>
           </section>
-
-          {result && (
-            <section className={`rounded-3xl p-6 ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-rose-50 ring-1 ring-rose-200"}`}>
-              <p className={`text-xl font-black ${isCorrect ? "text-emerald-700" : "text-rose-700"}`}>{isCorrect ? "✓ Correct!" : "× Incorrect"}</p>
-              <div className="mt-4 rounded-2xl bg-white/80 p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Explanation</p>
-                <p className="mt-2 text-lg font-black text-slate-900">
-                  {prompt} {partOfSpeech && <span className="text-sm text-slate-500">({partOfSpeech})</span>}
-                </p>
-                <p className="mt-1 text-base font-bold text-slate-700">{correctAnswer}</p>
-                {example && (
-                  <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Example</p>
-                    <p className="mt-2 text-sm font-medium text-slate-700">{example}</p>
-                    {exampleTranslation && <p className="mt-1 text-xs font-medium text-slate-500">&ldquo;{exampleTranslation}&rdquo;</p>}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
+          <p className="hidden text-center text-sm text-slate-600 md:block">Phím 1 đến 4 để chọn, Enter để tiếp tục</p>
         </div>
       )}
     </DashboardLayout>

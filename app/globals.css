@@ -1,37 +1,160 @@
 @import "tailwindcss";
 
 :root {
-  /* === EdTech Design System — Color Tokens === */
+  /* === EZE EdTech Design System — Color Tokens === */
   --color-primary: #2B6BF3;
   --color-primary-hover: #1F5AE0;
   --color-primary-light: #EBF1FE;
+  --color-primary-ring: rgba(43, 107, 243, 0.25);
+  --color-secondary: #64748B;
+  --color-secondary-light: #F1F5F9;
   --color-blue: #2B6BF3;
   --color-blue-light: #EBF1FE;
   --color-orange: #F59E0B;
   --color-orange-light: #FEF3C7;
 
-  /* Surfaces */
+  /* Surfaces & Backgrounds */
   --background: #F8F9FA;
-  --foreground: #1F2937;
+  --foreground: #0F172A;
+  --color-sidebar: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
   --color-card: #FFFFFF;
   --color-border: #E5E7EB;
+  --color-border-subtle: #F1F5F9;
 
-  /* Typography */
-  --color-heading: #1F2937;
-  --color-body: #6B7280;
-  --color-muted: #9CA3AF;
+  /* Typography Hierarchy */
+  --color-heading: #0F172A;
+  --color-body: #475569;
+  --color-muted: #64748B;
+  --color-subtle: #64748B;
 
   /* Semantic */
-  --color-success: #16A34A;
-  --color-danger: #EF4444;
+  --color-success: #15803D;
+  --color-danger: #B91C1C;
   --color-warning: #F59E0B;
+
+  /* Radii: controls 10px, cards 16px, dialogs 20px, pills full */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+
+  /* Shadows */
+  /* Cards are flat: a border separates them. Only floating layers cast a shadow. */
+  --shadow-sm: 0 0 #0000;
+  --shadow-card: 0 0 #0000;
+  --shadow-card-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
+  --shadow-shell: 0 8px 30px -12px rgba(15, 23, 42, 0.12);
+
+  /* Spacing */
+  --spacing-sidebar: 18rem;
+  --spacing-shell-gap: 1.5rem;
+  --spacing-card-pad: 1.5rem;
+
+  /* Navigation & Focus States */
+  --nav-active-bg: #EBF1FE;
+  --nav-active-text: #1F5AE0;
+  --nav-hover-bg: #F1F5F9;
+  --nav-hover-text: #0F172A;
+  --nav-text: #475569;
+  --nav-icon: #64748B;
+  --focus-ring: 0 0 0 3px rgba(43, 107, 243, 0.25);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-light: var(--color-primary-light);
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: var(--color-secondary-light);
+  --color-secondary-foreground: var(--color-heading);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
+  --color-input: #CBD5E1;
+  --color-ring: var(--color-primary);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-heading);
+  --color-muted: var(--color-secondary-light);
+  --color-muted-foreground: var(--color-secondary);
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: #FFFFFF;
   --font-sans: var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
   --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * Tailwind ramps tuned to the brand: `blue-600` IS the brand primary, `indigo`
+ * follows it, and `gray` equals `slate`, so there is one blue and one neutral.
+ */
+@theme {
+  --shadow-sm: 0 0 #0000;
+  /* Smallest text in the app is 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --color-blue-50: #EBF1FE;
+  --color-blue-100: #D9E5FD;
+  --color-blue-200: #B8CFFB;
+  --color-blue-300: #8DB0F8;
+  --color-blue-400: #5C8EF5;
+  --color-blue-500: #2B6BF3;
+  --color-blue-600: #2B6BF3;
+  --color-blue-700: #1F5AE0;
+  --color-blue-800: #1B49B4;
+  --color-blue-900: #1A3C8C;
+  --color-blue-950: #12265A;
+  --color-indigo-50: #EBF1FE;
+  --color-indigo-100: #D9E5FD;
+  --color-indigo-200: #B8CFFB;
+  --color-indigo-300: #8DB0F8;
+  --color-indigo-400: #5C8EF5;
+  --color-indigo-500: #2B6BF3;
+  --color-indigo-600: #2B6BF3;
+  --color-indigo-700: #1F5AE0;
+  --color-indigo-800: #1B49B4;
+  --color-indigo-900: #1A3C8C;
+  --color-indigo-950: #12265A;
+  --color-gray-50: #F8FAFC;
+  --color-gray-100: #F1F5F9;
+  --color-gray-200: #E2E8F0;
+  --color-gray-300: #CBD5E1;
+  --color-gray-400: #94A3B8;
+  --color-gray-500: #64748B;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1E293B;
+  --color-gray-900: #0F172A;
+  --color-gray-950: #020617;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 html {
@@ -43,6 +166,87 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
+}
+
+@layer components {
+  /* Primitives live in this layer so any utility passed via className wins. */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+  }
+  .ui-btn:disabled { pointer-events: none; opacity: 0.55; }
+  .ui-btn-sm { height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
+  .ui-btn-lg { height: 3rem; padding: 0 1.5rem; font-size: 1rem; }
+  .ui-btn-icon { width: 2.5rem; height: 2.5rem; padding: 0; }
+  .ui-btn-primary { background: var(--color-primary); color: #fff; }
+  .ui-btn-primary:hover { background: var(--color-primary-hover); }
+  .ui-btn-secondary { background: var(--color-primary-light); color: var(--color-primary-hover); }
+  .ui-btn-secondary:hover { background: #D9E5FD; }
+  .ui-btn-outline { border-color: var(--color-border); background: var(--color-surface); color: var(--color-heading); }
+  .ui-btn-outline:hover { border-color: var(--color-primary); color: var(--color-primary-hover); }
+  .ui-btn-ghost { color: var(--color-body); }
+  .ui-btn-ghost:hover { background: var(--color-secondary-light); color: var(--color-heading); }
+  .ui-btn-destructive { background: var(--color-danger); color: #fff; }
+  .ui-btn-destructive:hover { background: #991B1B; }
+  .ui-btn-link { height: auto; padding: 0; color: var(--color-primary-hover); }
+  .ui-btn-link:hover { text-decoration: underline; }
+
+  .ui-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ui-badge-default { background: var(--color-primary-light); color: var(--color-primary-hover); }
+  .ui-badge-secondary { background: var(--color-secondary-light); color: var(--color-body); }
+  .ui-badge-destructive { background: #FEF2F2; color: #B91C1C; }
+  .ui-badge-outline { border-color: #CBD5E1; color: var(--color-body); }
+
+  .ui-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2xl);
+    background: var(--color-surface);
+    color: var(--color-heading);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .ui-field {
+    width: 100%;
+    border: 1px solid #CBD5E1;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    padding: 0.625rem 0.875rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    color: var(--color-heading);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .ui-field::placeholder { color: var(--color-secondary); }
+  .ui-field:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--focus-ring);
+  }
+  .ui-field[aria-invalid="true"] { border-color: var(--color-danger); }
+  .ui-field:disabled { cursor: not-allowed; background: var(--color-secondary-light); }
+
+  
 }
 
 @layer utilities {
@@ -57,24 +261,24 @@ body {
 
   /* ── Card system ── */
   .soft-card {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)];
+    @apply rounded-2xl border border-border bg-white shadow-[var(--shadow-sm)];
   }
 
-  /* EdTech card with colored left border (category indicator) */
+  /* Plain content card (the coloured left stripe was removed: it carried no meaning) */
   .edtech-card {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)];
+    @apply rounded-2xl border border-border bg-white shadow-[var(--shadow-sm)];
   }
 
   .edtech-card-green {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)] border-l-[5px] border-l-[#2B6BF3];
+    @apply rounded-2xl border border-border bg-white shadow-[var(--shadow-sm)];
   }
 
   .edtech-card-blue {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)] border-l-[5px] border-l-[#2B6BF3];
+    @apply rounded-2xl border border-border bg-white shadow-[var(--shadow-sm)];
   }
 
   .edtech-card-orange {
-    @apply rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_2px_12px_-4px_rgba(31,41,55,0.10)] transition-shadow duration-200 hover:shadow-[0_4px_20px_-4px_rgba(31,41,55,0.16)] border-l-[5px] border-l-[#F59E0B];
+    @apply rounded-2xl border border-border bg-white shadow-[var(--shadow-sm)];
   }
 
   /* ── Dashboard layout helpers ── */
@@ -86,22 +290,26 @@ body {
     @apply w-full overflow-x-auto;
   }
 
+  /* ── Navigation & Focus primitives ── */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+  }
+
+  .nav-item-base {
+    @apply flex items-center gap-3 rounded-lg px-3.5 py-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1;
+  }
+
+  .nav-item-active {
+    @apply bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-text)];
+  }
+
+  .nav-item-inactive {
+    @apply text-[var(--nav-text)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)];
+  }
+
   /* ── Hover lift animation ── */
   .hover-lift {
-    @apply transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-[0_8px_24px_-6px_rgba(31,41,55,0.16)];
-  }
-
-  /* ── Button primitives ── */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#2B6BF3] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1F5AE0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F2937] transition-colors duration-150 hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3];
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-transparent px-4 py-2 text-sm font-medium text-[#6B7280] transition-colors duration-150 hover:bg-[#F8F9FA] hover:text-[#1F2937];
+    @apply transition-all duration-200 ease-out hover:shadow-[var(--shadow-card-hover)];
   }
 
   /* ── Gamification ── */
@@ -116,6 +324,33 @@ body {
   /* ── Entrance animation ── */
   .animate-fade-in {
     animation: fade-in 0.45s ease-out both;
+  }
+
+  .animate-modal-overlay {
+    animation: modal-overlay-in 0.2s ease-out both;
+  }
+
+  .animate-modal-panel {
+    animation: modal-panel-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-modal-overlay-out {
+    animation: modal-overlay-out 0.16s ease-in both;
+  }
+
+  .animate-modal-panel-out {
+    animation: modal-panel-out 0.16s ease-in both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -151,5 +386,45 @@ body {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes modal-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
   }
 }

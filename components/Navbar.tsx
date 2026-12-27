@@ -1,17 +1,22 @@
 "use client";
 
-const navLinks = [
-  { label: "Trang chủ", href: "/" },
-  { label: "Khóa học", href: "/#khoa-hoc" },
-  { label: "Đánh giá", href: "/#danh-gia" },
-  { label: "Liên hệ", href: "/#lien-he" },
-];
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { storage } from "@/src/lib/storage";
+import { Menu, X } from "lucide-react";
+import { storage } from "@/lib/storage";
+import { logout } from "@/lib/logout";
+import { ACCOUNT_ROUTES } from "@/constants/routes";
+import BrandLogo from "@/components/BrandLogo";
 import UserDropdown from "@/components/navbar/UserDropdown";
+import NotificationBell from "@/components/notifications/NotificationBell";
+
+const navLinks = [
+  { label: "Trang chủ", href: "/" },
+  { label: "Khóa học và học phí", href: "/#khoa-hoc" },
+  { label: "Hỏi đáp", href: "/#faq" },
+  { label: "Liên hệ", href: "/#lien-he" },
+];
 
 function normalizeRole(role: unknown): string {
   return typeof role === "string" ? role.trim().toLowerCase() : "";
@@ -41,6 +46,16 @@ export default function Navbar() {
   const pathname = usePathname();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<unknown>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     const sync = () => {
@@ -56,8 +71,17 @@ export default function Navbar() {
   const userLabel = displayName(user);
   const roles = extractRoles(user);
 
-  // Ẩn navlinks landing page khi đang ở trang dashboard
-  const isOnDashboard = pathname?.startsWith("/dashboard");
+  // Ẩn Global Navbar khi đang ở trang dashboard hoặc teacher
+  const isDashboardRoute =
+    pathname?.startsWith("/dashboard") || pathname?.startsWith("/teacher");
+
+  // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có header riêng
+  const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
+  // The homework room has its own fixed header (timer, submit) that this bar would cover.
+  const isHomework = pathname?.startsWith("/homework/");
+  // Account pages draw the dashboard frame, sign-in pages only the logo.
+  const isAccount = ACCOUNT_ROUTES.includes(pathname ?? "");
+  const shouldHideNavbar = isOnPracticeTest || isDashboardRoute || isHomework || isAccount;
 
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
@@ -71,132 +95,99 @@ export default function Navbar() {
     : undefined;
 
   const onLogout = () => {
-    storage.clearAll?.();
+    logout();
     router.replace("/login");
   };
 
+  // Không render Navbar nếu đang ở trang làm bài kiểm tra
+  if (shouldHideNavbar) {
+    return null;
+  }
+
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border bg-white">
       <nav className="section-container flex h-18 items-center justify-between">
-        <Link href="/" className="flex items-center gap-3">
-          <Image
-            src="/1.jpg"
-            alt="Logo Easy English"
-            width={46}
-            height={46}
-            className="rounded-xl object-cover w-10 h-auto"
-            priority
-          />
-
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-[#2B6BF3] sm:text-lg">
-              EASY ENGLISH
-            </span>
-
-            <span className="hidden text-xs font-medium text-[#6B7280] sm:block">
-              Mở khóa tiềm năng của bạn
-            </span>
-          </div>
+        <Link href="/" className="shrink-0 rounded-lg">
+          <BrandLogo className="h-14" />
         </Link>
 
-        {/* Chỉ hiển thị navlinks landing khi KHÔNG ở dashboard */}
-        {!isOnDashboard && (
-          <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="transition hover:text-blue-600"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {/* Khi ở dashboard và đã đăng nhập: hiển thị breadcrumb nhỏ */}
-        {isOnDashboard && isAuthed && (
-          <div className="hidden items-center gap-2 text-xs text-slate-400 lg:flex">
-            <span>Dashboard</span>
-            <span>›</span>
-            <span className="text-slate-600 font-medium">
-              {roles.includes("teacher")
-                ? "Giảng viên"
-                : roles.includes("student")
-                  ? "Học viên"
-                  : "Admin"}
-            </span>
-          </div>
-        )}
+        <div className="hidden items-center gap-6 font-semibold text-slate-900 lg:flex">
+          {navLinks.map((link) => (
+            <Link key={link.href} href={link.href} className="py-2 hover:text-primary-hover">
+              {link.label}
+            </Link>
+          ))}
+        </div>
 
         <div className="flex items-center gap-3">
           {!isAuthed ? (
             <>
               <Link
                 href="/login"
-                className="hidden rounded-xl px-4 py-2 text-sm font-medium text-[#1F2937] transition hover:bg-[#F0FBF6] hover:text-[#2B6BF3] sm:block"
+                className="ui-btn ui-btn-outline max-sm:!hidden"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="rounded-xl bg-[#2B6BF3] px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-[#2B6BF3]/20 transition hover:bg-[#1F5AE0]"
+                className="ui-btn ui-btn-primary max-sm:!h-10 max-sm:!px-3.5 max-sm:!text-sm"
               >
                 Đăng ký
               </Link>
             </>
           ) : (
             <>
-              {/* Notification bell — chỉ hiển thị khi ở dashboard */}
-              {isOnDashboard && (
-                <button
-                  type="button"
-                  className="relative hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-500 transition hover:border-blue-300 hover:text-blue-600 sm:inline-flex"
-                  aria-label="Thông báo"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                  </svg>
-                  {/* Badge */}
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                    3
-                  </span>
-                </button>
-              )}
+              {/* Notification Center bell */}
+              <NotificationBell />
 
               {/* UserDropdown — single source of truth cho user actions */}
-              <div className="hidden sm:block">
-                <UserDropdown
-                  userName={userLabel || "Tài khoản"}
-                  dashboardHref={dashboardHref}
-                  onLogout={onLogout}
-                  myCoursesHref={myCoursesHref}
-                />
-              </div>
-
-              <div className="sm:hidden">
-                <UserDropdown
-                  userName={userLabel || "Tài khoản"}
-                  dashboardHref={dashboardHref}
-                  onLogout={onLogout}
-                  myCoursesHref={myCoursesHref}
-                />
-              </div>
+              <UserDropdown
+                userName={userLabel || "Tài khoản"}
+                dashboardHref={dashboardHref}
+                onLogout={onLogout}
+                myCoursesHref={myCoursesHref}
+              />
             </>
           )}
+
+          <button
+            type="button"
+            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 lg:hidden"
+          >
+            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
         </div>
       </nav>
+
+      {menuOpen ? (
+        <div id="mobile-nav" className="border-t border-border bg-white pb-4 lg:hidden">
+          <div className="section-container flex flex-col pt-2">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-12 items-center font-medium text-slate-800"
+              >
+                {link.label}
+              </Link>
+            ))}
+            {!isAuthed ? (
+              <Link
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="ui-btn ui-btn-outline mt-2 sm:!hidden"
+              >
+                Đăng nhập
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

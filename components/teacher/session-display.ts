@@ -1,4 +1,4 @@
-import type { CourseSession, SessionStatus } from "@/src/types/session.type";
+import type { CourseSession, SessionStatus } from "@/types/session.type";
 
 export const STATUS_LABELS: Record<SessionStatus, string> = {
   scheduled: "Sắp diễn ra",
@@ -17,7 +17,7 @@ export const STATUS_STYLES: Record<SessionStatus, string> = {
 export function getSessionLabel(session: CourseSession): string {
   const title = session.title.trim();
   if (/^session\s+\d+/i.test(title)) return title;
-  return `Session ${session.session_number} - ${title}`;
+  return `Buổi ${session.session_number}: ${title}`;
 }
 
 export function formatDate(value: string): string {
@@ -27,15 +27,9 @@ export function formatDate(value: string): string {
   return date.toLocaleDateString("vi-VN");
 }
 
+/** Lesson times are a clock time without a zone ("1970-01-01T19:00:00.000Z"), so the text is read as it is. */
 export function formatTime(value: string): string {
   if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return date.toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
   const match = value.match(/(\d{1,2}:\d{2})/);
   return match?.[1] ?? value;
 }

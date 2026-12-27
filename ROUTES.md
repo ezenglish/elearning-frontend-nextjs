@@ -1,179 +1,117 @@
-# EasyEnglish Routes
+# EZE English / FluentPath Frontend Routes
 
-Tài liệu này mô tả toàn bộ cấu trúc route cho dự án EasyEnglish để thống nhất phát triển sản phẩm, điều hướng UI và phân quyền truy cập.
+> **Canonical Status:** Primary Next.js App Router route inventory for `elearning-frontend`.  
+> Central Architecture Index: [Central Architecture](../../eze-ai-workspace/architecture/README.md)  
+> Design System: [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
 
-## Navigation Map
+Tài liệu này mô tả toàn bộ cấu trúc route thực tế được triển khai trong dự án Next.js (App Router), điều hướng UI và phân quyền truy cập.
 
-- Public
-  - `/`
-  - `/courses`
-    - `/courses/toeic`
-    - `/courses/ielts`
-  - `/pricing`
-  - `/about`
-  - `/contact`
-  - `/faq`
-- Auth
-  - `/login`
-  - `/register`
-  - `/forgot-password`
-  - `/reset-password`
-- Student
-  - `/dashboard/student`
-  - `/dashboard/student/schedule`
-  - `/dashboard/student/schedule/[classId]`
-  - `/dashboard/my-courses`
-  - `/dashboard/progress`
-  - `/profile`
-  - `/homework/[id]`
-- Teacher
-  - `/dashboard/teacher`
-  - `/dashboard/teacher/schedule`
-  - `/dashboard/teacher/schedule/[classId]`
-  - `/teacher/homework/create`
-- Admin
-  - `/dashboard/admin`
-- Learning
-  - `/learn/[courseSlug]`
-  - `/learn/[courseSlug]/[lessonSlug]`
-- Admin
-  - `/admin`
-    - `/admin/courses`
-    - `/admin/users`
-    - `/admin/orders`
+---
 
-## Public Routes
+## 1. Route Inventory Overview
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/` | Landing page chính: giới thiệu thương hiệu, lộ trình TOEIC, học phí, CTA chuyển đổi | Existing |
-| `/courses` | Danh sách toàn bộ khóa học đang mở bán | Planned |
-| `/courses/toeic` | Trang chuyên đề khóa TOEIC (lộ trình, quyền lợi, học phí) | Planned |
-| `/courses/ielts` | Trang chuyên đề khóa IELTS (band mục tiêu, mentor, roadmap) | Planned |
-| `/pricing` | Trang tổng hợp học phí và chính sách ưu đãi | Planned |
-| `/about` | Giới thiệu đội ngũ, phương pháp, giá trị đào tạo | Planned |
-| `/contact` | Trang liên hệ, đăng ký tư vấn và hỗ trợ | Planned |
-| `/faq` | Danh sách câu hỏi thường gặp và chính sách học | Planned |
+Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 
-## Auth Routes
+### Categorized Summary:
+- **Public & Marketing (1):** Landing page (`/`).
+- **Authentication & User Profile (6):** `/login`, `/register`, `/forgot-password`, `/reset-password`, `/profile`, `/change-password`.
+- **Student Dashboard & Learning (21):**
+  - General: `/dashboard/student`, `/dashboard/[...slug]` (fallback)
+  - Flashcards: `/dashboard/student/flashcards`, `/dashboard/student/flashcards/[setId]`, `/learn`, `/match`, `/progress`, `/study`, `/test`, `/write`
+  - My Courses: `/dashboard/student/my-courses`, `/dashboard/student/my-courses/[classId]`
+  - Practice Tests: `/dashboard/student/practice-tests`, `[bookId]`, `[testId]/mock`, `[testId]/mock/[attemptId]`, `[testId]/practice`, `[testId]/practice/[attemptId]`, `[testId]/result/[attemptId]`, `[testId]/review/[attemptId]`
+  - Schedule: `/dashboard/student/schedule`, `/dashboard/student/schedule/[classId]`, `/dashboard/student/schedule/session/[sessionId]`
+  - Homework: `/homework/[id]`
+- **Teacher Dashboard & Management (19):**
+  - General: `/dashboard/teacher`
+  - Classes: `/dashboard/teacher/classes`, `/dashboard/teacher/classes/[classId]`
+  - Courses: `/dashboard/teacher/courses`, `/dashboard/teacher/courses/create`, `/dashboard/teacher/courses/[courseId]`, `/sessions/[sessionId]/assignments`
+  - Schedule: `/dashboard/teacher/schedule`, `/dashboard/teacher/schedule/[classId]`
+  - Study Sets: `/dashboard/teacher/study-sets`, `/dashboard/teacher/study-sets/create`, `/dashboard/teacher/study-sets/[setId]`
+  - Exam Management: `/dashboard/teacher/exam-management`, `/assignments`, `/assignments/[id]`, `/books`, `/books/[id]`, `/statistics`
+  - Homework: `/dashboard/teacher/homework/create`
+- **Admin (1):** `/dashboard/admin`
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/login` | Đăng nhập tài khoản học viên/nhân sự | Existing |
-| `/register` | Đăng ký tài khoản mới | Existing |
-| `/forgot-password` | Khôi phục mật khẩu qua email/SMS | Existing |
-| `/reset-password` | Thiết lập mật khẩu mới sau khi nhận liên kết xác thực | Existing |
+---
 
-## Student Routes
+## 2. Detailed Route Inventory & Implementation Status
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/dashboard/student` | Dashboard học viên: tổng quan học tập | Existing |
-| `/dashboard/my-courses` | Danh sách khóa học đã đăng ký | Planned |
-| `/dashboard/progress` | Báo cáo điểm số, tiến độ, mục tiêu | Planned |
-| `/profile` | Thông tin cá nhân, đổi mật khẩu (tất cả role) | Existing |
-| `/dashboard/student/schedule` | Tổng quan lịch học: lịch tháng tất cả lớp đã đăng ký | Existing |
-| `/dashboard/student/schedule/[classId]` | Lịch chi tiết từng lớp: buổi học, homework, tài liệu | Existing |
-| `/homework/[id]` | Làm bài tập TOEIC (quiz UI) | Existing |
+| Route Path | Category | Role Access | Implementation Status | Description |
+|---|---|---|---|---|
+| `/` | Public | All | `IMPLEMENTED` | Landing page, Hero, Courses, Features, Testimonials, FAQ |
+| `/login` | Auth | Public / Guest | `IMPLEMENTED` | User authentication via email/password or Google OAuth |
+| `/register` | Auth | Public / Guest | `IMPLEMENTED` | New student account registration |
+| `/forgot-password` | Auth | Public / Guest | `IMPLEMENTED` | Password reset request |
+| `/reset-password` | Auth | Public / Guest | `IMPLEMENTED` | Reset password confirmation |
+| `/change-password` | Auth | Authenticated | `IMPLEMENTED` | Account password update |
+| `/profile` | User | Authenticated | `IMPLEMENTED` | User profile management |
+| `/dashboard/student` | Student | Student | `IMPLEMENTED` | Student learning overview |
+| `/dashboard/student/flashcards` | Student | Student | `IMPLEMENTED` | Flashcard sets listing |
+| `/dashboard/student/flashcards/[setId]` | Student | Student | `IMPLEMENTED` | Flashcard set detail |
+| `/dashboard/student/flashcards/[setId]/study` | Student | Student | `IMPLEMENTED` | Flashcard card study mode |
+| `/dashboard/student/flashcards/[setId]/learn` | Student | Student | `IMPLEMENTED` | Flashcard learn mode |
+| `/dashboard/student/flashcards/[setId]/write` | Student | Student | `IMPLEMENTED` | Flashcard write practice mode |
+| `/dashboard/student/flashcards/[setId]/match` | Student | Student | `IMPLEMENTED` | Flashcard matching game |
+| `/dashboard/student/flashcards/[setId]/test` | Student | Student | `IMPLEMENTED` | Flashcard testing mode |
+| `/dashboard/student/flashcards/[setId]/progress` | Student | Student | `IMPLEMENTED` | Flashcard retention progress |
+| `/dashboard/student/my-courses` | Student | Student | `IMPLEMENTED` | Enrolled classes and courses |
+| `/dashboard/student/my-courses/[classId]` | Student | Student | `IMPLEMENTED` | Enrolled class details & resources |
+| `/dashboard/student/practice-tests` | Student | Student | `IMPLEMENTED` | Exam books and test list |
+| `/dashboard/student/practice-tests/[bookId]` | Student | Student | `IMPLEMENTED` | Test book overview |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/mock` | Student | Student | `IMPLEMENTED` | Timed full mock exam session |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/mock/[attemptId]` | Student | Student | `IMPLEMENTED` | In-progress mock exam attempt |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/practice` | Student | Student | `IMPLEMENTED` | Untimed practice exam session |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/practice/[attemptId]` | Student | Student | `IMPLEMENTED` | In-progress practice attempt |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/result/[attemptId]` | Student | Student | `IMPLEMENTED` | Exam attempt score and analytics |
+| `/dashboard/student/practice-tests/[bookId]/[testId]/review/[attemptId]` | Student | Student | `IMPLEMENTED` | Exam question-by-question review |
+| `/dashboard/student/schedule` | Student | Student | `IMPLEMENTED` | Monthly class schedule calendar |
+| `/dashboard/student/schedule/[classId]` | Student | Student | `IMPLEMENTED` | Specific class schedule breakdown |
+| `/dashboard/student/schedule/session/[sessionId]` | Student | Student | `IMPLEMENTED` | Detailed session attendance & materials |
+| `/homework/[id]` | Student | Student | `IMPLEMENTED` | Session assignment / homework quiz |
 
-## Teacher Routes
+| `/dashboard/teacher` | Teacher | Teacher / Admin | `IMPLEMENTED` | Teacher management portal |
+| `/dashboard/teacher/classes` | Teacher | Teacher / Admin | `IMPLEMENTED` | Teacher active classes list |
+| `/dashboard/teacher/classes/[classId]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Class management & roster |
+| `/dashboard/teacher/courses` | Teacher | Teacher / Admin | `IMPLEMENTED` | Teaching course library |
+| `/dashboard/teacher/courses/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Course authoring wizard |
+| `/dashboard/teacher/courses/[courseId]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Course curriculum editor |
+| `/dashboard/teacher/courses/[courseId]/sessions/[sessionId]/assignments` | Teacher | Teacher / Admin | `IMPLEMENTED` | Session assignment manager |
+| `/dashboard/teacher/schedule` | Teacher | Teacher / Admin | `IMPLEMENTED` | Teaching timetable calendar |
+| `/dashboard/teacher/schedule/[classId]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Class-specific teaching schedule |
+| `/dashboard/teacher/study-sets` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard authoring dashboard |
+| `/dashboard/teacher/study-sets/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard set creator |
+| `/dashboard/teacher/study-sets/[setId]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Flashcard term manager |
+| `/dashboard/teacher/exam-management` | Teacher | Teacher / Admin | `IMPLEMENTED` | TOEIC / Exam management hub |
+| `/dashboard/teacher/exam-management/assignments` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment listings |
+| `/dashboard/teacher/exam-management/assignments/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam assignment configuration |
+| `/dashboard/teacher/exam-management/books` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam books repository |
+| `/dashboard/teacher/exam-management/books/[id]` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam book test manager |
+| `/dashboard/teacher/exam-management/statistics` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam score distributions |
+| `/dashboard/teacher/homework/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Assignment creator |
+| `/dashboard/admin` | Admin | Admin | `IMPLEMENTED` | System administration portal |
+| `/dashboard/[...slug]` | Fallback | Authenticated | `IMPLEMENTED` | Catch-all dynamic routing handler |
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/dashboard/teacher` | Dashboard giáo viên | Existing |
-| `/dashboard/teacher/schedule` | Tổng quan lịch giảng dạy: lịch tháng tất cả lớp | Existing |
-| `/dashboard/teacher/schedule/[classId]` | Lịch chi tiết từng lớp: buổi học, homework, điểm danh | Existing |
-| `/teacher/homework/create` | Tạo và xuất bản bài tập TOEIC | Existing |
-| `/dashboard/teacher/study-sets` | Dashboard quản lý Study Sets của giáo viên | Planned |
-| `/dashboard/teacher/study-sets/create` | Tạo Study Set mới | Planned |
-| `/dashboard/teacher/study-sets/[setId]` | Quản lý Flashcards trong Study Set | Planned |
+---
 
-## Role Dashboard Routes
+## 3. Planned Future Routes (Product Roadmap)
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/dashboard/admin` | Dashboard quản trị | Existing |
+| Route Path | Category | Status | Notes |
+|---|---|---|---|
+| `/courses` | Public | `PLANNED` | Public course catalog page (currently served by landing page) |
+| `/courses/toeic` | Public | `PLANNED` | Dedicated TOEIC course landing page |
+| `/courses/ielts` | Public | `PLANNED` | Dedicated IELTS course landing page |
+| `/pricing` | Public | `PLANNED` | Standalone pricing overview (currently embedded in landing page) |
+| `/about` | Public | `PLANNED` | Standalone about page |
+| `/contact` | Public | `PLANNED` | Standalone contact page |
+| `/admin/users` | Admin | `PLANNED` | Granular user and role administration UI |
+| `/admin/orders` | Admin | `PLANNED` | Order, payment, and transaction administration UI |
 
-## Learning Routes
+---
 
-| URL | Purpose | Status |
-|---|---|---|
-| `/learn/[courseSlug]` | Trang khóa học động theo slug (overview, modules, tài liệu) | Planned |
-| `/learn/[courseSlug]/[lessonSlug]` | Trang bài học động theo slug (video, bài tập, note) | Planned |
+## 4. Development & Navigation Conventions
 
-## Admin Routes
-
-| URL | Purpose | Status |
-|---|---|---|
-| `/admin` | Dashboard quản trị tổng quan | Planned |
-| `/admin/courses` | Quản lý khóa học, module, bài học | Planned |
-| `/admin/users` | Quản lý người dùng, quyền và trạng thái | Planned |
-| `/admin/orders` | Quản lý đơn hàng, thanh toán, hoàn tiền | Planned |
-
-## Suggested Route Structure
-
-```txt
-app/
-  page.tsx
-  courses/
-    page.tsx
-    toeic/page.tsx
-    ielts/page.tsx
-  pricing/page.tsx
-  about/page.tsx
-  contact/page.tsx
-  faq/page.tsx
-  login/page.tsx
-  register/page.tsx
-  forgot-password/page.tsx
-  reset-password/page.tsx
-  profile/page.tsx
-  homework/
-    [id]/page.tsx
-  dashboard/
-    student/
-      page.tsx
-      schedule/
-        page.tsx
-        [classId]/page.tsx
-    teacher/
-      page.tsx
-      schedule/
-        page.tsx
-        [classId]/page.tsx
-      study-sets/
-        page.tsx
-        create/page.tsx
-        [setId]/page.tsx
-    admin/page.tsx
-    my-courses/page.tsx
-    progress/page.tsx
-  teacher/
-    homework/
-      create/page.tsx
-  learn/
-    [courseSlug]/
-      page.tsx
-      [lessonSlug]/page.tsx
-  admin/
-    page.tsx
-    courses/page.tsx
-    users/page.tsx
-    orders/page.tsx
-```
-
-## Dynamic Routes Examples
-
-| Route Template | Example URL | Mô tả |
-|---|---|---|
-| `/learn/[courseSlug]` | `/learn/toeic-0-550` | Trang tổng quan một khóa học cụ thể |
-| `/learn/[courseSlug]/[lessonSlug]` | `/learn/toeic-0-550/part-5-grammar-nen-tang` | Trang bài học chi tiết trong khóa |
-| `/homework/[id]` | `/homework/hw-12-1` | Trang làm bài tập theo ID |
-| `/dashboard/teacher/schedule/[classId]` | `/dashboard/teacher/schedule/class-toeic-foundation-a` | Lịch chi tiết một lớp giảng dạy |
-| `/dashboard/student/schedule/[classId]` | `/dashboard/student/schedule/class-toeic-foundation-a` | Lịch chi tiết một lớp học viên đã đăng ký |
-
-## Notes
-
-- Trạng thái route được dùng để ưu tiên roadmap phát triển.
-- Khi triển khai route mới, cần bám `DESIGN_SYSTEM.md` để đảm bảo đồng nhất UI/UX.
-- Các route auth, student, admin nên bổ sung guard middleware khi đi vào triển khai thật.
+- **Design System Compliance:** When building or modifying pages, adhere strictly to [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) (`.section-container`, `.section-spacing`, `.soft-card`).
+- **Authentication & Routing Guards:** Frontend uses client-side hooks (`useAuth`, `useRequireAuth`) and Axios auth interceptors to protect sensitive dashboard routes.
+- **Dynamic Routing Standards:** Dynamic segment parameters must match canonical backend identifier names (`classId`, `courseId`, `sessionId`, `setId`, `bookId`, `testId`, `attemptId`).
+- **URL Convention:** All role portals live under `/dashboard/<role>/...`. Legacy teacher URLs (`/teacher/*`, e.g. `/teacher/exam-management/books`) are permanently redirected to `/dashboard/teacher/*` via `next.config.ts`.
+- **API Independence:** Frontend route paths are unrelated to backend API paths. All Axios calls resolve against `NEXT_PUBLIC_API_URL` (`http://localhost:5000`), so renaming frontend routes does not change API requests or CORS behavior.

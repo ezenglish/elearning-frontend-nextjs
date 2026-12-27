@@ -4,31 +4,65 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
+import Field from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 
 export default function CreateStudySetPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     visibility: "public",
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    setErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const nextErrors: Record<string, string> = {};
+    if (!formData.title.trim()) nextErrors.title = "Vui lòng nhập tên bộ thẻ.";
+    if (!["public", "private"].includes(formData.visibility)) {
+      nextErrors.visibility = "Vui lòng chọn chế độ hiển thị hợp lệ.";
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setIsSubmitting(true);
     try {
       const res = await flashcardService.createStudySet(formData);
+      notify.success("Đã tạo bộ thẻ.");
       router.push(`/dashboard/teacher/study-sets/${res.study_set_id}`);
     } catch (error) {
       console.error("Failed to create study set", error);
+      const fieldErrors = getApiFieldErrors(error);
+      const mapped: Record<string, string> = {};
+      if (fieldErrors.title || fieldErrors.name) mapped.title = fieldErrors.title || fieldErrors.name;
+      if (fieldErrors.description) mapped.description = fieldErrors.description;
+      if (fieldErrors.visibility) mapped.visibility = fieldErrors.visibility;
+      if (Object.keys(mapped).length > 0) {
+        setErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(error, "Không thể tạo bộ thẻ. Vui lòng thử lại.")
+        );
+      }
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -36,103 +70,62 @@ export default function CreateStudySetPage() {
   return (
     <DashboardLayout
       requiredRole="teacher"
-      roleLabel="Giáo viên"
-      title="Create Study Set"
+      roleLabel="Giảng viên"
+      title="Tạo bộ thẻ"
+      subtitle="Đặt tên và quyền xem, sau đó thêm từ vựng."
+      back={{ label: "Tất cả bộ thẻ", href: "/dashboard/teacher/study-sets" }}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard/teacher/study-sets"
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+      <form onSubmit={handleSubmit} noValidate className="soft-card max-w-[720px] space-y-5 p-6">
+        <Field label="Tên bộ thẻ" required error={errors.title}>
+          <input
+            type="text"
+            name="title"
+            placeholder="Ví dụ: Từ vựng TOEIC 600"
+            value={formData.title}
+            onChange={handleChange}
+            aria-invalid={!!errors.title}
+            className="ui-field"
+            autoFocus
+          />
+        </Field>
+        <Field label="Mô tả" optional error={errors.description}>
+          <textarea
+            name="description"
+            rows={4}
+            placeholder="Bộ thẻ này gồm những từ nào?"
+            value={formData.description}
+            onChange={handleChange}
+            aria-invalid={!!errors.description}
+            className="ui-field"
+          />
+        </Field>
+        <Field
+          label="Quyền xem"
+          error={errors.visibility}
+          hint={
+            formData.visibility === "public"
+              ? "Mọi học viên trong hệ thống đều tìm được bộ thẻ này."
+              : "Học viên chưa thấy bộ thẻ cho tới khi bạn đổi quyền xem."
+          }
+        >
+          <Select
+            value={formData.visibility}
+            onValueChange={(visibility: string) => setFormData((prev) => ({ ...prev, visibility }))}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <option value="public">Công khai (mọi học viên đều thấy)</option>
+            <option value="private">Riêng tư (chỉ bạn thấy)</option>
+          </Select>
+        </Field>
+        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+          <Link href="/dashboard/teacher/study-sets" className="ui-btn ui-btn-outline">
+            Hủy
           </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Create Study Set</h1>
-            <p className="text-slate-500 mt-1">Set up a new collection of flashcards</p>
-          </div>
+          <button type="submit" disabled={isSubmitting} className="ui-btn ui-btn-primary">
+            {isSubmitting ? "Đang lưu..." : "Lưu và thêm từ"}
+          </button>
         </div>
-
-        <div className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-slate-200">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="title" className="block text-sm font-medium text-slate-700 mb-2">
-                Title *
-              </label>
-              <input
-                type="text"
-                id="title"
-                name="title"
-                required
-                placeholder="e.g. TOEIC 600 Vocabulary"
-                value={formData.title}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
-                autoFocus
-              />
-            </div>
-
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-slate-700 mb-2">
-                Description
-              </label>
-              <textarea
-                id="description"
-                name="description"
-                rows={4}
-                placeholder="Briefly describe what this study set is about..."
-                value={formData.description}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="visibility" className="block text-sm font-medium text-slate-700 mb-2">
-                Visibility
-              </label>
-              <select
-                id="visibility"
-                name="visibility"
-                value={formData.visibility}
-                onChange={handleChange}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-colors"
-              >
-                <option value="public">Public (Visible to all students)</option>
-                <option value="private">Private (Only visible to you)</option>
-              </select>
-              <p className="text-xs text-slate-500 mt-2">
-                {formData.visibility === "public" 
-                  ? "Public sets can be found by any student in the system." 
-                  : "Private sets are hidden until you change their visibility or assign them to a class."}
-              </p>
-            </div>
-
-            <div className="pt-6 border-t border-slate-100 flex items-center justify-end gap-4">
-              <Link
-                href="/dashboard/teacher/study-sets"
-                className="px-6 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 transition-colors"
-              >
-                Cancel
-              </Link>
-              <button
-                type="submit"
-                disabled={!formData.title.trim() || isSubmitting}
-                className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
-              >
-                {isSubmitting && (
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                )}
-                Save and Continue
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      </form>
     </DashboardLayout>
   );
 }

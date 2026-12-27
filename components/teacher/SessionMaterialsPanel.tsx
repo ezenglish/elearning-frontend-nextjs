@@ -1,9 +1,18 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { materialService } from "@/src/services/material.service";
-import type { SessionMaterial } from "@/src/types/material.type";
-import type { CourseSession } from "@/src/types/session.type";
+import { FolderOpen } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { materialService } from "@/services/material.service";
+import type { SessionMaterial } from "@/types/material.type";
+import type { CourseSession } from "@/types/session.type";
 
 type SessionMaterialsPanelProps = {
   session: CourseSession | null;
@@ -22,7 +31,7 @@ function formatFileSize(bytes?: number): string {
 function getSessionLabel(session: CourseSession): string {
   const title = session.title.trim();
   if (/^session\s+\d+/i.test(title)) return title;
-  return `Session ${session.session_number} - ${title}`;
+  return `Buổi ${session.session_number}: ${title}`;
 }
 
 export default function SessionMaterialsPanel({
@@ -31,28 +40,93 @@ export default function SessionMaterialsPanel({
   onClose,
   onUpdated,
 }: SessionMaterialsPanelProps) {
+  const confirm = useConfirm();
   const [materials, setMaterials] = useState<SessionMaterial[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [nameError, setNameError] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
-  const loadMaterials = useCallback(async () => {
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const editingMaterial = editingId
+    ? materials.find((material) => material.id === editingId)
+    : undefined;
+  const hasUnsavedChanges = Boolean(
+    editingMaterial && editingName.trim() !== editingMaterial.name
+  );
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (isConfirmingCloseRef.current || closeTimerRef.current !== null) return;
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description: "Tên tài liệu bạn đang chỉnh sửa chưa được lưu. Nếu đóng bây giờ, thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges]);
+
+  useFullscreenModal({ open, onRequestClose: requestClose });
+
+  const loadMaterials = useCallback(async (options?: { silent?: boolean }) => {
     if (!session) return;
 
-    setIsLoading(true);
-    setError("");
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
+    setLoadError("");
 
     try {
       const data = await materialService.listBySession(session.id);
       setMaterials(data);
-    } catch {
-      setError("Không thể tải danh sách tài liệu.");
+    } catch (error) {
+      setLoadError(
+        getApiErrorMessage(
+          error,
+          "Không thể tải danh sách tài liệu. Vui lòng thử lại."
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -63,31 +137,23 @@ export default function SessionMaterialsPanel({
     loadMaterials();
     setEditingId(null);
     setEditingName("");
+    setNameError("");
   }, [open, session, loadMaterials]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
 
   const uploadFiles = async (files: File[]) => {
     if (!session || files.length === 0) return;
 
     setIsUploading(true);
-    setError("");
 
     try {
       await materialService.upload(session.id, files);
-      await loadMaterials();
+      notify.success("Đã tải lên tài liệu thành công.");
+      await loadMaterials({ silent: true });
       onUpdated?.();
-    } catch {
-      setError("Không thể tải lên tài liệu. Vui lòng thử lại.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể tải lên tài liệu. Vui lòng thử lại.")
+      );
     } finally {
       setIsUploading(false);
       setDragActive(false);
@@ -110,83 +176,84 @@ export default function SessionMaterialsPanel({
   const startEditing = (material: SessionMaterial) => {
     setEditingId(material.id);
     setEditingName(material.name);
+    setNameError("");
   };
 
   const saveName = async (materialId: string) => {
     const name = editingName.trim();
-    if (!name) return;
+    if (!name) {
+      setNameError("Vui lòng nhập tên tài liệu.");
+      return;
+    }
 
     setSavingId(materialId);
-    setError("");
+    setNameError("");
 
     try {
       await materialService.update(materialId, { name });
       setEditingId(null);
       setEditingName("");
-      await loadMaterials();
+      notify.success("Đã cập nhật tên tài liệu.");
+      await loadMaterials({ silent: true });
       onUpdated?.();
-    } catch {
-      setError("Không thể cập nhật tên tài liệu.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật tên tài liệu. Vui lòng thử lại.")
+      );
     } finally {
       setSavingId(null);
     }
   };
 
   const handleDelete = async (material: SessionMaterial) => {
-    const confirmed = window.confirm(`Xóa tài liệu "${material.name}"?`);
+    const confirmed = await confirm({
+      title: "Xóa tài liệu?",
+      description: `Xóa tài liệu "${material.name}"? Hành động này không thể hoàn tác.`,
+      confirmLabel: "Xóa tài liệu",
+      cancelLabel: "Hủy",
+      variant: "danger",
+    });
     if (!confirmed) return;
 
     setDeletingId(material.id);
-    setError("");
 
     try {
       await materialService.delete(material.id);
-      await loadMaterials();
+      notify.success("Đã xóa tài liệu.");
+      await loadMaterials({ silent: true });
       onUpdated?.();
-    } catch {
-      setError("Không thể xóa tài liệu.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể xóa tài liệu. Vui lòng thử lại.")
+      );
     } finally {
       setDeletingId(null);
     }
   };
 
   const handleDownload = async (material: SessionMaterial) => {
-    setError("");
     try {
       await materialService.download(material);
-    } catch {
-      setError("Không thể tải xuống tài liệu.");
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể tải xuống tài liệu. Vui lòng thử lại.")
+      );
     }
   };
 
   if (!open || !session) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden
-      />
-
-      <div className="relative z-10 flex w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-slate-900">Quản lý tài liệu</h2>
-              <p className="mt-1 text-sm text-slate-600">{getSessionLabel(session)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-
-        <div className="max-h-[calc(100vh-10rem)] overflow-y-auto px-5 py-5 sm:px-6">
+    <FullscreenModal
+      width={640}
+      title="Tài liệu buổi học"
+      subtitle={getSessionLabel(session)}
+      icon={<FolderOpen className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="px-6 pb-6 pt-1">
           <div
             onDragEnter={(e) => {
               e.preventDefault();
@@ -198,25 +265,22 @@ export default function SessionMaterialsPanel({
               setDragActive(false);
             }}
             onDrop={handleDrop}
-            className={`rounded-2xl border-2 border-dashed p-6 text-center transition ${
+            className={`rounded-2xl border-2 border-dashed p-7 text-center ${
               dragActive
-                ? "border-blue-500 bg-blue-50"
-                : "border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/50"
+                ? "border-primary bg-primary-light"
+                : "border-slate-300"
             }`}
           >
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="font-bold text-slate-900">
               Kéo thả nhiều file vào đây
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              hoặc chọn file từ máy tính
             </p>
             <button
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-outline ui-btn-sm mt-3"
             >
-              {isUploading ? "Đang tải lên..." : "+ Thêm tài liệu"}
+              {isUploading ? "Đang tải lên..." : "Chọn file từ máy"}
             </button>
             <input
               ref={fileInputRef}
@@ -227,14 +291,12 @@ export default function SessionMaterialsPanel({
             />
           </div>
 
-          {error ? (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </p>
+          {loadError ? (
+            <ErrorState message={loadError} onRetry={() => loadMaterials()} />
           ) : null}
 
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="font-semibold text-slate-900">
               Danh sách tài liệu ({materials.length})
             </h3>
 
@@ -245,52 +307,62 @@ export default function SessionMaterialsPanel({
                 ))}
               </div>
             ) : materials.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
+              <p className="mt-4 py-6 text-center text-sm text-slate-600">
                 Chưa có tài liệu. Kéo thả file để thêm.
               </p>
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-1 divide-y divide-border">
                 {materials.map((material) => (
                   <li
                     key={material.id}
-                    className="rounded-xl border border-slate-200 bg-white p-4"
+                    className="py-3.5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 flex-1">
                         {editingId === material.id ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              value={editingName}
-                              onChange={(e) => setEditingName(e.target.value)}
-                              className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 sm:max-w-xs"
-                            />
-                            <button
-                              type="button"
-                              disabled={savingId === material.id}
-                              onClick={() => saveName(material.id)}
-                              className="rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                            >
-                              {savingId === material.id ? "Lưu..." : "Lưu"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(null);
-                                setEditingName("");
-                              }}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500"
-                            >
-                              Hủy
-                            </button>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={editingName}
+                                onChange={(e) => {
+                                  setEditingName(e.target.value);
+                                  if (nameError) setNameError("");
+                                }}
+                                aria-invalid={Boolean(nameError) || undefined}
+                                className="ui-field"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingId === material.id}
+                                onClick={() => saveName(material.id)}
+                                className="ui-btn ui-btn-primary ui-btn-sm"
+                              >
+                                {savingId === material.id ? "Đang lưu..." : "Lưu"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(null);
+                                  setEditingName("");
+                                  setNameError("");
+                                }}
+                                className="ui-btn ui-btn-outline ui-btn-sm"
+                              >
+                                Hủy
+                              </button>
+                            </div>
+                            {nameError ? (
+                              <p className="mt-1 text-sm text-red-700">{nameError}</p>
+                            ) : null}
                           </div>
                         ) : (
                           <>
-                            <p className="truncate text-sm font-semibold text-slate-900">
-                              📄 {material.name}
+                            <p className="truncate font-semibold text-slate-900">
+                              {material.name}
                             </p>
                             {material.file_size ? (
-                              <p className="mt-0.5 text-xs text-slate-500">
+                              <p className="mt-0.5 text-sm text-slate-600">
                                 {formatFileSize(material.file_size)}
                               </p>
                             ) : null}
@@ -303,24 +375,24 @@ export default function SessionMaterialsPanel({
                           <button
                             type="button"
                             onClick={() => startEditing(material)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                            className="ui-btn ui-btn-outline ui-btn-sm"
                           >
-                            Cập nhật tên
+                            Đổi tên
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDownload(material)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                            className="ui-btn ui-btn-outline ui-btn-sm"
                           >
-                            Download
+                            Tải xuống
                           </button>
                           <button
                             type="button"
                             disabled={deletingId === material.id}
                             onClick={() => handleDelete(material)}
-                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                            className="ui-btn ui-btn-outline ui-btn-sm text-red-700"
                           >
-                            {deletingId === material.id ? "Đang xóa..." : "Delete"}
+                            {deletingId === material.id ? "Đang xóa..." : "Xóa"}
                           </button>
                         </div>
                       ) : null}
@@ -332,6 +404,6 @@ export default function SessionMaterialsPanel({
           </div>
         </div>
       </div>
-    </div>
+    </FullscreenModal>
   );
 }

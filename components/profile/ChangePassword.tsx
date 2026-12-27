@@ -1,89 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import AuthInput from "@/components/auth/AuthInput";
+import { notify } from "@/lib/notify";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { authService } from "@/services/auth.service";
+
+type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 
 export default function ChangePassword() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [touched, setTouched] = useState<Record<PasswordField, boolean>>({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
   const [isUpdating, setIsUpdating] = useState(false);
-  const [message, setMessage] = useState("");
 
-  const onUpdatePassword = async () => {
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setMessage("Vui lòng điền đầy đủ thông tin mật khẩu.");
-      return;
+  const errors = useMemo(() => {
+    const next: Partial<Record<PasswordField, string>> = {};
+    if (!currentPassword) {
+      next.currentPassword = "Vui lòng nhập mật khẩu hiện tại.";
     }
-    if (newPassword !== confirmPassword) {
-      setMessage("Mật khẩu mới và xác nhận mật khẩu chưa khớp.");
-      return;
+    if (!newPassword) {
+      next.newPassword = "Vui lòng nhập mật khẩu mới.";
+    } else if (newPassword.length < 8) {
+      next.newPassword = "Mật khẩu mới cần ít nhất 8 ký tự.";
+    } else if (newPassword === currentPassword) {
+      next.newPassword = "Mật khẩu mới phải khác mật khẩu hiện tại.";
     }
+    if (!confirmPassword) {
+      next.confirmPassword = "Vui lòng xác nhận mật khẩu mới.";
+    } else if (newPassword !== confirmPassword) {
+      next.confirmPassword = "Mật khẩu xác nhận chưa khớp.";
+    }
+    return next;
+  }, [currentPassword, newPassword, confirmPassword]);
+
+  const touch = (field: PasswordField) => {
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const fieldError = (field: PasswordField) =>
+    touched[field] ? errors[field] ?? "" : "";
+
+  const onUpdatePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTouched({
+      currentPassword: true,
+      newPassword: true,
+      confirmPassword: true,
+    });
+    if (Object.keys(errors).length > 0) return;
 
     setIsUpdating(true);
-    setMessage("");
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setMessage("Cập nhật mật khẩu thành công.");
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setIsUpdating(false);
+    try {
+      await authService.changePassword(currentPassword, newPassword);
+      notify.success("Cập nhật mật khẩu thành công.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setTouched({
+        currentPassword: false,
+        newPassword: false,
+        confirmPassword: false,
+      });
+    } catch (error) {
+      notify.error(
+        getApiErrorMessage(error, "Không thể cập nhật mật khẩu. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-bold tracking-tight text-slate-900">Đổi mật khẩu</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Đảm bảo mật khẩu đủ mạnh để bảo vệ tài khoản của bạn.
-      </p>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Mật khẩu hiện tại
-          </span>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Mật khẩu mới
-          </span>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Xác nhận mật khẩu mới
-          </span>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-          />
-        </label>
-      </div>
-
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={onUpdatePassword}
-          disabled={isUpdating}
-          className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
-        >
-          {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
-        </button>
-      </div>
-      <p className="mt-3 min-h-5 text-sm text-blue-600">{message}</p>
-    </section>
+    <form onSubmit={onUpdatePassword} noValidate className="soft-card space-y-5 p-6">
+      <h2 className="text-lg font-bold text-slate-900">Đổi mật khẩu</h2>
+      <AuthInput
+        id="currentPassword"
+        type="password"
+        label="Mật khẩu hiện tại"
+        value={currentPassword}
+        onChange={(event) => setCurrentPassword(event.target.value)}
+        onBlur={() => touch("currentPassword")}
+        error={fieldError("currentPassword")}
+        autoComplete="current-password"
+      />
+      <AuthInput
+        id="newPassword"
+        type="password"
+        label="Mật khẩu mới"
+        placeholder="Tối thiểu 8 ký tự"
+        value={newPassword}
+        onChange={(event) => setNewPassword(event.target.value)}
+        onBlur={() => touch("newPassword")}
+        error={fieldError("newPassword")}
+        autoComplete="new-password"
+      />
+      <AuthInput
+        id="confirmPassword"
+        type="password"
+        label="Xác nhận mật khẩu mới"
+        value={confirmPassword}
+        onChange={(event) => setConfirmPassword(event.target.value)}
+        onBlur={() => touch("confirmPassword")}
+        error={fieldError("confirmPassword")}
+        autoComplete="new-password"
+      />
+      <button type="submit" disabled={isUpdating} className="ui-btn ui-btn-primary w-full sm:w-auto">
+        {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+      </button>
+    </form>
   );
 }
-

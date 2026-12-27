@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ScheduleFilter, ScheduleLesson } from "@/constants/schedule";
-import type { TeacherClassSchedule } from "@/src/mock/schedule";
+import type { TeacherClassSchedule } from "@/mock/schedule";
 import ClassSummary from "./ClassSummary";
 import LessonDrawer from "./LessonDrawer";
 import RoadmapView from "./RoadmapView";
@@ -92,7 +92,7 @@ export default function ClassScheduleView({
               </button>
               <button
                 type="button"
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700"
+                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-700"
               >
                 Thêm buổi học
               </button>
@@ -149,7 +149,7 @@ export default function ClassScheduleView({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative max-w-md flex-1">
           <svg
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

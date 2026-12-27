@@ -1,22 +1,24 @@
 "use client";
 
+import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { courseService } from "@/src/services/course.service";
-import type { Course } from "@/src/types/course.type";
+import { courseService } from "@/services/course.service";
+import { getApiErrorMessage } from "@/lib/api-error";
+import type { Course } from "@/types/course.type";
 
 function formatUpdatedAt(value?: string): string {
-  if (!value) return "Chưa có thông tin cập nhật";
+  if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Chưa có thông tin cập nhật";
-  return `Cập nhật: ${date.toLocaleDateString("vi-VN")}`;
+  return `Cập nhật ${date.toLocaleDateString("vi-VN")}`;
 }
 
 function formatLevel(level: Course["level"]): string {
   const labels: Record<Course["level"], string> = {
-    beginner: "Beginner",
-    intermediate: "Intermediate",
-    advanced: "Advanced",
+    beginner: "Cơ bản",
+    intermediate: "Trung cấp",
+    advanced: "Nâng cao",
   };
   return labels[level] ?? level;
 }
@@ -25,6 +27,7 @@ export default function TeacherCourseList() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,9 +39,14 @@ export default function TeacherCourseList() {
       try {
         const data = await courseService.list();
         if (!cancelled) setCourses(data);
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError("Không thể tải danh sách khóa học. Vui lòng thử lại sau.");
+          setError(
+            getApiErrorMessage(
+              err,
+              "Không thể tải danh sách khóa học. Vui lòng thử lại."
+            )
+          );
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -49,11 +57,11 @@ export default function TeacherCourseList() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryKey]);
 
   if (isLoading) {
     return (
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
         {Array.from({ length: 4 }, (_, i) => (
           <div
             key={i}
@@ -70,40 +78,38 @@ export default function TeacherCourseList() {
 
   if (error) {
     return (
-      <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        {error}
-      </p>
+      <ErrorState message={error} onRetry={() => setRetryKey((key) => key + 1)} />
     );
   }
 
   if (courses.length === 0) {
     return (
-      <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
-        Chưa có khóa học nào. Hãy tạo khóa học đầu tiên.
-      </p>
+      <div className="soft-card px-6 py-12 text-center">
+        <p className="font-bold text-slate-900">Chưa có khóa học nào</p>
+        <p className="mt-1 text-slate-600">Tạo khóa học đầu tiên để thêm buổi học và tài liệu.</p>
+      </div>
     );
   }
-  
+
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      {courses?.map((course) => (
-        console.log(course),
+    <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
+      {courses.map((course) => (
         <div
           key={course.id}
-          className="rounded-2xl border border-slate-200 bg-white p-5"
+          className="soft-card flex flex-col items-start p-6"
         >
-          <p className="text-sm font-semibold text-slate-900">{course.title}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {course.short_description || formatLevel(course.level)}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            {formatUpdatedAt(course.updated_at ?? course.created_at)}
-          </p>
-          
+          <div className="flex w-full items-start justify-between gap-3">
+            <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">{course.title}</h3>
+            <span className="ui-badge shrink-0 bg-primary-light text-primary-hover">{formatLevel(course.level)}</span>
+          </div>
+          {course.short_description ? (
+            <p className="mt-1 line-clamp-2 text-slate-600">{course.short_description}</p>
+          ) : null}
+          <p className="mb-5 mt-1 text-sm text-slate-600">{formatUpdatedAt(course.updated_at ?? course.created_at)}</p>
+
           <Link
-            
             href={`/dashboard/teacher/courses/${course.id}`}
-            className="mt-3 inline-block rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700"
+            className="ui-btn ui-btn-outline ui-btn-sm mt-auto"
           >
             Quản lý
           </Link>

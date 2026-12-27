@@ -1,7 +1,7 @@
 "use client";
 
-import type { ClassColor } from "@/src/mock/schedule";
-import { CLASS_COLOR_STYLES } from "@/src/mock/schedule";
+import type { ClassColor } from "@/mock/schedule";
+import { CLASS_COLOR_STYLES } from "@/mock/schedule";
 
 type CourseLegendItem = {
   course: string;

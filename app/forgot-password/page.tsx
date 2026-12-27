@@ -1,84 +1,80 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import AuthCard from "@/components/auth/AuthCard";
-import AuthInput from "@/components/auth/AuthInput";
+import { useState } from "react";
 import AuthCentered from "@/components/auth/AuthCentered";
+import AuthInput from "@/components/auth/AuthInput";
+import { useHydrated } from "@/hooks/useHydrated";
+import { MailCheck } from "lucide-react";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { authService } from "@/services/auth.service";
 
 export default function ForgotPasswordPage() {
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
-  const [touched, setTouched] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  const error = useMemo(() => {
-    if (!email.trim()) return "Vui lòng nhập email.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return "Email chưa đúng định dạng.";
-    return "";
-  }, [email]);
-
-  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setTouched(true);
-    if (error) return;
-
-    setIsSubmitting(true);
-    setSuccessMessage("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Email chưa đúng định dạng.");
+      return;
+    }
+    setError("");
+    setSending(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      setSuccessMessage(
-        "Liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư của bạn."
-      );
+      await authService.forgotPassword(email.trim());
+      setSent(true);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Không thể gửi yêu cầu. Vui lòng thử lại."));
     } finally {
-      setIsSubmitting(false);
+      setSending(false);
     }
   };
 
   return (
     <AuthCentered
-      title="Quên mật khẩu"
-      subtitle="Nhập email để nhận hướng dẫn đặt lại mật khẩu."
+      title={sent ? "Kiểm tra email của bạn" : "Quên mật khẩu"}
+      subtitle={sent ? undefined : "Nhập email để nhận liên kết đặt lại mật khẩu."}
     >
-      <AuthCard>
-        <form className="space-y-1" onSubmit={onSubmit} noValidate>
-          <AuthInput
-            id="email"
-            name="email"
-            type="email"
-            label="Email"
-            placeholder="ban@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onBlur={() => setTouched(true)}
-            error={touched ? error : ""}
-            autoComplete="email"
-            required
-          />
-
-          <p className="min-h-5 pt-2 text-xs text-green-600">{successMessage}</p>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-1 h-12 w-full rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
-          >
-            {isSubmitting
-              ? "Đang gửi liên kết..."
-              : "Gửi liên kết đặt lại mật khẩu"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          <Link
-            href="/login"
-            className="font-semibold text-blue-600 transition hover:text-blue-700"
-          >
-            Quay lại đăng nhập
-          </Link>
-        </p>
-      </AuthCard>
+        {sent ? (
+          <div role="status" className="mb-6 flex flex-col items-center gap-3 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary-hover">
+              <MailCheck className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <p className="text-slate-600">
+              Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu. Liên kết có hiệu lực
+              trong 30 phút và chỉ dùng được một lần.
+            </p>
+            <p className="text-sm text-slate-600">Chưa thấy? Hãy kiểm tra cả hộp thư rác.</p>
+          </div>
+        ) : (
+          <form method="post" className="mb-2 space-y-5" onSubmit={onSubmit} noValidate>
+            <AuthInput
+              id="email"
+              type="email"
+              label="Email"
+              placeholder="ban@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={error}
+              autoComplete="email"
+              required
+            />
+            <button
+              type="submit"
+              disabled={sending || !hydrated}
+              className="ui-btn ui-btn-primary w-full"
+            >
+              {sending ? "Đang gửi..." : "Gửi liên kết"}
+            </button>
+          </form>
+        )}
+        <Link href="/login" className={`ui-btn ${sent ? "ui-btn-outline" : "ui-btn-ghost"} w-full`}>
+          Quay lại đăng nhập
+        </Link>
     </AuthCentered>
   );
 }

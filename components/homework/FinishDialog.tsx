@@ -40,9 +40,9 @@ export default function FinishDialog({
         <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
         <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-2xl">
           <div className="flex flex-col items-center gap-4 py-4 text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#2B6BF3]/20 border-t-[#2B6BF3]" />
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
             <p className="text-base font-semibold text-slate-700">Đang nộp bài…</p>
-            <p className="text-sm text-slate-400">Vui lòng không tắt trình duyệt</p>
+            <p className="text-sm text-slate-500">Vui lòng không tắt trình duyệt</p>
           </div>
         </div>
       </div>
@@ -73,7 +73,7 @@ export default function FinishDialog({
             <button
               type="button"
               onClick={onConfirmSubmit}
-              className="flex-1 rounded-xl bg-[#2B6BF3] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1F5AE0]"
+              className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
             >
               Thử nộp lại
             </button>
@@ -98,7 +98,7 @@ export default function FinishDialog({
               Bạn có chắc muốn nộp bài không? Sau khi nộp sẽ không thể chỉnh sửa.
             </p>
             {timeSpent && (
-              <p className="mt-2 text-xs text-slate-400">Thời gian đã làm: {timeSpent}</p>
+              <p className="mt-2 text-xs text-slate-500">Thời gian đã làm: {timeSpent}</p>
             )}
           </div>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -112,7 +112,7 @@ export default function FinishDialog({
             <button
               type="button"
               onClick={onConfirmSubmit}
-              className="flex-1 rounded-xl bg-[#2B6BF3] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1F5AE0]"
+              className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
             >
               Nộp bài
             </button>
@@ -139,11 +139,11 @@ export default function FinishDialog({
           <p className="mt-2 text-slate-500">Bạn đã hoàn thành bài tập</p>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-[#2B6BF3]/8 p-6 text-center">
-          <p className="text-sm font-medium text-[#2B6BF3]">Diểm số</p>
-          <p className="mt-1 text-4xl font-bold text-[#1F2937]">{displayScore}</p>
+        <div className="mt-6 rounded-2xl bg-primary/8 p-6 text-center">
+          <p className="text-sm font-medium text-primary">Diểm số</p>
+          <p className="mt-1 text-4xl font-bold text-slate-800">{displayScore}</p>
           {total != null && (
-            <p className="mt-1 text-sm text-[#2B6BF3]/70">/ {total}</p>
+            <p className="mt-1 text-sm text-primary/70">/ {total}</p>
           )}
         </div>
 
@@ -173,7 +173,7 @@ export default function FinishDialog({
           <button
             type="button"
             onClick={onBackToSchedule}
-            className="flex-1 rounded-xl bg-[#2B6BF3] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1F5AE0]"
+            className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
           >
             Về Lịch học
           </button>

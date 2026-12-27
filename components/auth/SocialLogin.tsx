@@ -1,7 +1,11 @@
 "use client";
 
 import { GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { afterLoginUrl } from "@/lib/login-redirect";
+import { notify } from "@/lib/notify";
+import { storage } from "@/lib/storage";
+import { authService } from "@/services/auth.service";
 
 export default function SocialLogin() {
 
@@ -11,38 +15,12 @@ export default function SocialLogin() {
 
     try {
 
-      const idToken =
-        response.credential;
+      const data = await authService.googleLogin(response.credential);
+      storage.setToken(data.access_token);
+      storage.setUser(data.user);
 
-
-      const result =
-        await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"}/auth/google`,
-          {
-            idToken,
-          }
-        );
-
-
-      console.log(
-        "Google login success:",
-        result.data
-      );
-
-
-      localStorage.setItem(
-        "access_token",
-        result.data.access_token
-      );
-
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(result.data.user)
-      );
-
-
-      window.location.href = "/";
+      notify.success("Đăng nhập bằng Google thành công.");
+      window.location.href = afterLoginUrl();
 
 
     } catch (error) {
@@ -50,6 +28,12 @@ export default function SocialLogin() {
       console.error(
         "Google login error:",
         error
+      );
+      notify.error(
+        getApiErrorMessage(
+          error,
+          "Đăng nhập bằng Google thất bại. Vui lòng thử lại."
+        )
       );
 
     }
@@ -59,28 +43,18 @@ export default function SocialLogin() {
 
   return (
     <div className="mt-5">
-
-      <div className="relative py-3">
-
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-slate-200" />
-        </div>
-
-        <p className="relative mx-auto w-fit bg-white px-3 text-xs font-medium text-slate-500">
-          Hoặc tiếp tục với
-        </p>
-
+      <div className="flex items-center gap-3">
+        <span className="flex-1 border-t border-border" />
+        <span className="text-sm text-slate-600">Hoặc tiếp tục với</span>
+        <span className="flex-1 border-t border-border" />
       </div>
 
-
-      <div className="mt-3 flex justify-center">
+      <div className="mt-5 flex justify-center">
 
         <GoogleLogin
           onSuccess={handleGoogleSuccess}
           onError={() =>
-            console.log(
-              "Google login failed"
-            )
+            notify.error("Không thể xác thực với Google. Vui lòng thử lại.")
           }
         />
 

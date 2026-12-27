@@ -1,6 +1,7 @@
 "use client";
 
 import type { ScheduleLesson } from "@/constants/schedule";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import HomeworkStatus from "./HomeworkStatus";
 import LessonBadge from "./LessonBadge";
 
@@ -11,6 +12,11 @@ type ScheduleDrawerProps = {
 
 export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps) {
   const isOpen = lesson !== null;
+  useFullscreenModal({
+    open: isOpen,
+    onRequestClose: onClose,
+    syncHistory: false,
+  });
 
   return (
     <>
@@ -27,6 +33,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!isOpen}
+        aria-modal={isOpen ? true : undefined}
         role="dialog"
         aria-label="Chi tiết buổi học"
       >
@@ -45,7 +52,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Đóng"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -57,14 +64,14 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
             <div className="flex-1 overflow-y-auto px-6 py-5">
               <div className="space-y-6">
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Giáo viên
                   </h3>
                   <p className="mt-2 text-slate-900">{lesson.teacher}</p>
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Mục tiêu
                   </h3>
                   <ul className="mt-2 space-y-2">
@@ -78,7 +85,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Tài liệu
                   </h3>
                   <ul className="mt-2 space-y-2">
@@ -95,7 +102,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Homework
                   </h3>
                   {lesson.homework.length > 0 ? (
@@ -118,7 +125,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
                 </section>
 
                 <section>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="text-sm font-semibold text-slate-500">
                     Vocabulary
                   </h3>
                   <p className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -129,7 +136,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
 
                 {lesson.recording && (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Recording
                     </h3>
                     <a
@@ -144,7 +151,7 @@ export default function ScheduleDrawer({ lesson, onClose }: ScheduleDrawerProps)
 
                 {lesson.notes && (
                   <section>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-500">
                       Ghi chú
                     </h3>
                     <p className="mt-2 rounded-xl border border-slate-200 bg-amber-50/50 px-3 py-2.5 text-sm text-slate-700">

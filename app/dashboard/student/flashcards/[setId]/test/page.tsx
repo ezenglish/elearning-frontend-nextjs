@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, Clock, Volume2, X } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, TestAnswer, TestQuestion, TestQuestionType, TestResult } from "@/types/flashcard";
 
@@ -45,9 +52,9 @@ function buildFallbackQuestions(cards: Flashcard[]): TestQuestion[] {
 }
 
 function getTypeMeta(type: TestQuestionType) {
-  if (type === "multiple_choice") return { icon: "📝", label: "MCQ", fullLabel: "Multiple Choice" };
-  if (type === "written") return { icon: "✍️", label: "Written", fullLabel: "Written" };
-  return { icon: "✓", label: "T/F", fullLabel: "True False" };
+  if (type === "multiple_choice") return { label: "Trắc nghiệm", fullLabel: "Trắc nghiệm" };
+  if (type === "written") return { label: "Tự viết", fullLabel: "Tự viết" };
+  return { label: "Đúng/Sai", fullLabel: "Đúng hay sai" };
 }
 
 function getQuestionText(question: TestQuestion) {
@@ -55,9 +62,9 @@ function getQuestionText(question: TestQuestion) {
 }
 
 function getQuestionInstruction(question: TestQuestion) {
-  if (question.type === "multiple_choice") return "Choose the correct English word";
-  if (question.type === "written") return "Write the English word";
-  return "True or false";
+  if (question.type === "multiple_choice") return "Chọn từ tiếng Anh đúng";
+  if (question.type === "written") return "Viết từ tiếng Anh";
+  return "Câu sau đúng hay sai?";
 }
 
 function getQuestionPrompt(question: TestQuestion) {
@@ -65,7 +72,7 @@ function getQuestionPrompt(question: TestQuestion) {
   if (question.type === "multiple_choice") return questionText || question.definition || question.term || "";
   if (question.type === "written") return questionText || question.definition || question.promptDefinition || "";
   const definition = question.promptDefinition ?? question.definition ?? questionText;
-  if (definition) return `"${question.term ?? questionText ?? "This word"}" means "${definition}".`;
+  if (definition) return `"${question.term ?? questionText ?? "Từ này"}" có nghĩa là "${definition}".`;
   return questionText || question.term || "";
 }
 
@@ -120,58 +127,6 @@ function getResultCorrectCount(result: TestResult | undefined, totalQuestions: n
   return Math.round(result.score ?? 0);
 }
 
-function getAccuracyMeta(accuracy: number) {
-  if (accuracy >= 90) {
-    return {
-      text: "Outstanding!",
-      performance: "Excellent",
-      advice: "You have a strong command of this vocabulary set.",
-      cardClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
-      barClass: "bg-emerald-500",
-      ringClass: "ring-emerald-200",
-      circleColor: "#10b981",
-    };
-  }
-  if (accuracy >= 70) {
-    return {
-      text: "Great Job!",
-      performance: "Good",
-      advice: "You are close to mastery. Review a few terms to improve.",
-      cardClass: "border-blue-200 bg-blue-50 text-blue-700",
-      barClass: "bg-blue-500",
-      ringClass: "ring-blue-200",
-      circleColor: "#3b82f6",
-    };
-  }
-  if (accuracy >= 50) {
-    return {
-      text: "Good effort!",
-      performance: "Average",
-      advice: "Keep reviewing the missed questions to build confidence.",
-      cardClass: "border-amber-200 bg-amber-50 text-amber-700",
-      barClass: "bg-amber-500",
-      ringClass: "ring-amber-200",
-      circleColor: "#f59e0b",
-    };
-  }
-  return {
-    text: "Keep Practicing!",
-    performance: "Needs Practice",
-    advice: "Keep practicing to improve your vocabulary.",
-    cardClass: "border-rose-200 bg-rose-50 text-rose-700",
-    barClass: "bg-rose-500",
-    ringClass: "ring-rose-200",
-    circleColor: "#f43f5e",
-  };
-}
-
-function getSpeedLabel(totalSeconds: number, totalQuestions: number) {
-  if (!totalQuestions) return "No timing data";
-  const secondsPerQuestion = totalSeconds / totalQuestions;
-  if (secondsPerQuestion <= 8) return "Excellent speed";
-  if (secondsPerQuestion <= 18) return "Average speed";
-  return "Slow pace";
-}
 
 function formatAnswer(value: string | boolean | undefined) {
   if (typeof value === "boolean") return value ? "True" : "False";
@@ -188,17 +143,18 @@ export default function TestModePage({ params }: PageProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
-  const [termCount, setTermCount] = useState<number>();
   const [termDetails, setTermDetails] = useState<Record<string, TermReviewDetail>>({});
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("wrong");
   const [openReviewKey, setOpenReviewKey] = useState<string>();
+  const [loadError, setLoadError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     async function loadTest() {
       try {
         setIsLoading(true);
+        setLoadError("");
         const cards = await flashcardService.getStudyFlashcards(setId).catch(() => flashcardService.getFlashcards(setId));
-        setTermCount(cards.length);
         setTermDetails(
           Object.fromEntries(
             cards.map((card) => [
@@ -216,13 +172,16 @@ export default function TestModePage({ params }: PageProps) {
         setQuestions(normalizeGeneratedTest(data).slice(0, 12));
       } catch (error) {
         console.error("Failed to generate test", error);
+        setLoadError(
+          getApiErrorMessage(error, "Không thể tạo đề kiểm tra. Vui lòng thử lại.")
+        );
       } finally {
         setIsLoading(false);
       }
     }
 
     loadTest();
-  }, [setId]);
+  }, [setId, retryKey]);
 
   useEffect(() => {
     if (isLoading || result) return;
@@ -236,7 +195,6 @@ export default function TestModePage({ params }: PageProps) {
     () => questions.filter((question, index) => answers[getQuestionKey(question, index)] !== undefined && String(answers[getQuestionKey(question, index)]).trim() !== "").length,
     [answers, questions],
   );
-  const progressPercent = questions.length ? Math.round((answeredCount / questions.length) * 100) : 0;
   const unansweredCount = Math.max(questions.length - answeredCount, 0);
 
   const builtAnswers = useMemo<TestAnswer[]>(
@@ -284,10 +242,7 @@ export default function TestModePage({ params }: PageProps) {
     [answers, questions, result, termDetails],
   );
 
-  const resultAccuracy = getResultAccuracy(result, questions.length);
   const resultCorrectCount = getResultCorrectCount(result, questions.length);
-  const accuracyMeta = getAccuracyMeta(resultAccuracy);
-  const speedLabel = getSpeedLabel(elapsedSeconds, questions.length);
   const wrongCount = reviewItems.filter((item) => !item.isCorrect).length;
   const correctCount = reviewItems.filter((item) => item.isCorrect).length;
   const filteredReviewItems = reviewItems.filter((item) => {
@@ -339,7 +294,7 @@ export default function TestModePage({ params }: PageProps) {
 
     if (typeof window !== "undefined" && "speechSynthesis" in window && term) {
       const utterance = new SpeechSynthesisUtterance(term);
-      utterance.lang = "en-US";
+      utterance.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     }
@@ -351,6 +306,9 @@ export default function TestModePage({ params }: PageProps) {
       setResult(response);
     } catch (error) {
       console.error("Failed to submit test", error);
+      notify.error(
+        getApiErrorMessage(error, "Không thể nộp bài kiểm tra. Vui lòng thử lại.")
+      );
       const correct = reviewItems.filter((item) => item.isCorrect).length;
       setResult({ score: correct, accuracy: questions.length ? Math.round((correct / questions.length) * 100) : 0 });
     } finally {
@@ -394,157 +352,100 @@ export default function TestModePage({ params }: PageProps) {
   }, [currentIndex, currentQuestion, goToQuestion, questions.length, result, setAnswer, showSubmitConfirm]);
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Test Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title={result ? "Kết quả kiểm tra" : "Kiểm tra"}
+      subtitle="Gồm câu trắc nghiệm, tự viết và đúng sai."
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+        <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
       ) : (
-        <div className="mx-auto max-w-5xl pb-24">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
-                ← Study Set Detail
-              </Link>
-              <p className="mt-4 text-sm font-bold text-slate-500">Business Vocabulary{termCount !== undefined ? ` • ${termCount} Terms` : ""}</p>
-              <h1 className="mt-1 text-3xl font-black text-slate-950">Test Mode</h1>
-              <p className="mt-1 text-sm text-slate-500">📝 MCQ • ✍️ Written • ✓ True False</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:min-w-72">
-              <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-indigo-100">
-                <p className="text-xs font-bold text-indigo-500">Answered</p>
-                <p className="mt-1 text-2xl font-black text-slate-900">
-                  {answeredCount} / {questions.length}
-                </p>
-                <p className="mt-1 text-sm font-bold text-slate-500">{progressPercent}%</p>
-                <div className="mt-2 h-2 rounded-full bg-indigo-50">
-                  <div className="h-full rounded-full bg-indigo-500" style={{ width: `${progressPercent}%` }} />
-                </div>
-              </div>
-              <div className="rounded-2xl bg-indigo-600 px-4 py-3 text-white shadow-sm shadow-indigo-100">
-                <p className="text-xs font-bold text-indigo-100">Elapsed Time</p>
-                <p className="mt-1 text-2xl font-black tabular-nums">{formatTime(elapsedSeconds)}</p>
-              </div>
-            </div>
-          </div>
-
+        <div>
           {result ? (
-            <section className="mt-6 space-y-5">
-              <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-                <div className={`border-b p-6 ${accuracyMeta.cardClass}`}>
-                  <p className="text-sm font-bold uppercase tracking-[0.2em]">🎉 Test Completed</p>
-                  <h2 className="mt-2 text-3xl font-black text-slate-950">{accuracyMeta.text}</h2>
-                  <p className="mt-2 text-sm font-semibold text-slate-600">
-                    You answered <span className="font-black text-slate-950">{resultCorrectCount} out of {questions.length}</span> correctly. {accuracyMeta.advice}
-                  </p>
-                </div>
-
-                <div className="p-6">
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
-                      <p className="text-xs font-bold uppercase text-indigo-600">🏆 Score</p>
-                      <p className="mt-2 text-3xl font-black text-indigo-700">
-                        {resultCorrectCount} / {questions.length}
-                      </p>
-                    </div>
-                    <div className={`rounded-2xl border p-4 ${accuracyMeta.cardClass}`}>
-                      <p className="text-xs font-bold uppercase">🎯 Accuracy</p>
-                      <p className="mt-2 text-3xl font-black">{resultAccuracy}%</p>
-                    </div>
-                    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                      <p className="text-xs font-bold uppercase text-blue-600">⏱ Time</p>
-                      <p className="mt-2 text-3xl font-black text-blue-700">{formatTime(elapsedSeconds)}</p>
-                      <p className="mt-1 text-xs font-bold text-blue-600">{speedLabel}</p>
-                    </div>
-                    <div className="rounded-2xl border border-orange-100 bg-orange-50 p-4">
-                      <p className="text-xs font-bold uppercase text-orange-600">📈 Performance</p>
-                      <p className="mt-2 text-2xl font-black text-orange-700">{accuracyMeta.performance}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 grid gap-4 lg:grid-cols-[220px_1fr]">
-                    <div className="rounded-3xl border border-slate-100 bg-slate-50 p-5 text-center">
-                      <div
-                        className={`mx-auto grid h-36 w-36 place-items-center rounded-full ${accuracyMeta.ringClass}`}
-                        style={{ background: `conic-gradient(${accuracyMeta.circleColor} ${resultAccuracy}%, #e2e8f0 0)` }}
-                      >
-                        <div className="grid h-28 w-28 place-items-center rounded-full bg-white shadow-inner">
-                          <span className="text-3xl font-black text-slate-950">{resultAccuracy}%</span>
-                        </div>
-                      </div>
-                      <div className="mt-4 h-2 rounded-full bg-slate-200">
-                        <div className={`h-full rounded-full ${accuracyMeta.barClass}`} style={{ width: `${resultAccuracy}%` }} />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="rounded-3xl border border-slate-100 bg-white p-5">
-                        <p className="text-sm font-black text-slate-950">Question types</p>
-                        <div className="mt-3 space-y-3">
-                          {typeStats.map(({ type, correct, total }) => (
-                            <div key={type} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
-                              <span className="font-bold text-slate-700">{getTypeMeta(type).icon} {getTypeMeta(type).label}</span>
-                              <span className="font-black text-slate-950">{correct}/{total}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="rounded-3xl border border-slate-100 bg-white p-5">
-                        <p className="text-sm font-black text-slate-950">Error analysis</p>
-                        <p className="mt-3 text-sm font-semibold text-slate-600">
-                          {wrongCount === 0
-                            ? "No mistakes. Excellent work!"
-                            : weakestType
-                              ? `Focus on ${getTypeMeta(weakestType.type).fullLabel}. Accuracy in this type is ${weakestType.accuracy}%.`
-                              : "Review the highlighted incorrect answers below."}
-                        </p>
-                        <div className="mt-4 space-y-2">
-                          <div className="flex items-center gap-3 text-xs font-bold text-emerald-700">
-                            Correct <div className="h-2 flex-1 rounded-full bg-emerald-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${questions.length ? (correctCount / questions.length) * 100 : 0}%` }} /></div> {correctCount}
-                          </div>
-                          <div className="flex items-center gap-3 text-xs font-bold text-rose-700">
-                            Wrong <div className="h-2 flex-1 rounded-full bg-rose-100"><div className="h-full rounded-full bg-rose-500" style={{ width: `${questions.length ? (wrongCount / questions.length) * 100 : 0}%` }} /></div> {wrongCount}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <button type="button" onClick={retryTest} className="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700">
-                      Retry Test
+            <section className="space-y-5">
+              <div className="rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7">
+                <h2 className="text-[1.75rem] font-bold leading-9 sm:text-[2.5rem] sm:leading-[3rem]">
+                  Đúng {resultCorrectCount}/{questions.length} câu
+                </h2>
+                <p className="mt-2 text-blue-100">
+                  Làm trong {formatTime(elapsedSeconds)}.{" "}
+                  {wrongCount === 0
+                    ? "Bạn không sai câu nào."
+                    : weakestType
+                      ? `Nên ôn thêm dạng ${getTypeMeta(weakestType.type).fullLabel.toLowerCase()}, tỉ lệ đúng hiện là ${weakestType.accuracy}%.`
+                      : "Xem lại các câu sai ở bên dưới."}
+                </p>
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  {wrongCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReviewFilter("wrong");
+                        document.getElementById("xem-lai")?.scrollIntoView({ block: "start" });
+                      }}
+                      className="ui-btn ui-btn-primary"
+                    >
+                      Xem câu sai
                     </button>
-                    <button type="button" onClick={() => setReviewFilter("wrong")} className="rounded-2xl bg-rose-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-100 transition hover:bg-rose-600">
-                      Review Mistakes
-                    </button>
-                    <Link href={`/dashboard/student/flashcards/${setId}`} className="rounded-2xl border border-indigo-200 px-5 py-3 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
-                      Back to Study Set
-                    </Link>
-                    <Link href={`/dashboard/student/flashcards/${setId}/learn`} className="rounded-2xl border border-emerald-200 px-5 py-3 text-sm font-bold text-emerald-700 transition hover:border-emerald-400 hover:bg-emerald-50">
-                      Continue Learning
-                    </Link>
-                  </div>
+                  ) : null}
+                  <button type="button" onClick={retryTest} className="ui-btn bg-white text-slate-900 hover:bg-blue-50">
+                    Làm lại
+                  </button>
+                  <Link
+                    href={`/dashboard/student/flashcards/${setId}/learn`}
+                    className="ui-btn text-white hover:bg-white/10"
+                  >
+                    Học theo câu hỏi
+                  </Link>
                 </div>
               </div>
 
-              <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <ul className="grid gap-4 sm:grid-cols-3">
+                {typeStats.map(({ type, correct, total }) => {
+                  const percent = total ? (correct / total) * 100 : 0;
+                  return (
+                    <li key={type} className="soft-card p-5 sm:p-6">
+                      <p className="text-sm text-slate-600">{getTypeMeta(type).fullLabel}</p>
+                      <p className="mb-2 mt-1 text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">
+                        {correct}/{total}
+                      </p>
+                      <Progress
+                        value={percent}
+                        aria-label={getTypeMeta(type).fullLabel}
+                        indicatorClassName={percent < 60 ? "bg-amber-500" : "bg-emerald-700"}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div id="xem-lai" className="soft-card scroll-mt-6 p-5 sm:p-6">
+                <div className="flex flex-col gap-4">
                   <div>
-                    <h3 className="text-xl font-black text-slate-950">Review Answers</h3>
-                    <p className="mt-1 text-sm font-semibold text-slate-500">Filter long reviews and expand a question to view details.</p>
+                    <h2 className="text-lg font-bold text-slate-900">Xem lại câu trả lời</h2>
+                    <p className="mt-1 text-sm text-slate-600">Bấm vào từng câu để xem chi tiết.</p>
                   </div>
-                  <div className="flex rounded-2xl bg-slate-100 p-1">
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc câu trả lời">
                     {([
-                      ["all", `All ${reviewItems.length}`],
-                      ["wrong", `Wrong ${wrongCount}`],
-                      ["correct", `Correct ${correctCount}`],
+                      ["all", `Tất cả ${reviewItems.length}`],
+                      ["wrong", `Sai ${wrongCount}`],
+                      ["correct", `Đúng ${correctCount}`],
                     ] as Array<[ReviewFilter, string]>).map(([filter, label]) => (
                       <button
                         key={filter}
                         type="button"
+                        aria-pressed={reviewFilter === filter}
                         onClick={() => setReviewFilter(filter)}
-                        className={`rounded-xl px-3 py-2 text-xs font-black transition ${reviewFilter === filter ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                        className={`ui-btn ui-btn-sm ${reviewFilter === filter ? "ui-btn-secondary" : "ui-btn-outline"}`}
                       >
                         {label}
                       </button>
@@ -552,9 +453,9 @@ export default function TestModePage({ params }: PageProps) {
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-2">
+                <div className="mt-4 divide-y divide-border">
                   {filteredReviewItems.length === 0 ? (
-                    <div className="rounded-2xl bg-emerald-50 p-4 text-sm font-bold text-emerald-700">No questions in this filter.</div>
+                    <div className="py-4 text-slate-600">Không có câu nào.</div>
                   ) : (
                     filteredReviewItems.map(({ question, index, value, isCorrect, correctAnswer, definition, pronunciation, example, exampleTranslation, audioUrl }) => {
                       const reviewKey = getQuestionKey(question, index);
@@ -562,61 +463,64 @@ export default function TestModePage({ params }: PageProps) {
                       return (
                         <div
                           key={reviewKey}
-                          className={`rounded-2xl border transition ${isCorrect ? "border-emerald-100 bg-emerald-50/70" : "border-rose-100 bg-rose-50/70"}`}
                         >
                           <button
                             type="button"
+                            aria-expanded={isOpen}
                             onClick={() => setOpenReviewKey(isOpen ? undefined : reviewKey)}
-                            className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left"
+                            className="flex w-full items-center justify-between gap-4 py-3.5 text-left"
                           >
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className={`text-lg ${isCorrect ? "text-emerald-600" : "text-rose-600"}`}>{isCorrect ? "✅" : "❌"}</span>
-                                <p className="font-black text-slate-900">Q{index + 1}</p>
-                                <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-black text-slate-600 ring-1 ring-slate-200">
-                                  {getTypeMeta(question.type).icon} {getTypeMeta(question.type).label}
+                              <div className="flex items-start gap-3">
+                                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+                                  {isCorrect ? <Check className="h-5 w-5" aria-label="Đúng" /> : <X className="h-5 w-5" aria-label="Sai" />}
                                 </span>
-                                <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
-                                  {isCorrect ? "Correct" : "View Details →"}
+                                <span className="min-w-0">
+                                  <span className="block font-semibold text-slate-900">
+                                    Câu {index + 1}: {getQuestionPrompt(question)}
+                                  </span>
+                                  <span className="block text-sm text-slate-600">
+                                    Bạn trả lời: {formatAnswer(value)}.
+                                    {isCorrect ? "" : ` Đáp án đúng: ${String(correctAnswer || "Chưa có")}`}
+                                  </span>
                                 </span>
                               </div>
-                              <p className="mt-1 line-clamp-1 text-sm font-semibold text-slate-700">{getQuestionPrompt(question)}</p>
                             </div>
-                            <span className="text-lg font-black text-slate-400">{isOpen ? "▲" : "▼"}</span>
+                            <ChevronDown className={`h-5 w-5 shrink-0 text-slate-600 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                           </button>
 
                           {isOpen && (
-                            <div className="border-t border-white/80 px-4 pb-4 pt-3">
+                            <div className="pb-4 sm:pl-13">
                               <div className="grid gap-3 sm:grid-cols-2">
-                                <p className="rounded-2xl bg-white/80 p-3 text-sm text-slate-600">
-                                  Your answer<br /><span className="font-black text-slate-950">{formatAnswer(value)}</span>
+                                <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                                  Bạn trả lời<br /><span className="font-bold text-slate-950">{formatAnswer(value)}</span>
                                 </p>
-                                <div className="rounded-2xl bg-white/80 p-3 text-sm text-slate-600">
+                                <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
                                   <div className="flex items-start justify-between gap-3">
                                     <div>
-                                      Correct answer<br /><span className="font-black text-emerald-700">{String(correctAnswer || "N/A")}</span>
+                                      Đáp án đúng<br /><span className="font-bold text-emerald-700">{String(correctAnswer || "Chưa có")}</span>
                                     </div>
                                     <button
                                       type="button"
                                       onClick={() => playPronunciation(String(correctAnswer || ""), audioUrl)}
                                       disabled={!correctAnswer}
-                                      aria-label={`Play pronunciation for ${String(correctAnswer || "word")}`}
-                                      title="Play pronunciation"
-                                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-lg text-emerald-700 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                                      aria-label={`Nghe phát âm ${String(correctAnswer || "")}`}
+                                      title="Nghe phát âm"
+                                      className="ui-btn ui-btn-outline ui-btn-icon shrink-0"
                                     >
-                                      🔊
+                                      <Volume2 className="h-5 w-5" aria-hidden="true" />
                                     </button>
                                   </div>
                                 </div>
                               </div>
-                              <div className="mt-3 grid gap-3 rounded-2xl bg-white/70 p-3 text-sm text-slate-600 sm:grid-cols-2">
-                                <p><span className="font-black text-slate-800">Definition:</span> {String(definition || "N/A")}</p>
-                                <p><span className="font-black text-slate-800">Pronunciation:</span> {pronunciation || "Not available"}</p>
-                                <p className="sm:col-span-2"><span className="font-black text-slate-800">Example:</span> {example || "No example provided."}</p>
-                                <p className="sm:col-span-2"><span className="font-black text-slate-800">Example translation:</span> {exampleTranslation || "No translation provided."}</p>
+                              <div className="mt-3 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-600 sm:grid-cols-2">
+                                <p><span className="font-bold text-slate-800">Nghĩa:</span> {String(definition || "Chưa có")}</p>
+                                <p><span className="font-bold text-slate-800">Phiên âm:</span> {pronunciation || "Chưa có"}</p>
+                                <p className="sm:col-span-2"><span className="font-bold text-slate-800">Ví dụ:</span> {example || "Chưa có"}</p>
+                                <p className="sm:col-span-2"><span className="font-bold text-slate-800">Dịch ví dụ:</span> {exampleTranslation || "Chưa có"}</p>
                                 {audioUrl && (
                                   <audio controls className="mt-1 w-full sm:col-span-2" src={audioUrl}>
-                                    Your browser does not support the audio element.
+                                    Trình duyệt không hỗ trợ phát âm thanh.
                                   </audio>
                                 )}
                               </div>
@@ -630,54 +534,25 @@ export default function TestModePage({ params }: PageProps) {
               </div>
             </section>
           ) : currentQuestion ? (
-            <>
-              <div className="mt-6 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-black text-slate-950">
-                        Question {currentIndex + 1} / {questions.length}
-                      </p>
-                      <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-                        {getTypeMeta(currentQuestion.type).icon} {getTypeMeta(currentQuestion.type).label}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {questions.map((question, index) => {
-                      const key = getQuestionKey(question, index);
-                      const answered = answers[key] !== undefined && String(answers[key]).trim() !== "";
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => goToQuestion(index)}
-                          aria-label={`Question ${index + 1}${answered ? ", answered" : ", unanswered"}`}
-                          className={`h-10 min-w-10 cursor-pointer rounded-xl border px-3 text-sm font-black transition hover:shadow-sm ${
-                            index === currentIndex
-                              ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
-                              : answered
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300"
-                          }`}
-                        >
-                          {answered ? `${index + 1}✓` : index + 1}
-                        </button>
-                      );
-                    })}
-                  </div>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section key={currentKey} className="soft-card p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-sm font-semibold text-primary-hover">
+                    Câu {currentIndex + 1}, {getTypeMeta(currentQuestion.type).label.toLowerCase()}
+                  </p>
+                  <p className="flex items-center gap-2 font-semibold tabular-nums text-slate-900">
+                    <Clock className="h-4.5 w-4.5" aria-hidden="true" />
+                    <span className="sr-only">Thời gian</span>
+                    {formatTime(elapsedSeconds)}
+                  </p>
                 </div>
-              </div>
-
-              <section key={currentKey} className="mt-4 animate-[fadeIn_180ms_ease-out] rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-                <p className="text-sm font-bold text-slate-400">{getQuestionInstruction(currentQuestion)}</p>
-                <h2 className="mt-3 rounded-2xl bg-indigo-50 px-5 py-4 text-2xl font-black leading-tight text-slate-950 ring-1 ring-indigo-100 sm:text-3xl">
-                  {getQuestionPrompt(currentQuestion) || "No question text available"}
+                <p className="mt-4 text-sm text-slate-600">{getQuestionInstruction(currentQuestion)}</p>
+                <h2 className="mt-1 break-words text-xl font-bold leading-snug text-slate-900">
+                  {getQuestionPrompt(currentQuestion) || "Chưa có nội dung câu hỏi"}
                 </h2>
 
                 {currentQuestion.type === "multiple_choice" && (
-                  <div className="mt-6 grid gap-3 md:grid-cols-2">
+                  <div className="mt-5 grid gap-2.5">
                     {(currentQuestion.options ?? currentQuestion.choices ?? []).map((option, optionIndex) => {
                       const selected = answers[currentKey] === option;
                       return (
@@ -685,16 +560,13 @@ export default function TestModePage({ params }: PageProps) {
                           key={option}
                           type="button"
                           onClick={() => setAnswer(option)}
-                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-bold transition hover:border-indigo-400 hover:shadow-sm ${
-                            selected ? "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm" : "border-slate-200 text-slate-700"
+                          aria-pressed={selected}
+                          className={`focus-ring flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-slate-900 transition-colors ${
+                            selected ? "border-primary bg-primary-light" : "border-border hover:border-primary"
                           }`}
                         >
-                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`}>
-                            {selected ? "✓" : optionLabels[optionIndex]}
-                          </span>
-                          <span>
-                            {optionLabels[optionIndex]}. {option}
-                          </span>
+                          <span className="font-semibold text-slate-600">{optionLabels[optionIndex]}</span>
+                          <span className="min-w-0 break-words">{option}</span>
                         </button>
                       );
                     })}
@@ -702,21 +574,26 @@ export default function TestModePage({ params }: PageProps) {
                 )}
 
                 {currentQuestion.type === "written" && (
-                  <div className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
-                    <p className="text-xs font-bold uppercase text-indigo-500">Definition</p>
-                    <p className="mt-2 text-lg font-bold text-slate-900">{currentQuestion.definition ?? currentQuestion.promptDefinition ?? currentQuestion.prompt}</p>
+                  <div className="mt-4">
+                    <label htmlFor="test-answer" className="mb-2 block text-sm font-semibold text-slate-900">
+                      Câu trả lời của bạn
+                    </label>
                     <input
                       value={String(answers[currentKey] ?? "")}
                       onChange={(event) => setAnswer(event.target.value)}
-                      placeholder="Type your answer..."
-                      className="mt-4 w-full rounded-2xl border border-indigo-200 bg-white px-5 py-3 font-semibold outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                      id="test-answer"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="Gõ câu trả lời"
+                      className="ui-field"
                       autoFocus
                     />
                   </div>
                 )}
 
                 {currentQuestion.type === "true_false" && (
-                  <div className="mt-6 grid gap-3 md:grid-cols-2">
+                  <div className="mt-5 grid gap-2.5">
                     {[true, false].map((value) => {
                       const selected = answers[currentKey] === value;
                       return (
@@ -724,83 +601,101 @@ export default function TestModePage({ params }: PageProps) {
                           key={String(value)}
                           type="button"
                           onClick={() => setAnswer(value)}
-                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-black transition hover:border-indigo-400 hover:shadow-sm ${
-                            selected ? "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm" : "border-slate-200 text-slate-700"
+                          aria-pressed={selected}
+                          className={`focus-ring flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-slate-900 transition-colors ${
+                            selected ? "border-primary bg-primary-light" : "border-border hover:border-primary"
                           }`}
                         >
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${selected ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300"}`}>
-                            {selected ? "✓" : ""}
-                          </span>
-                          {value ? "True" : "False"}
+                          <span className={`h-5 w-5 shrink-0 rounded-full border-2 ${selected ? "border-[6px] border-primary" : "border-slate-400"}`} />
+                          {value ? "Đúng" : "Sai"}
                         </button>
                       );
                     })}
                   </div>
                 )}
-              </section>
 
-              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-indigo-100 bg-white/95 px-4 py-4 shadow-[0_-12px_30px_rgba(79,70,229,0.08)] backdrop-blur">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+                <div className="mt-6 flex justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => goToQuestion(currentIndex - 1)}
                     disabled={currentIndex === 0}
-                    className="rounded-2xl border border-indigo-200 px-5 py-3 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="ui-btn ui-btn-outline"
                   >
-                    Previous
+                    Câu trước
                   </button>
-
-                  {currentIndex === questions.length - 1 ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowSubmitConfirm(true)}
-                      disabled={answeredCount === 0}
-                      className="rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {unansweredCount > 0 ? `Submit (${unansweredCount} unanswered)` : "Submit"}
+                  {currentIndex < questions.length - 1 ? (
+                    <button type="button" onClick={() => goToQuestion(currentIndex + 1)} className="ui-btn ui-btn-primary">
+                      Câu sau
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => goToQuestion(currentIndex + 1)}
-                      className="rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700"
-                    >
-                      Next
-                    </button>
-                  )}
+                  ) : null}
                 </div>
-              </div>
-            </>
+              </section>
+
+              <aside className="soft-card p-5 sm:p-6">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Đã trả lời {answeredCount}/{questions.length}
+                </h2>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {questions.map((question, index) => {
+                    const key = getQuestionKey(question, index);
+                    const answered = answers[key] !== undefined && String(answers[key]).trim() !== "";
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => goToQuestion(index)}
+                        aria-current={index === currentIndex ? "true" : undefined}
+                        aria-label={`Câu ${index + 1}${answered ? ", đã trả lời" : ", chưa trả lời"}`}
+                        className={`focus-ring h-10 w-10 rounded-lg border text-sm font-semibold tabular-nums ${
+                          index === currentIndex
+                            ? "border-2 border-primary bg-primary-light text-primary-hover"
+                            : answered
+                              ? "border-transparent bg-blue-100 text-primary-hover"
+                              : "border-border bg-white text-slate-600 hover:border-primary"
+                        }`}
+                      >
+                        {index + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSubmitConfirm(true)}
+                  disabled={answeredCount === 0}
+                  className={`ui-btn mt-5 w-full ${unansweredCount > 0 ? "ui-btn-outline" : "ui-btn-primary"}`}
+                >
+                  {unansweredCount > 0 ? `Nộp bài (còn ${unansweredCount} câu)` : "Nộp bài"}
+                </button>
+              </aside>
+            </div>
           ) : (
-            <div className="mt-8 rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-              <h2 className="text-2xl font-black text-slate-900">No questions available</h2>
-              <p className="mt-2 text-slate-500">Please add more terms to this study set before starting a test.</p>
+            <div className="soft-card p-8 text-center">
+              <h2 className="text-2xl font-bold text-slate-900">Chưa có câu hỏi</h2>
+              <p className="mt-2 text-slate-500">Bộ thẻ cần có thêm từ thì mới tạo được bài kiểm tra.</p>
             </div>
           )}
 
-          {showSubmitConfirm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/50 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-                <h2 className="text-2xl font-black text-slate-950">Submit Test?</h2>
-                <p className="mt-3 text-slate-600">
-                  You still have <span className="font-black text-slate-950">{unansweredCount}</span> unanswered question{unansweredCount === 1 ? "" : "s"}.
-                </p>
-                <p className="mt-1 text-sm text-slate-500">Continue submitting your test?</p>
-                <div className="mt-6 flex justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowSubmitConfirm(false)}
-                    className="rounded-2xl border border-indigo-200 px-5 py-3 text-sm font-bold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50"
-                  >
-                    Cancel
-                  </button>
-                  <button type="button" onClick={submit} className="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-indigo-700">
-                    Submit
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          <Dialog open={showSubmitConfirm} onOpenChange={setShowSubmitConfirm}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nộp bài kiểm tra?</DialogTitle>
+                <DialogDescription>
+                  {unansweredCount > 0
+                    ? `Bạn còn ${unansweredCount} câu chưa trả lời.`
+                    : "Bạn đã trả lời hết các câu."}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <button type="button" onClick={() => setShowSubmitConfirm(false)} className="ui-btn ui-btn-outline">
+                  Làm tiếp
+                </button>
+                <button type="button" onClick={submit} className="ui-btn ui-btn-primary">
+                  Nộp bài
+                </button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       )}
     </DashboardLayout>

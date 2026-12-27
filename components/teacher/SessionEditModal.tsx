@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { getApiErrorMessage } from "@/src/lib/api-error";
-import { sessionService } from "@/src/services/session.service";
-import type { CourseSession } from "@/src/types/session.type";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LoaderCircle, PencilLine } from "lucide-react";
+import FullscreenModal, {
+  FULLSCREEN_MODAL_CLOSE_MS,
+} from "@/components/ui/FullscreenModal";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useFullscreenModal } from "@/hooks/useFullscreenModal";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { sessionService } from "@/services/session.service";
+import type { CourseSession } from "@/types/session.type";
+import { getSessionLabel } from "./session-display";
 
 type SessionEditModalProps = {
   session: CourseSession | null;
@@ -12,14 +20,19 @@ type SessionEditModalProps = {
   onSuccess: (updated: CourseSession) => void;
 };
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const baseInputClass =
+  "mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition";
+const normalInputClass =
+  "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
+const invalidInputClass =
+  "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-400/20";
 
 type FormState = {
   title: string;
   description: string;
-  meetingUrl: string;
 };
+
+type FieldKey = keyof FormState;
 
 export default function SessionEditModal({
   session,
@@ -27,10 +40,23 @@ export default function SessionEditModal({
   onClose,
   onSuccess,
 }: SessionEditModalProps) {
-  const [form, setForm] = useState<FormState>({ title: "", description: "", meetingUrl: "" });
+  const confirm = useConfirm();
+  const [form, setForm] = useState<FormState>({ title: "", description: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [isClosing, setIsClosing] = useState(false);
+  const isConfirmingCloseRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Sync form when the session changes or modal opens
   useEffect(() => {
@@ -38,57 +64,107 @@ export default function SessionEditModal({
       setForm({
         title: session.title,
         description: session.content ?? "",
-        meetingUrl: session.meeting_url ?? "",
       });
-      setApiError("");
+      setServerErrors({});
       setTouched({});
     }
   }, [open, session]);
 
-  // Escape key to close
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+  const hasUnsavedChanges = Boolean(
+    session &&
+      (form.title !== session.title || form.description !== (session.content ?? ""))
+  );
+
+  const closeWithAnimation = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsClosing(false);
+      onClose();
+    }, FULLSCREEN_MODAL_CLOSE_MS);
+  }, [onClose]);
+
+  const requestClose = useCallback(async () => {
+    if (isSubmitting || isConfirmingCloseRef.current || closeTimerRef.current !== null) {
+      return;
+    }
+
+    if (!hasUnsavedChanges) {
+      closeWithAnimation();
+      return;
+    }
+
+    isConfirmingCloseRef.current = true;
+    try {
+      const confirmed = await confirm({
+        title: "Bỏ thay đổi chưa lưu?",
+        description:
+          "Bạn có thay đổi chưa được lưu. Nếu đóng bây giờ, các thay đổi sẽ bị mất.",
+        confirmLabel: "Đóng và bỏ thay đổi",
+        cancelLabel: "Tiếp tục chỉnh sửa",
+        variant: "warning",
+      });
+      if (confirmed) {
+        closeWithAnimation();
+      }
+    } finally {
+      isConfirmingCloseRef.current = false;
+    }
+  }, [closeWithAnimation, confirm, hasUnsavedChanges, isSubmitting]);
+
+  useFullscreenModal({ open, onRequestClose: requestClose });
 
   const errors = useMemo(() => {
-    const next: Record<string, string> = {};
+    const next: Partial<Record<FieldKey, string>> = {};
     if (!form.title.trim()) next.title = "Vui lòng nhập tiêu đề buổi học.";
-    if (
-      form.meetingUrl.trim() &&
-      !form.meetingUrl.trim().startsWith("http")
-    ) {
-      next.meetingUrl = "Link họp phải bắt đầu bằng http:// hoặc https://";
-    }
     return next;
   }, [form]);
 
-  const updateField = (key: keyof FormState, value: string) => {
+  const updateField = (key: FieldKey, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setServerErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
+
+  const fieldError = (field: FieldKey) =>
+    serverErrors[field] || (touched[field] ? errors[field] ?? "" : "");
+
+  const fieldClass = (field: FieldKey) =>
+    `${baseInputClass} ${fieldError(field) ? invalidInputClass : normalInputClass}`;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setTouched({ title: true, meetingUrl: true });
+    setTouched({ title: true });
     if (Object.keys(errors).length > 0 || !session) return;
 
     setIsSubmitting(true);
-    setApiError("");
+    setServerErrors({});
 
     try {
       const updated = await sessionService.update(session.id, {
         title: form.title.trim(),
         description: form.description.trim() || undefined,
-        meetingUrl: form.meetingUrl.trim() || undefined,
       });
+      notify.success("Cập nhật buổi học thành công.");
       onSuccess(updated);
-      onClose();
+      closeWithAnimation();
     } catch (err) {
-      setApiError(getApiErrorMessage(err, "Không thể cập nhật buổi học."));
+      const mapped: Partial<Record<FieldKey, string>> = {};
+      for (const [key, message] of Object.entries(getApiFieldErrors(err))) {
+        if (key === "title" || key === "description") mapped[key] = message;
+      }
+      if (Object.keys(mapped).length > 0) {
+        setServerErrors(mapped);
+      } else {
+        notify.error(
+          getApiErrorMessage(err, "Không thể cập nhật buổi học. Vui lòng thử lại.")
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -97,133 +173,84 @@ export default function SessionEditModal({
   if (!open || !session) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden
-      />
+    <FullscreenModal
+      title="Sửa buổi học"
+      subtitle={getSessionLabel(session)}
+      icon={<PencilLine className="h-5 w-5" aria-hidden="true" />}
+      onClose={requestClose}
+      closing={isClosing}
+    >
+      {/* Form */}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-4">
+              {/* Title */}
+              <div>
+                <label htmlFor="edit-session-title" className="block text-sm font-medium text-slate-700">
+                  Tên buổi học <span className="text-red-700">*</span>
+                </label>
+                <input
+                  id="edit-session-title"
+                  type="text"
+                  className={fieldClass("title")}
+                  value={form.title}
+                  onChange={(e) => updateField("title", e.target.value)}
+                  onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+                  aria-invalid={Boolean(fieldError("title")) || undefined}
+                  placeholder="Ví dụ: Từ vựng văn phòng"
+                />
+                {fieldError("title") ? (
+                  <p className="mt-1 text-sm text-red-700">{fieldError("title")}</p>
+                ) : null}
+              </div>
 
-      {/* Modal */}
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Chỉnh sửa buổi học</h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Cập nhật thông tin cơ bản của buổi học.
-            </p>
+              {/* Description */}
+              <div>
+                <label htmlFor="edit-session-desc" className="block text-sm font-medium text-slate-700">
+                  Nội dung
+                </label>
+                <textarea
+                  id="edit-session-desc"
+                  rows={5}
+                  className={fieldClass("description")}
+                  value={form.description}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
+                  aria-invalid={Boolean(fieldError("description")) || undefined}
+                  placeholder="100 từ vựng chủ đề văn phòng"
+                />
+                {fieldError("description") ? (
+                  <p className="mt-1 text-sm text-red-700">{fieldError("description")}</p>
+                ) : null}
+              </div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700"
-            aria-label="Đóng"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
-        {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="max-h-[calc(100vh-10rem)] overflow-y-auto px-5 py-5 sm:px-6"
-        >
-          <div className="space-y-4">
-            {/* Title */}
-            <div>
-              <label htmlFor="edit-session-title" className="block text-sm font-medium text-slate-700">
-                Tiêu đề buổi học <span className="text-red-500">*</span>
-              </label>
-              <input
-                id="edit-session-title"
-                type="text"
-                className={inputClass}
-                value={form.title}
-                onChange={(e) => updateField("title", e.target.value)}
-                onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
-                placeholder="Buổi 1 TOEIC Vocabulary"
-              />
-              {touched.title && errors.title ? (
-                <p className="mt-1 text-xs text-red-600">{errors.title}</p>
-              ) : null}
-            </div>
-
-            {/* Description */}
-            <div>
-              <label htmlFor="edit-session-desc" className="block text-sm font-medium text-slate-700">
-                Mô tả / nội dung
-              </label>
-              <textarea
-                id="edit-session-desc"
-                rows={3}
-                className={inputClass}
-                value={form.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="100 từ vựng chủ đề Office"
-              />
-            </div>
-
-            {/* Meeting URL */}
-            <div>
-              <label htmlFor="edit-meeting-url" className="block text-sm font-medium text-slate-700">
-                Link họp
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2">
-                  <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-                      d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                </span>
-                <input
-                  id="edit-meeting-url"
-                  type="url"
-                  className={`${inputClass} pl-9`}
-                  value={form.meetingUrl}
-                  onChange={(e) => updateField("meetingUrl", e.target.value)}
-                  onBlur={() => setTouched((prev) => ({ ...prev, meetingUrl: true }))}
-                  placeholder="https://meet.google.com/abc-defg-hij"
-                />
-              </div>
-              {touched.meetingUrl && errors.meetingUrl ? (
-                <p className="mt-1 text-xs text-red-600">{errors.meetingUrl}</p>
-              ) : null}
-            </div>
-          </div>
-
-          {/* API error */}
-          {apiError ? (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {apiError}
-            </p>
-          ) : null}
-
-          {/* Footer actions */}
-          <div className="mt-6 flex flex-wrap-reverse items-center justify-end gap-3 border-t border-slate-100 pt-5">
+        {/* Footer actions */}
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+              className="ui-btn ui-btn-outline"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="ui-btn ui-btn-primary"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">
-                  <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                  </svg>
+                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Đang lưu...
                 </span>
               ) : (
@@ -231,8 +258,8 @@ export default function SessionEditModal({
               )}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </FullscreenModal>
   );
 }

@@ -1,21 +1,26 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/Header";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
+import StudentTabBar from "@/components/dashboard/StudentTabBar";
+import { loginUrl } from "@/lib/login-redirect";
+import { storage } from "@/lib/storage";
+import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
 type DashboardLayoutProps = {
   requiredRole: "student" | "teacher" | "admin";
   roleLabel: string;
   title: string;
   subtitle?: string;
+  back?: { label: string; href: string } | { label: string; onClick: () => void };
+  actions?: ReactNode;
   sidebarItems: SidebarItem[];
   children: ReactNode;
-  /** focus: full-width content without sidebar — for management/detail pages */
-  layout?: "default" | "focus";
+  /** focus: no sidebar. bare: only the access check, the page draws its own frame. */
+  layout?: "default" | "focus" | "bare";
 };
 
 function normalizeRole(role: unknown): string {
@@ -37,100 +42,99 @@ export default function DashboardLayout({
   roleLabel,
   title,
   subtitle,
+  back,
+  actions,
   sidebarItems,
   children,
   layout = "default",
 }: DashboardLayoutProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const auth = useAuthSnapshot();
-  const roles = useMemo(() => extractRoles(auth.user), [auth.user]);
   const isFocusLayout = layout === "focus";
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    if (!auth.token) {
-      router.replace("/login");
+    // Read storage directly: right after a page load the snapshot is still the
+    // empty server one, which would send signed-in users to the login page.
+    if (!storage.getToken()) {
+      router.replace(loginUrl());
       return;
     }
-    if (!roles.includes(requiredRole)) {
+    if (!extractRoles(storage.getUser()).includes(requiredRole)) {
       router.replace("/");
     }
-  }, [mounted, auth.token, roles, requiredRole, router]);
+  }, [auth, requiredRole, router]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  if (layout === "bare") return <>{children}</>;
 
   return (
-    <div className="min-h-[calc(100vh-5.5rem)] bg-[#F8F9FA]">
-      <div
-        className={`section-container py-6 pt-24 ${
-          isFocusLayout ? "max-w-[1600px]" : ""
-        }`}
-      >
-        {/* Mobile menu trigger — default layout only */}
-        {!isFocusLayout ? (
-          <div className="mb-4 flex items-center justify-between lg:hidden">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#1F2937] shadow-sm transition hover:border-[#2B6BF3]/40 hover:text-[#2B6BF3]"
-              onClick={() => setMobileOpen(true)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-              Menu
-            </button>
-          </div>
-        ) : null}
-
-        <div
-          className={`overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] ${isFocusLayout ? "" : ""}`}
-        >
-          <div className={isFocusLayout ? "" : "grid lg:grid-cols-[288px_1fr]"}>
-            {/* Sidebar — default layout only */}
-            {!isFocusLayout ? (
-              <div className="hidden lg:block">
-                <Sidebar roleLabel={roleLabel} items={sidebarItems} />
-              </div>
-            ) : null}
-
-            {/* Main content area */}
-            <div className="dashboard-content bg-slate-50/40 p-5 sm:p-6">
-              <DashboardHeader title={title} subtitle={subtitle} />
-              <div className="dashboard-content animate-fade-in">
-                {children}
-              </div>
-            </div>
+    <div className="flex min-h-screen w-full min-w-0 bg-[var(--background)]">
+      {/* Sidebar — in-flow 248px column on desktop, sticky within dashboard region */}
+      {!isFocusLayout ? (
+        <div className="hidden lg:block lg:w-62 lg:shrink-0">
+          <div className="sticky top-0 h-screen overflow-y-auto">
+            <Sidebar items={sidebarItems} />
           </div>
         </div>
+      ) : null}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="min-w-0 flex-1 p-4 sm:p-6 lg:px-10 lg:py-8">
+          <div className="mx-auto w-full max-w-[1440px]">
+            <DashboardHeader
+              title={title}
+              subtitle={subtitle}
+              roleLabel={roleLabel}
+              back={back}
+              actions={actions}
+              onOpenMobileMenu={!isFocusLayout ? () => setMobileOpen(true) : undefined}
+              dashboardHref={`/dashboard/${requiredRole}`}
+            />
+            {children}
+          </div>
+        </div>
+        {requiredRole === "student" ? (
+          <>
+            <div className="h-20 lg:hidden" aria-hidden="true" />
+            <StudentTabBar />
+          </>
+        ) : null}
       </div>
 
       {/* Mobile sidebar overlay */}
       {!isFocusLayout && mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu điều hướng"
+          className="fixed inset-0 z-50 lg:hidden"
+        >
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/50"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute left-0 top-0 h-full w-72 shadow-2xl">
+          <div className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl bg-white">
             <Sidebar
-              roleLabel={roleLabel}
               items={sidebarItems}
+              isMobileDrawer
+              onClose={() => setMobileOpen(false)}
               onNavigate={() => setMobileOpen(false)}
             />
           </div>
@@ -139,3 +143,4 @@ export default function DashboardLayout({
     </div>
   );
 }
+

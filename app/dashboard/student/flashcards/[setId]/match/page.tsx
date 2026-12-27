@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
+import { Shuffle } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { StudyFinish } from "@/components/flashcards/StudyParts";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
@@ -21,9 +27,9 @@ const SAMPLE_PAIRS: MatchPair[] = [
 ];
 
 const DIFFICULTY_OPTIONS: Array<{ value: Difficulty; label: string; limit: number }> = [
-  { value: "easy", label: "Easy", limit: 6 },
-  { value: "medium", label: "Medium", limit: 8 },
-  { value: "hard", label: "Hard", limit: 12 },
+  { value: "easy", label: "Dễ", limit: 6 },
+  { value: "medium", label: "Vừa", limit: 8 },
+  { value: "hard", label: "Khó", limit: 12 },
 ];
 
 function shuffle<T>(items: T[]) {
@@ -64,6 +70,8 @@ export default function MatchModePage({ params }: PageProps) {
   const [completedAt, setCompletedAt] = useState<number>();
   const [bestTime, setBestTime] = useState<number>();
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [matchHistory, setMatchHistory] = useState<Array<{ termId: string; isCorrect: boolean; responseTime: number }>>([]);
+  const [lastActionTime, setLastActionTime] = useState(Date.now());
   const [isLoading, setIsLoading] = useState(true);
   const hasSubmittedRef = useRef(false);
 
@@ -73,8 +81,6 @@ export default function MatchModePage({ params }: PageProps) {
   const currentElapsedSeconds = (completedAt ? completedAt - startedAt : elapsedMs) / 1000;
   const accuracy = completedCount + wrongAttempts > 0 ? Math.round((completedCount / (completedCount + wrongAttempts)) * 100) : 100;
   const bestTimeKey = useMemo(() => `match-best-time:${setId}:${difficulty}`, [setId, difficulty]);
-  const difficultyLimit = DIFFICULTY_OPTIONS.find((option) => option.value === difficulty)?.limit ?? 8;
-  const title = studySet?.title?.trim() || "Business Vocabulary";
 
   const startRound = (pairs: MatchPair[], selectedDifficulty = difficulty) => {
     const limit = DIFFICULTY_OPTIONS.find((option) => option.value === selectedDifficulty)?.limit ?? 8;
@@ -87,9 +93,12 @@ export default function MatchModePage({ params }: PageProps) {
     setMatchedIds([]);
     setFeedbackById({});
     setWrongAttempts(0);
-    setStartedAt(Date.now());
+    const now = Date.now();
+    setStartedAt(now);
+    setLastActionTime(now);
     setElapsedMs(0);
     setCompletedAt(undefined);
+    setMatchHistory([]);
     hasSubmittedRef.current = false;
   };
 
@@ -111,6 +120,9 @@ export default function MatchModePage({ params }: PageProps) {
         startRound(playablePairs, difficulty);
       } catch (error) {
         console.error("Failed to load match game", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể tải dữ liệu trò chơi ghép cặp. Đang dùng dữ liệu mẫu.")
+        );
         setAllPairs(SAMPLE_PAIRS);
         startRound(SAMPLE_PAIRS, difficulty);
       } finally {
@@ -162,11 +174,15 @@ export default function MatchModePage({ params }: PageProps) {
         correctPairs: completedCount,
         totalPairs,
         time: finalTimeInSeconds,
+        matches: matchHistory,
       })
       .catch((error) => {
         console.error("Failed to submit match result", error);
+        notify.error(
+          getApiErrorMessage(error, "Không thể lưu kết quả ghép cặp. Vui lòng thử lại.")
+        );
       });
-  }, [completedAt, completedCount, setId, startedAt, totalPairs]);
+  }, [completedAt, completedCount, setId, startedAt, totalPairs, matchHistory]);
 
   const changeDifficulty = (nextDifficulty: Difficulty) => {
     setDifficulty(nextDifficulty);
@@ -240,151 +256,96 @@ export default function MatchModePage({ params }: PageProps) {
     const isMatched = matchedIds.includes(card.term_id);
 
     if (isMatched) {
-      return "pointer-events-none scale-95 border-emerald-200 bg-emerald-50 text-emerald-600 opacity-0";
+      return "pointer-events-none scale-95 border-emerald-200 bg-emerald-50 text-emerald-700 opacity-0";
     }
 
     if (feedback === "correct") {
-      return "scale-95 border-emerald-400 bg-emerald-100 text-emerald-800 shadow-emerald-100";
+      return "scale-95 border-emerald-400 bg-emerald-100 text-emerald-800";
     }
 
     if (feedback === "wrong") {
-      return "translate-x-1 border-rose-400 bg-rose-100 text-rose-800 shadow-rose-100";
+      return "translate-x-1 border-red-400 bg-red-100 text-red-800";
     }
 
     if (isSelected) {
-      return "border-blue-500 bg-blue-50 text-blue-700 shadow-blue-100 ring-4 ring-blue-100";
+      return "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-primary";
     }
 
-    return "border-slate-200 bg-white text-slate-800 shadow-slate-100 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:shadow-lg";
+    return "border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:bg-blue-50";
   };
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Match Mode" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title="Ghép cặp"
+      subtitle="Chọn một từ rồi chọn nghĩa phù hợp."
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        <div role="status" className="mx-auto max-w-4xl space-y-4">
+          <span className="sr-only">Đang tải...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 p-6 text-white shadow-xl shadow-blue-100">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-              <div>
-                <Link href={`/dashboard/student/flashcards/${setId}`} className="text-sm font-bold text-blue-100 hover:text-white">
-                  ← Study Set Detail
-                </Link>
-                <p className="mt-5 text-sm font-bold uppercase tracking-[0.2em] text-blue-100">{title}</p>
-                <h1 className="mt-2 text-4xl font-black">Match Mode</h1>
-                <p className="mt-2 max-w-2xl text-sm font-medium text-blue-50">
-                  Click một term rồi chọn definition phù hợp. Ghép đúng sẽ biến mất, ghép sai sẽ báo đỏ để bạn thử lại.
-                </p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[380px]">
-                <div className="rounded-2xl bg-white/15 p-4 backdrop-blur">
-                  <p className="text-xs font-bold uppercase text-blue-100">Timer</p>
-                  <p className="mt-1 text-3xl font-black tabular-nums">{formatTime(currentElapsedSeconds)}</p>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <dl className="flex flex-wrap gap-x-8 gap-y-3">
+              {[
+                ["Thời gian", formatTime(currentElapsedSeconds)],
+                ["Đã ghép", `${completedCount}/${totalPairs}`],
+                ["Kỷ lục", bestTime ? formatTime(bestTime) : "Chưa có"],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-slate-600">{label}</dt>
+                  <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
                 </div>
-                <div className="rounded-2xl bg-white/15 p-4 backdrop-blur">
-                  <p className="text-xs font-bold uppercase text-blue-100">Progress</p>
-                  <p className="mt-1 text-3xl font-black">
-                    {completedCount} / {totalPairs}
-                  </p>
+              ))}
+            </dl>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Độ khó">
+                  {DIFFICULTY_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={difficulty === option.value}
+                      onClick={() => changeDifficulty(option.value)}
+                      className={`ui-btn ui-btn-sm ${difficulty === option.value ? "ui-btn-secondary" : "ui-btn-outline"}`}
+                    >
+                      {option.label} ({Math.min(option.limit, allPairs.length || SAMPLE_PAIRS.length)} cặp)
+                    </button>
+                  ))}
                 </div>
-                <div className="rounded-2xl bg-white/15 p-4 backdrop-blur">
-                  <p className="text-xs font-bold uppercase text-blue-100">Best Time</p>
-                  <p className="mt-1 text-3xl font-black tabular-nums">{bestTime ? formatTime(bestTime) : "—"}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 h-3 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-emerald-300 transition-all duration-500" style={{ width: `${progressPercent}%` }} />
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
-                {DIFFICULTY_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => changeDifficulty(option.value)}
-                    className={`rounded-full px-4 py-2 text-sm font-black transition ${
-                      difficulty === option.value ? "bg-white text-blue-700" : "bg-white/15 text-white hover:bg-white/25"
-                    }`}
-                  >
-                    {option.label} · {Math.min(option.limit, allPairs.length || SAMPLE_PAIRS.length)} pairs
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleShuffle}
-                disabled={Boolean(completedAt)}
-                className="rounded-full bg-white px-4 py-2 text-sm font-black text-blue-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Shuffle
-              </button>
-            </div>
           </div>
+          <Progress value={progressPercent} aria-label="Số cặp đã ghép" />
 
           {completedAt ? (
-            <section className="rounded-[2rem] bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-amber-100 text-4xl">🏆</div>
-              <p className="mt-5 text-sm font-black uppercase tracking-[0.2em] text-emerald-600">Completed</p>
-              <h2 className="mt-2 text-4xl font-black text-slate-900">Excellent!</h2>
-
-              <div className="mx-auto mt-6 grid max-w-2xl gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-black uppercase text-slate-400">Your Time</p>
-                  <p className="mt-2 text-3xl font-black text-blue-600">{formatTime(currentElapsedSeconds)}</p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-black uppercase text-slate-400">Accuracy</p>
-                  <p className="mt-2 text-3xl font-black text-emerald-600">{accuracy}%</p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-black uppercase text-slate-400">Best Time</p>
-                  <p className="mt-2 text-3xl font-black text-violet-600">{bestTime ? formatTime(bestTime) : "—"}</p>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={restart}
-                  className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-blue-100 transition hover:bg-blue-700"
-                >
-                  Play Again
-                </button>
-                <Link
-                  href={`/dashboard/student/flashcards/${setId}`}
-                  className="rounded-2xl border border-slate-200 px-6 py-3 text-sm font-black text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Back
-                </Link>
-              </div>
-            </section>
+            <StudyFinish
+              title={`Đã ghép hết ${totalPairs} cặp`}
+              facts={[
+                ["Thời gian", formatTime(currentElapsedSeconds)],
+                ["Tỉ lệ đúng", `${accuracy}%`],
+                ["Kỷ lục", bestTime ? formatTime(bestTime) : "Chưa có"],
+              ]}
+            >
+              <button type="button" onClick={restart} className="ui-btn ui-btn-primary">
+                Chơi lại
+              </button>
+              <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline">
+            Về bộ thẻ
+          </Link>
+            </StudyFinish>
           ) : (
-            <section className="rounded-[2rem] bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6">
-              <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900">{totalPairs} Terms</h2>
-                  <p className="text-sm font-semibold text-slate-500">Click to match. Cards are shuffled every round.</p>
-                </div>
-                <p className="rounded-full bg-slate-100 px-4 py-2 text-sm font-black text-slate-600">
-                  {difficultyLimit > allPairs.length ? allPairs.length : difficultyLimit} pairs selected
-                </p>
-              </div>
-
-              <div className="grid gap-3 md:grid-cols-2 md:gap-5">
+            <section aria-label="Các thẻ cần ghép" className="space-y-5">
+              <div className="grid grid-cols-2 gap-3 md:gap-5">
                 <div className="space-y-3">
                   {termCards.map((card) => (
                     <button
                       key={`term-${card.term_id}`}
                       type="button"
                       onClick={() => handleCardClick(card)}
-                      className={`min-h-[64px] w-full cursor-grab rounded-2xl border px-5 py-4 text-left text-base font-black shadow-sm transition duration-300 active:cursor-grabbing ${cardClassName(card)}`}
+                      className={`focus-ring min-h-[72px] w-full cursor-pointer break-words rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition duration-300 sm:px-5 sm:text-base ${cardClassName(card)}`}
                     >
                       {card.term}
                     </button>
@@ -397,13 +358,17 @@ export default function MatchModePage({ params }: PageProps) {
                       key={`definition-${card.term_id}`}
                       type="button"
                       onClick={() => handleCardClick(card)}
-                      className={`min-h-[64px] w-full cursor-pointer rounded-2xl border px-5 py-4 text-left text-base font-bold shadow-sm transition duration-300 ${cardClassName(card)}`}
+                      className={`focus-ring min-h-[72px] w-full cursor-pointer break-words rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition duration-300 sm:px-5 sm:text-base ${cardClassName(card)}`}
                     >
                       {card.definition}
                     </button>
                   ))}
                 </div>
               </div>
+              <button type="button" onClick={handleShuffle} className="ui-btn ui-btn-outline">
+                <Shuffle className="h-5 w-5" aria-hidden="true" />
+                Xáo trộn
+              </button>
             </section>
           )}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { CalendarOverviewEvent } from "@/src/mock/schedule";
+import type { CalendarOverviewEvent } from "@/mock/schedule";
 import CalendarEvent from "./CalendarEvent";
 
 type TeacherCalendarProps = {
@@ -11,7 +11,7 @@ type TeacherCalendarProps = {
   onEventClick: (classId: string) => void;
 };
 
-const WEEKDAY_HEADERS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKDAY_HEADERS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "CN"];
 
 function getMonthGrid(year: number, month: number) {
   const firstDay = new Date(year, month, 1);
@@ -52,10 +52,10 @@ export default function TeacherCalendar({
   if (events.length === 0) {
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-500">
+        <div className="rounded-xl bg-primary-light px-5 py-4 text-slate-900">
           Không có lớp học phù hợp trong tháng này. Thử đổi bộ lọc hoặc chọn tháng khác.
         </div>
-        <div className="soft-card overflow-hidden rounded-2xl border border-slate-200 opacity-60">
+        <div className="soft-card overflow-hidden">
           <CalendarGrid
             year={year}
             month={month}
@@ -68,7 +68,7 @@ export default function TeacherCalendar({
   }
 
   return (
-    <div className="soft-card overflow-hidden rounded-2xl border border-slate-200">
+    <div className="soft-card overflow-hidden">
       <CalendarGrid
         year={year}
         month={month}
@@ -94,11 +94,11 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
 
   return (
     <>
-      <div className="hidden border-b border-slate-200 bg-slate-50 md:grid md:grid-cols-7">
+      <div className="hidden border-b border-border bg-slate-50 md:grid md:grid-cols-7">
         {WEEKDAY_HEADERS.map((day) => (
           <div
             key={day}
-            className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-slate-500"
+            className="p-3 text-sm font-semibold text-slate-900"
           >
             {day}
           </div>
@@ -111,7 +111,7 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
             return (
               <div
                 key={`empty-${index}`}
-                className="hidden min-h-[120px] border-b border-r border-slate-100 bg-slate-50/50 md:block"
+                className="hidden min-h-[120px] border-b border-r border-border bg-slate-50/50 md:block"
               />
             );
           }
@@ -123,19 +123,16 @@ function CalendarGrid({ year, month, eventsByDate, onEventClick }: CalendarGridP
           return (
             <div
               key={dateKey}
-              className="min-h-[100px] rounded-2xl border border-slate-200 bg-white p-3 md:min-h-[120px] md:rounded-none md:border-0 md:border-b md:border-r md:border-slate-100 md:p-2"
+              className={`${dayEvents.length || isToday ? "" : "hidden md:block"} rounded-xl border border-border p-3 ${isToday ? "bg-primary-light" : "bg-white"} md:min-h-[120px] md:rounded-none md:border-0 md:border-b md:border-r md:border-border md:p-2`}
             >
               <div className="mb-2 flex items-center justify-between md:mb-1">
                 <span
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
-                    isToday
-                      ? "bg-blue-600 text-white"
-                      : "text-slate-700"
-                  }`}
+                  className={`text-sm font-semibold ${isToday ? "text-primary-hover" : "text-slate-900"}`}
+                  aria-current={isToday ? "date" : undefined}
                 >
                   {day}
                 </span>
-                <span className="text-xs text-slate-400 md:hidden">
+                <span className="text-sm text-slate-600 md:hidden">
                   {WEEKDAY_HEADERS[index % 7]}
                 </span>
               </div>

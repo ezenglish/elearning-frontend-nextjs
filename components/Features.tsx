@@ -1,85 +1,74 @@
-const featureAccents = [
-  {
-    border: "border-l-[#2B6BF3]",
-    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
-  },
-  {
-    border: "border-l-[#2B6BF3]",
-    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
-  },
-  {
-    border: "border-l-[#F59E0B]",
-    icon: "bg-[#F59E0B]/10 text-[#F59E0B]",
-  },
-  {
-    border: "border-l-[#2B6BF3]",
-    icon: "bg-[#2B6BF3]/10 text-[#2B6BF3]",
-  },
+import { BarChart3, CalendarDays, Layers } from "lucide-react";
+
+const parts = [
+  { no: 1, name: "Mô tả tranh", count: 6 },
+  { no: 2, name: "Hỏi và đáp", count: 25 },
+  { no: 3, name: "Hội thoại ngắn", count: 39 },
+  { no: 4, name: "Bài nói ngắn", count: 30 },
+  { no: 5, name: "Hoàn thành câu", count: 30 },
+  { no: 6, name: "Hoàn thành đoạn văn", count: 16 },
+  { no: 7, name: "Đọc hiểu", count: 54 },
 ];
 
 const features = [
   {
-    title: "Phòng luyện nói trực tiếp",
+    title: "Lớp học có lịch rõ ràng",
     description:
-      "Luyện phản xạ cùng giảng viên và bạn học trong các phiên hội thoại có định hướng mỗi ngày.",
-    icon: "🎙️",
+      "Xem buổi học sắp tới, vào phòng học trực tuyến, tải tài liệu và làm bài tập của từng buổi.",
+    icon: CalendarDays,
   },
   {
-    title: "AI sửa phát âm thông minh",
+    title: "Từ vựng qua 5 cách học",
     description:
-      "Nhận phản hồi tức thì về phát âm, ngữ điệu và độ trôi chảy ngay khi bạn nói.",
-    icon: "🤖",
+      "Lật thẻ, trắc nghiệm, gõ lại từ, ghép cặp và kiểm tra trên cùng một bộ từ.",
+    icon: Layers,
   },
   {
-    title: "Lộ trình học có cấu trúc",
+    title: "Kết quả theo từng Part",
     description:
-      "Theo sát mục tiêu Ngữ pháp, IELTS, Business English và nhiều kỹ năng quan trọng khác.",
-    icon: "🧭",
-  },
-  {
-    title: "Báo cáo tiến bộ rõ ràng",
-    description:
-      "Theo dõi từ vựng, độ tự tin và mức sẵn sàng thi qua dashboard trực quan.",
-    icon: "📈",
+      "Sau mỗi bài thi, bạn thấy tỉ lệ đúng của từng Part để biết cần ôn gì.",
+    icon: BarChart3,
   },
 ];
 
+function PartList({ title, items }: { title: string; items: typeof parts }) {
+  return (
+    <div className="soft-card p-6">
+      <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+      <ul className="mt-2 divide-y divide-border">
+        {items.map((part) => (
+          <li key={part.no} className="flex items-baseline gap-4 py-2.5">
+            <span className="w-14 shrink-0 font-bold text-slate-900">Part {part.no}</span>
+            <span className="flex-1 text-slate-800">{part.name}</span>
+            <span className="text-sm tabular-nums text-slate-600">{part.count} câu</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Features() {
   return (
-    <section id="features" className="section-spacing bg-white">
+    <section id="features" className="section-spacing bg-slate-50">
       <div className="section-container">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold text-[#2B6BF3]">Vì sao chọn chúng tôi</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#1F2937] sm:text-4xl">
-            Mọi thứ bạn cần để tiến bộ nhanh và bền vững
-          </h2>
-          <p className="mt-4 text-[#6B7280]">
-            Thiết kế cho người học hiện đại muốn kết quả thực tế, sự tự tin khi giao
-            tiếp và trải nghiệm học tập cao cấp.
-          </p>
+        <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">Luyện đủ 7 Part TOEIC</h2>
+        <p className="mt-2 max-w-2xl text-slate-600">
+          Thi thử cả đề trong 120 phút, hoặc chọn riêng Part bạn muốn luyện và xem giải thích từng câu.
+        </p>
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <PartList title="Listening" items={parts.slice(0, 4)} />
+          <PartList title="Reading" items={parts.slice(4)} />
         </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {features.map((item, i) => {
-            const accent = featureAccents[i % featureAccents.length];
-            return (
-              <article
-                key={item.title}
-                className={`edtech-card border-l-[5px] ${accent.border} p-6`}
-              >
-                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl text-xl ${accent.icon}`}>
-                  {item.icon}
-                </span>
-                <h3 className="mt-4 text-lg font-semibold text-[#1F2937]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
-                  {item.description}
-                </p>
-              </article>
-            );
-          })}
-        </div>
+        <ul className="mt-8 grid gap-8 md:grid-cols-3">
+          {features.map(({ title, description, icon: Icon }) => (
+            <li key={title}>
+              <Icon className="h-7 w-7 text-primary-hover" aria-hidden="true" />
+              <h3 className="mt-2 text-lg font-bold text-slate-900">{title}</h3>
+              <p className="mt-2 text-slate-600">{description}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

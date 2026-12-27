@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type UserDropdownProps = {
   userName: string;
@@ -17,8 +25,6 @@ export default function UserDropdown({
   onLogout,
   myCoursesHref,
 }: UserDropdownProps) {
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const leaveTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -26,108 +32,52 @@ export default function UserDropdown({
     const media = window.matchMedia("(min-width: 768px)");
     const update = () => setIsDesktop(media.matches);
     update();
-
-    const onOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!wrapperRef.current?.contains(target)) setOpen(false);
-    };
-
-    const onEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    window.addEventListener("mousedown", onOutside);
-    window.addEventListener("keydown", onEsc);
     media.addEventListener("change", update);
 
     return () => {
-      window.removeEventListener("mousedown", onOutside);
-      window.removeEventListener("keydown", onEsc);
       media.removeEventListener("change", update);
     };
   }, []);
 
-  const onMouseEnter = () => {
-    if (!isDesktop) return;
-    if (leaveTimerRef.current) window.clearTimeout(leaveTimerRef.current);
-    setOpen(true);
-  };
-
-  const onMouseLeave = () => {
-    if (!isDesktop) return;
-    leaveTimerRef.current = window.setTimeout(() => setOpen(false), 120);
-  };
-
-  const onNameClick = () => {
-    if (isDesktop) return;
-    setOpen((prev) => !prev);
-  };
+  const itemClass =
+    "rounded-xl px-3 py-2 font-medium text-slate-700 hover:bg-slate-100 focus:bg-slate-100";
 
   return (
-    <div
-      ref={wrapperRef}
-      className="relative"
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
-      <button
-        type="button"
-        onClick={onNameClick}
-        className="inline-flex rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-[#2B6BF3]/50 hover:text-[#2B6BF3]"
-      >
-        {userName || "Tài khoản"} <span className="ml-1">▼</span>
-      </button>
+    <DropdownMenu open={open} onOpenChange={setOpen} hover={isDesktop}>
+      <DropdownMenuTrigger className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-primary/50 hover:text-primary">
+        <span className="max-w-32 truncate">{userName || "Tài khoản"}</span>
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </DropdownMenuTrigger>
 
-      <div
-        className={`absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.35)] transition ${
-          open
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-1 opacity-0"
-        }`}
+      <DropdownMenuContent
+        align="end"
+        className="w-56 rounded-2xl p-2 shadow-sm"
       >
-        <Link
-          href={dashboardHref}
-          onClick={() => setOpen(false)}
-          className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-        >
-          Dashboard
-        </Link>
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href={dashboardHref}>Trang học tập</Link>
+        </DropdownMenuItem>
 
         {myCoursesHref && (
-          <Link
-            href={myCoursesHref}
-            onClick={() => setOpen(false)}
-            className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-          >
-            Khóa học của tôi
-          </Link>
+          <DropdownMenuItem asChild className={itemClass}>
+            <Link href={myCoursesHref}>Khóa học của tôi</Link>
+          </DropdownMenuItem>
         )}
 
-        <Link
-          href="/change-password"
-          onClick={() => setOpen(false)}
-          className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-        >
-          Đổi mật khẩu
-        </Link>
-        <Link
-          href="/profile"
-          onClick={() => setOpen(false)}
-          className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-        >
-          Thông tin cá nhân
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            onLogout();
-          }}
-          className="mt-1 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href="/change-password">Đổi mật khẩu</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href="/profile">Thông tin cá nhân</Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator className="my-1 bg-slate-200" />
+        <DropdownMenuItem
+          onClick={onLogout}
+          className="w-full rounded-xl px-3 py-2 font-semibold text-red-600 hover:bg-red-50 focus:bg-red-50"
         >
           Đăng xuất
-        </button>
-      </div>
-    </div>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

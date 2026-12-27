@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import SocialLogin from "@/components/auth/SocialLogin";
 import AuthCentered from "@/components/auth/AuthCentered";
-import { authService } from "@/src/services/auth.service"; 
-import { storage } from "@/src/lib/storage";
+import { authService } from "@/services/auth.service"; 
+import FormError from "@/components/auth/FormError";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
+import { afterLoginUrl } from "@/lib/login-redirect";
+import { storage } from "@/lib/storage";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type LoginForm = {
   email: string;
@@ -16,12 +20,14 @@ type LoginForm = {
   remember: boolean;
 };
 
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
 export default function LoginPage() {
   const router = useRouter();
+  const hydrated = useHydrated();
+
+  // Already signed in, e.g. a bookmarked login page.
+  useEffect(() => {
+    if (storage.getToken()) router.replace(afterLoginUrl());
+  }, [router]);
 
   const [form, setForm] = useState<LoginForm>({
     email: "",
@@ -29,8 +35,8 @@ export default function LoginPage() {
     remember: false,
   });
 
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [apiError, setApiError] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const errors = useMemo(() => {
@@ -51,38 +57,26 @@ export default function LoginPage() {
     event.preventDefault();
 
     setTouched({ email: true, password: true });
+    setFormError("");
 
     if (Object.keys(errors).length > 0) return;
 
-    setApiError("");
     setIsSubmitting(true);
 
     try {
       const data = await authService.login({
         email: form.email,
         password: form.password,
+        remember: form.remember,
       });
 
       storage.setToken(data.access_token);
       storage.setUser(data.user);
+      notify.success("Đăng nhập thành công.");
 
-      const role = normalizeRole(data?.user?.roles?.[0]);
-      if (role === "student") router.push("/dashboard/student");
-      else if (role === "teacher") router.push("/dashboard/teacher");
-      else if (role === "admin") router.push("/dashboard/admin");
-      else router.push("/");
+      router.replace(afterLoginUrl());
     } catch (error: unknown) {
-      const message =
-  typeof error === "object" &&
-  error !== null &&
-  "response" in error &&
-  typeof (error as { response?: { data?: { message?: unknown } } }).response
-    ?.data?.message === "string"
-    ? (error as { response?: { data?: { message?: string } } }).response
-        ?.data?.message ?? "Đăng nhập thất bại"
-    : "Đăng nhập thất bại";
-
-setApiError(message);
+      setFormError(getApiErrorMessage(error, "Đăng nhập thất bại. Kiểm tra lại email và mật khẩu."));
     } finally {
       setIsSubmitting(false);
     }
@@ -92,9 +86,17 @@ setApiError(message);
     <AuthCentered
       title="Đăng nhập"
       subtitle="Tiếp tục hành trình học tiếng Anh của bạn."
+      footer={
+        <>
+          Chưa có tài khoản?{" "}
+          <Link href="/register" className="font-bold text-primary-hover hover:underline">
+            Đăng ký ngay
+          </Link>
+        </>
+      }
     >
-      <AuthCard>
-        <form className="space-y-1" onSubmit={onSubmit} noValidate>
+        <form method="post" className="space-y-5" onSubmit={onSubmit} noValidate>
+          <FormError message={formError} />
           <AuthInput
             id="email"
             name="email"
@@ -143,7 +145,7 @@ setApiError(message);
             required
           />
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
@@ -154,25 +156,23 @@ setApiError(message);
                     remember: e.target.checked,
                   }))
                 }
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-300"
+                className="h-5 w-5 accent-primary"
               />
               Ghi nhớ đăng nhập
             </label>
 
             <Link
               href="/forgot-password"
-              className="text-sm font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
+              className="text-sm font-semibold text-primary-hover hover:underline"
             >
               Quên mật khẩu?
             </Link>
           </div>
 
-          <p className="min-h-5 pt-2 text-xs text-red-500">{apiError}</p>
-
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="mt-1 h-12 w-full rounded-xl bg-[#2B6BF3] px-4 text-sm font-semibold text-white transition hover:bg-[#1F5AE0] disabled:opacity-60"
+            disabled={isSubmitting || !hydrated}
+            className="ui-btn ui-btn-primary w-full"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
@@ -180,16 +180,6 @@ setApiError(message);
 
         <SocialLogin />
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Chưa có tài khoản?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-[#2B6BF3] hover:text-[#1F5AE0]"
-          >
-            Đăng ký ngay
-          </Link>
-        </p>
-      </AuthCard>
     </AuthCentered>
   );
 }

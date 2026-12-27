@@ -28,7 +28,7 @@ export default function ScheduleTable({
         <div className="max-h-[calc(100vh-18rem)] overflow-auto">
           <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 shadow-sm">
-              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
                 <th className="px-4 py-3.5">STT</th>
                 <th className="px-4 py-3.5">Buổi</th>
                 <th className="px-4 py-3.5">Ngày học</th>

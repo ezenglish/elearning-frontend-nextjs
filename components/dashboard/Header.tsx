@@ -1,114 +1,93 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAuthSnapshot } from "@/src/lib/useAuthSnapshot";
-import { storage } from "@/src/lib/storage";
-
-function getDisplayName(user: unknown): string {
-  if (!user || typeof user !== "object") return "";
-  const u = user as { full_name?: unknown; name?: unknown; email?: unknown };
-  const fullName = typeof u.full_name === "string" ? u.full_name : "";
-  const name = typeof u.name === "string" ? u.name : "";
-  const email = typeof u.email === "string" ? u.email : "";
-  return fullName || name || email;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return "Chào buổi sáng";
-  if (h < 18) return "Chào buổi chiều";
-  return "Chào buổi tối";
-}
-
-function formatDateTime(date: Date): { date: string; time: string } {
-  const days = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
-  const d = days[date.getDay()];
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const yyyy = date.getFullYear();
-  const hh = String(date.getHours()).padStart(2, "0");
-  const min = String(date.getMinutes()).padStart(2, "0");
-  return {
-    date: `${d}, ${dd}/${mm}/${yyyy}`,
-    time: `${hh}:${min}`,
-  };
-}
+import { ArrowLeft, Menu } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
+import AccountMenu from "@/components/dashboard/AccountMenu";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 type DashboardHeaderProps = {
   title: string;
   subtitle?: string;
+  roleLabel?: string;
+  /** Link above the title that leads to the parent page. */
+  back?: { label: string; href: string } | { label: string; onClick: () => void };
+  /** Main buttons of the page, to the right of the title. */
+  actions?: ReactNode;
+  onOpenMobileMenu?: () => void;
+  dashboardHref: string;
 };
 
-export default function DashboardHeader({ title, subtitle }: DashboardHeaderProps) {
-  const router = useRouter();
-  const auth = useAuthSnapshot();
-  const [now, setNow] = useState(new Date());
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Live clock
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (!dropdownRef.current?.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const displayName = getDisplayName(auth.user);
-  const initials = getInitials(displayName || "U");
-  const greeting = getGreeting();
-  const { date, time } = formatDateTime(now);
-
-  const onLogout = () => {
-    storage.clearAll?.();
-    router.replace("/login");
-  };
-
+/**
+ * Phones: a white bar (logo, bell, menu) above the title.
+ * From `lg`: title, page actions, bell and account on one row.
+ */
+export default function DashboardHeader({
+  title,
+  subtitle,
+  roleLabel,
+  back,
+  actions,
+  onOpenMobileMenu,
+  dashboardHref,
+}: DashboardHeaderProps) {
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-4 shadow-sm">
-      {/* Left: greeting + title */}
-      <div>
-        <p className="text-xs font-semibold text-slate-400 tracking-wide">
-          {greeting} 👋
-        </p>
-        <h1 className="mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
-        )}
-      </div>
-
-      {/* Right: date/time + actions */}
-      <div className="flex items-center gap-3">
-        {/* Live clock + date */}
-        <div className="hidden flex-col items-end text-right sm:flex">
-          <span className="text-lg font-bold tabular-nums text-slate-900">{time}</span>
-          <span className="text-xs text-slate-400">{date}</span>
+    <header className="mb-6 flex flex-wrap items-start gap-x-4 gap-y-4">
+      <div className="order-1 -mx-4 -mt-4 flex h-16 w-[calc(100%+2rem)] items-center justify-between bg-white px-4 sm:-mx-6 sm:-mt-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-3 lg:m-0 lg:h-auto lg:w-auto lg:gap-4 lg:bg-transparent lg:p-0">
+        <Link href="/" className="focus-ring rounded-lg lg:hidden">
+          <BrandLogo className="h-12" />
+        </Link>
+        <div className="flex items-center gap-1 lg:gap-4">
+          <NotificationBell />
+          <div className="hidden lg:block">
+            <AccountMenu
+              roleLabel={roleLabel}
+              homeHref={dashboardHref}
+              coursesHref={
+                dashboardHref === "/dashboard/student" ? "/dashboard/student/my-courses" : undefined
+              }
+            />
+          </div>
+          {onOpenMobileMenu ? (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Mở menu điều hướng"
+              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
-
       </div>
+
+      <div className="order-2 w-full min-w-0 lg:order-1 lg:w-auto lg:flex-1">
+        {back && "onClick" in back ? (
+          <button
+            type="button"
+            onClick={back.onClick}
+            className="focus-ring mb-2 inline-flex items-center gap-2 rounded text-sm font-semibold text-slate-600 hover:text-primary-hover"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+            {back.label}
+          </button>
+        ) : back ? (
+          <Link
+            href={back.href}
+            className="focus-ring mb-2 inline-flex items-center gap-2 rounded text-sm font-semibold text-slate-600 hover:text-primary-hover"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+            {back.label}
+          </Link>
+        ) : null}
+        <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">{title}</h1>
+        {subtitle ? <p className="text-sm text-slate-600 lg:text-base">{subtitle}</p> : null}
+      </div>
+
+      {actions ? (
+        <div className="order-3 flex w-full flex-wrap gap-3 lg:order-2 lg:w-auto">{actions}</div>
+      ) : null}
     </header>
   );
 }

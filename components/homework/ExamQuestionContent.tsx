@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { AudioPlayer } from "@/components/exam-room/AudioPlayer";
 
 export interface ExamOption {
   id: string;       // option_id (UUID)
@@ -27,69 +27,28 @@ interface ExamQuestionContentProps {
   showResult: boolean;
   correctOptionId?: string;
   onSelect: (optionId: string) => void;
+  /** The page already shows the recording, picture and text somewhere else. */
+  hideContext?: boolean;
 }
 
-function AudioPlayer({ url }: { url: string }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-
-  function toggle() {
-    const a = audioRef.current;
-    if (!a) return;
-    if (playing) {
-      a.pause();
-    } else {
-      a.play().catch(() => {});
-    }
-    setPlaying(!playing);
-  }
-
-  function handleTimeUpdate() {
-    const a = audioRef.current;
-    if (!a || !a.duration) return;
-    setProgress((a.currentTime / a.duration) * 100);
-  }
-
-  function handleEnded() {
-    setPlaying(false);
-    setProgress(0);
-  }
-
+/** Part name, recording, picture and text shared by the questions of a group. */
+export function ExamQuestionContext({ question }: { question: ExamQuestion }) {
+  const { partTitle, groupInstructions, groupAudioUrl, groupImageUrl } = question;
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio
-        ref={audioRef}
-        src={url}
-        onTimeUpdate={handleTimeUpdate}
-        onEnded={handleEnded}
-        preload="metadata"
-      />
-      <button
-        type="button"
-        onClick={toggle}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 active:scale-90"
-      >
-        {playing ? (
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
-          </svg>
-        ) : (
-          <svg className="h-4 w-4 translate-x-px" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-      </button>
-      <div className="flex-1">
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-          <div
-            className="h-full rounded-full bg-blue-500 transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        <p className="mt-1 text-[11px] text-slate-500">Audio đính kèm</p>
-      </div>
+    <div className="space-y-4">
+      {partTitle ? <h2 className="text-lg font-bold text-slate-900">{partTitle}</h2> : null}
+      {groupAudioUrl ? <AudioPlayer key={groupAudioUrl} src={groupAudioUrl} /> : null}
+      {groupImageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={groupImageUrl}
+          alt="Hình ảnh đề bài"
+          className="max-h-96 w-full rounded-2xl border border-border bg-white object-contain"
+        />
+      ) : null}
+      {groupInstructions ? (
+        <p className="soft-card whitespace-pre-line p-5 text-slate-900 sm:p-6">{groupInstructions}</p>
+      ) : null}
     </div>
   );
 }
@@ -100,78 +59,45 @@ export default function ExamQuestionContent({
   showResult,
   correctOptionId,
   onSelect,
+  hideContext = false,
 }: ExamQuestionContentProps) {
   const isDisabled = showResult;
 
   function getOptionStyle(opt: ExamOption): string {
     const base =
-      "w-full flex items-start gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-all duration-150 ";
+      "focus-ring flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-slate-900 transition-colors ";
 
     if (showResult) {
       const isCorrect = opt.id === correctOptionId;
       const isSelected = opt.id === selectedOptionId;
 
       if (isCorrect) {
-        return base + "border-emerald-400 bg-emerald-50 text-emerald-800 font-semibold";
+        return base + "border-emerald-700 bg-emerald-50";
       }
       if (isSelected && !isCorrect) {
-        return base + "border-red-400 bg-red-50 text-red-700 line-through";
+        return base + "border-red-700 bg-red-50";
       }
-      return base + "border-slate-200 bg-slate-50 text-slate-500 opacity-60";
+      return base + "border-border bg-white";
     }
 
     const isSelected = opt.id === selectedOptionId;
     if (isSelected) {
-      return base + "border-blue-500 bg-blue-50 text-blue-900 font-semibold shadow-sm shadow-blue-100";
+      return base + "border-primary bg-primary-light";
     }
     return (
       base +
-      "border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer"
+      "border-border bg-white hover:border-primary"
     );
   }
 
   return (
     <div className="space-y-5">
-      {/* Part header */}
-      {question.partTitle && (
-        <div className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-5 py-3 text-white">
-          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">
-            Part {question.partNo}
-          </p>
-          <p className="text-base font-bold">{question.partTitle}</p>
-        </div>
-      )}
+      {hideContext ? null : <ExamQuestionContext question={question} />}
 
-      {/* Group media */}
-      {(question.groupAudioUrl || question.groupImageUrl || question.groupInstructions) && (
-        <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 space-y-3">
-          {question.groupInstructions && (
-            <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
-              {question.groupInstructions}
-            </p>
-          )}
-          {question.groupAudioUrl && <AudioPlayer url={question.groupAudioUrl} />}
-          {question.groupImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={question.groupImageUrl}
-              alt="Hình ảnh đề bài"
-              className="max-h-80 w-full rounded-xl object-contain border border-slate-200 bg-white"
-            />
-          )}
-        </div>
-      )}
-
-      {/* Question */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">
-            {question.questionNo}
-          </span>
-          <p className="text-sm leading-relaxed text-slate-800 whitespace-pre-line font-medium pt-1">
-            {question.text}
-          </p>
-        </div>
+      <section className="soft-card p-5 sm:p-6" aria-label={`Câu ${question.questionNo}`}>
+        <p className="mb-4 whitespace-pre-line font-semibold leading-relaxed text-slate-900">
+          {question.questionNo}. {question.text}
+        </p>
 
         <div className="space-y-2.5">
           {question.options.map((opt) => (
@@ -179,38 +105,43 @@ export default function ExamQuestionContent({
               key={opt.id}
               type="button"
               disabled={isDisabled}
+              aria-pressed={opt.id === selectedOptionId}
               onClick={() => !isDisabled && onSelect(opt.id)}
               className={getOptionStyle(opt)}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current bg-white/60 text-xs font-bold">
-                {opt.label}
+              <span
+                aria-hidden="true"
+                className={`h-5 w-5 shrink-0 rounded-full ${
+                  showResult && opt.id === correctOptionId
+                    ? "border-[6px] border-emerald-700"
+                    : opt.id === selectedOptionId
+                      ? `border-[6px] ${showResult ? "border-red-700" : "border-primary"}`
+                      : "border-2 border-slate-400"
+                }`}
+              />
+              <span className="min-w-0 flex-1 break-words">
+                ({opt.label}) {opt.text}
               </span>
-              <span className="pt-px">{opt.text}</span>
-              {/* Result icons */}
-              {showResult && opt.id === correctOptionId && (
-                <svg className="ml-auto h-4 w-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-              )}
-              {showResult && opt.id === selectedOptionId && opt.id !== correctOptionId && (
-                <svg className="ml-auto h-4 w-4 shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              )}
+              {showResult && opt.id === correctOptionId ? (
+                <span className="shrink-0 text-sm font-semibold text-emerald-700">Đáp án đúng</span>
+              ) : null}
+              {showResult && opt.id === selectedOptionId && opt.id !== correctOptionId ? (
+                <span className="shrink-0 text-sm font-semibold text-red-700">Bạn chọn</span>
+              ) : null}
             </button>
           ))}
         </div>
 
         {/* Explanation (shown after submit) */}
         {showResult && question.explanation && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-600 mb-1">
-              Giải thích
+          <div className="mt-4 rounded-xl bg-primary-light p-4">
+            <p className="mb-1 text-sm font-semibold text-primary-hover">
+              Lời giải
             </p>
-            <p className="text-sm leading-relaxed text-amber-800">{question.explanation}</p>
+            <p className="leading-relaxed text-slate-800">{question.explanation}</p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
