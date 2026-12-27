@@ -1,3 +1,17 @@
+/** A word whose review date has come. */
+export interface DueTerm {
+  term_id: string;
+  term: string;
+  definition: string;
+  pronunciation: string | null;
+  part_of_speech: string | null;
+  example: string | null;
+  example_translation: string | null;
+  audio_url: string | null;
+  image_url: string | null;
+  study_set_title: string;
+}
+
 export interface StudySet {
   set_id?: string;
   study_set_id: string;

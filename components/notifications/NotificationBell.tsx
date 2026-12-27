@@ -7,6 +7,7 @@ import { usePortalPosition } from "@/hooks/usePortalPosition";
 import {
   Bell,
   BellOff,
+  BellRing,
   CalendarClock,
   CalendarX,
   CheckCheck,
@@ -39,6 +40,16 @@ const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; cla
     icon: ClipboardList,
     className: "bg-amber-50 text-amber-600",
   },
+  ASSIGNMENT_REMINDER: {
+    label: "Nhắc nộp bài",
+    icon: BellRing,
+    className: "bg-amber-50 text-amber-700",
+  },
+  STUDY_REMINDER: {
+    label: "Nhắc học",
+    icon: BellRing,
+    className: "bg-blue-50 text-primary-hover",
+  },
   CENTER: {
     label: "Trung tâm",
     icon: Megaphone,
@@ -52,6 +63,7 @@ function getHref({ type, classId, sessionId, assignmentId }: AppNotification): s
   if (!roles.includes("student")) {
     return classId ? `/dashboard/teacher/classes/${classId}` : null;
   }
+  if (type === "STUDY_REMINDER") return "/dashboard/student";
   if (type.startsWith("ASSIGNMENT")) return assignmentId ? `/homework/${assignmentId}` : null;
   if (sessionId && type !== "SESSION_CANCELLED") {
     return `/dashboard/student/schedule/session/${sessionId}`;
@@ -88,7 +100,8 @@ function NotificationItem({
   notification: AppNotification;
   onSelect: (id: string) => void;
 }) {
-  const meta = TYPE_META[notification.type];
+  // An older page may meet a type that was added later.
+  const meta = TYPE_META[notification.type] ?? TYPE_META.CENTER;
   const Icon = meta.icon;
   const isUnread = !notification.read;
   const href = getHref(notification);

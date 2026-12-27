@@ -99,7 +99,7 @@ export const classService = {
 
   saveAttendance: async (
     sessionId: string,
-    records: { studentId: string; attended: boolean }[],
+    records: { studentId: string; attended: boolean; comment?: string }[],
   ): Promise<SessionAttendance> => {
     const response = await api.put(`/sessions/${sessionId}/attendance`, { records });
     return response.data;

@@ -5,21 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { ExamQuestions } from "@/components/teacher/exam/ExamQuestions";
 import {
   Dialog,
   DialogContent,
@@ -28,40 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import {
-  ArrowLeft,
-  Edit,
-  Download,
-  Upload,
-  MoreHorizontal,
-  Volume2,
-  ImageIcon,
-  FileText,
-  Clock,
-  HelpCircle,
-  LayoutList,
-  Calendar,
-  Eye,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Edit, HelpCircle, LayoutList, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ErrorState from "@/components/dashboard/ErrorState";
 import StatusBadge from "@/components/dashboard/StatusBadge";
@@ -69,64 +26,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import api from "@/lib/axios";
-
-// Keeping mock questions for visual layout until questions API is wired up.
-const mockQuestions = [
-  {
-    id: 1,
-    part: 1,
-    questionNo: 1,
-    type: "Photo Description",
-    hasImage: true,
-    hasAudio: true,
-    options: 4,
-  },
-  {
-    id: 2,
-    part: 1,
-    questionNo: 2,
-    type: "Photo Description",
-    hasImage: true,
-    hasAudio: true,
-    options: 4,
-  },
-  {
-    id: 3,
-    part: 2,
-    questionNo: 7,
-    type: "Question-Response",
-    hasImage: false,
-    hasAudio: true,
-    options: 3,
-  },
-  {
-    id: 4,
-    part: 5,
-    questionNo: 101,
-    type: "Incomplete Sentences",
-    hasImage: false,
-    hasAudio: false,
-    options: 4,
-  },
-  {
-    id: 5,
-    part: 6,
-    questionNo: 131,
-    type: "Text Completion",
-    hasImage: false,
-    hasAudio: false,
-    options: 4,
-  },
-  {
-    id: 6,
-    part: 7,
-    questionNo: 147,
-    type: "Reading Comprehension",
-    hasImage: false,
-    hasAudio: false,
-    options: 4,
-  },
-];
 
 function EditAssignmentDialog({
   open,
@@ -187,56 +86,6 @@ function EditAssignmentDialog({
   );
 }
 
-function ExportDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Xuất đề thi</DialogTitle>
-          <DialogDescription className="text-slate-600">Chọn định dạng tệp muốn xuất.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 py-2">
-          <Select defaultValue="excel">
-            <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-              <SelectItem value="excel" className="rounded-lg focus:bg-blue-50 focus:text-primary">Excel (.xlsx)</SelectItem>
-              <SelectItem value="csv" className="rounded-lg focus:bg-blue-50 focus:text-primary">CSV (.csv)</SelectItem>
-              <SelectItem value="json" className="rounded-lg focus:bg-blue-50 focus:text-primary">JSON (.json)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Hủy
-          </Button>
-          <Button onClick={() => onOpenChange(false)}>
-            <Download className="mr-2 h-4 w-4" />
-            Xuất đề
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const partColors: Record<number, { bg: string, text: string }> = {
-  1: { bg: "bg-blue-100", text: "text-blue-700" },
-  2: { bg: "bg-green-100", text: "text-green-700" },
-  3: { bg: "bg-yellow-100", text: "text-yellow-700" },
-  4: { bg: "bg-primary-light", text: "text-primary" },
-  5: { bg: "bg-primary-light", text: "text-primary-hover" },
-  6: { bg: "bg-pink-100", text: "text-pink-700" },
-  7: { bg: "bg-red-100", text: "text-red-700" },
-};
-
 export default function AssignmentDetailPage() {
   const params = useParams();
   const id = params.id as string;
@@ -248,7 +97,6 @@ export default function AssignmentDetailPage() {
   const [loadError, setLoadError] = useState("");
 
   const [editOpen, setEditOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -329,6 +177,11 @@ export default function AssignmentDetailPage() {
     }
   };
 
+  const parts: { question_groups?: { assignment_questions?: unknown[] }[] }[] = assignment.assignment_parts ?? [];
+  const questionCount = parts
+    .flatMap((part) => part.question_groups ?? [])
+    .reduce((sum, group) => sum + (group.assignment_questions?.length ?? 0), 0);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -348,15 +201,7 @@ export default function AssignmentDetailPage() {
           <p className="text-slate-600 text-sm sm:text-base">{assignment.description}</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={() => setExportOpen(true)} className="flex-1 sm:flex-none">
-            <Download className="mr-2 h-4 w-4" />
-            Xuất đề
-          </Button>
-          <Button variant="outline" className="flex-1 sm:flex-none">
-            <Upload className="mr-2 h-4 w-4" />
-            Nhập đề
-          </Button>
-          <Button onClick={() => setEditOpen(true)} className="flex-1 sm:flex-none">
+          <Button variant="outline" onClick={() => setEditOpen(true)} className="flex-1 sm:flex-none">
             <Edit className="mr-2 h-4 w-4" />
             Sửa
           </Button>
@@ -391,7 +236,7 @@ export default function AssignmentDetailPage() {
             <div>
               <p className="text-sm font-medium text-slate-600">Số câu hỏi</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
-                {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0}
+                {questionCount}
               </div>
             </div>
           </CardContent>
@@ -404,7 +249,7 @@ export default function AssignmentDetailPage() {
             <div>
               <p className="text-sm font-medium text-slate-600">Số part</p>
               <div className="text-2xl font-bold text-gray-900 mt-0.5">
-                {assignment.totalParts || assignment.total_parts || 0}
+                {parts.length}
               </div>
             </div>
           </CardContent>
@@ -424,96 +269,9 @@ export default function AssignmentDetailPage() {
         </Card>
       </div>
 
-      {/* Questions Table */}
-      <Card className="overflow-hidden">
-        <CardHeader className="px-6 py-6 border-b border-gray-50 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-lg font-bold text-gray-900">Câu hỏi</CardTitle>
-            <CardDescription className="text-slate-600 text-sm mt-1">
-              Đề có {assignment.totalQuestions || assignment.total_questions || assignment.question_count || 0} câu. Bảng dưới là dữ liệu mẫu, chưa phải câu hỏi thật của đề.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-slate-50/50">
-                <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableHead className="w-[100px] font-semibold text-gray-500 pl-6 h-12">Part</TableHead>
-                  <TableHead className="w-[100px] font-semibold text-gray-500 h-12">Câu</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Dạng</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Tệp kèm</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Lựa chọn</TableHead>
-                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mockQuestions.map((q) => {
-                  const colorConfig = partColors[q.part] || { bg: "bg-gray-100", text: "text-gray-700" };
-                  return (
-                    <TableRow key={q.id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
-                      <TableCell className="pl-6 py-4">
-                        <Badge className={`${colorConfig.bg} ${colorConfig.text} hover:${colorConfig.bg} border-0 font-medium px-2.5 py-0.5 rounded-md`}>
-                          Part {q.part}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium text-gray-900 py-4">#{q.questionNo}</TableCell>
-                      <TableCell className="text-slate-600 py-4">{q.type}</TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex justify-center items-center gap-2">
-                          {q.hasAudio && (
-                            <div className="p-1.5 bg-blue-50 rounded-lg" title="Có âm thanh">
-                              <Volume2 className="h-4 w-4 text-primary" />
-                            </div>
-                          )}
-                          {q.hasImage && (
-                            <div className="p-1.5 bg-emerald-50 rounded-lg" title="Có hình ảnh">
-                              <ImageIcon className="h-4 w-4 text-emerald-700" />
-                            </div>
-                          )}
-                          {!q.hasAudio && !q.hasImage && (
-                            <div className="p-1.5 bg-gray-50 rounded-lg" title="Chỉ có chữ">
-                              <FileText className="h-4 w-4 text-slate-500" />
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center text-slate-600 py-4">{q.options}</TableCell>
-                      <TableCell className="pr-6 py-4 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" aria-label="Mở thao tác">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-36 rounded-xl shadow-lg border-gray-100 p-1.5">
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
-                              <Eye className="mr-2 h-4 w-4" />
-                              Xem
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
-                              <Edit className="mr-2 h-4 w-4" />
-                              Sửa
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                            <DropdownMenuItem className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700">
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Xóa
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      <ExamQuestions assignmentId={id} title={assignment.title} />
 
       <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} assignment={assignment} onSave={handleUpdate} />
-      <ExportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );
 }

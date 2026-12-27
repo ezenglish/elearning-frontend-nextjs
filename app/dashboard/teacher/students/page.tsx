@@ -5,6 +5,7 @@ import { useState } from "react";
 import DataState from "@/components/dashboard/DataState";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TEACHER_ROUTES } from "@/constants/routes";
 import { useApiData } from "@/hooks/useApiData";
 import { teacherService } from "@/services/teacher.service";
 
@@ -48,12 +49,19 @@ export default function TeacherStudentsPage() {
               <tbody>
                 {visible.map((s) => (
                   <tr key={`${s.classId}-${s.studentId}`} className="border-b border-border">
-                    <td className="px-4 py-4 font-medium text-slate-900">{s.fullName}</td>
+                    <td className="px-4 py-4 font-medium">
+                      <Link
+                        href={TEACHER_ROUTES.STUDENT(s.classId, s.studentId)}
+                        className="text-primary-hover hover:underline"
+                      >
+                        {s.fullName}
+                      </Link>
+                    </td>
                     <td className="px-4 py-4">{s.email}</td>
                     <td className="px-4 py-4">
                       <Link
-                        href={`/dashboard/teacher/classes/${s.classId}`}
-                        className="font-medium text-blue-600 hover:text-blue-700"
+                        href={TEACHER_ROUTES.CLASS(s.classId)}
+                        className="font-medium text-primary-hover hover:underline"
                       >
                         {s.className}
                       </Link>

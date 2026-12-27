@@ -250,6 +250,12 @@ export default function HomeworkPage({ params }: PageProps) {
         const qs = flattenQuestions(full);
         setQuestions(qs);
         setHistory(hist);
+        // Published before any question was added: do not start an empty attempt.
+        if (qs.length === 0) {
+          setLoadError("Bài tập này chưa có câu hỏi. Giáo viên sẽ bổ sung sau.");
+          setView("error");
+          return;
+        }
 
         /* 2. Determine attempt */
         let activeAttempt: AttemptData | null = null;

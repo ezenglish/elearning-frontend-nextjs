@@ -1,6 +1,7 @@
 import api from "@/lib/axios";
 import {
   AnswerResult,
+  DueTerm,
   Flashcard,
   LearnStartResponse,
   MatchGame,
@@ -124,6 +125,12 @@ export const flashcardService = {
       ...data,
       mode: "FLASHCARDS"
     });
+    return response.data;
+  },
+
+  /** Words of every study set whose review date has come, most overdue first. */
+  getDueTerms: async (limit = 20) => {
+    const response = await api.get<{ total: number; terms: DueTerm[] }>("/study-progress/due", { params: { limit } });
     return response.data;
   },
 

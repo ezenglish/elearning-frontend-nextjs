@@ -25,6 +25,10 @@ export interface AttemptState {
   status: string;
   remaining_seconds: number;
   selected_parts: number[];
+  /** Set for practice of one kind of question. */
+  skill_name: string | null;
+  /** Only set for a retry or practice of one kind of question: what to show. */
+  question_ids: string[] | null;
   answers: Record<string, string>;
 }
 
@@ -46,6 +50,8 @@ export interface ExamTestInBook {
   userAttemptCount: number;
   userExamAttemptCount?: number;
   latestExamScore: number;
+  /** Wrong answers of this student not answered right yet. */
+  openWrongCount?: number;
   hasInProgress: boolean;
   activeAttempt: ActiveAttempt | null;
   activeExamAttempt?: ActiveAttempt | null;
@@ -71,6 +77,8 @@ export interface ExamTest {
   totalQuestions: number;
   bestScore?: number;
   totalAttempts?: number;
+  userAttemptCount?: number;
+  openWrongCount?: number;
   bestTimeSeconds?: number;
   lastAttemptAt?: string;
   activeAttempts?: ActiveAttempt[];
@@ -131,8 +139,12 @@ export interface PracticeReview {
 export interface PracticeResult {
   attempt_id: string;
   test_id: string;
+  mode: AttemptMode;
+  skill_name: string | null;
   status: string;
   submitted_at?: string;
+  /** Wrong answers of this test still to be answered right. */
+  open_wrong_count: number;
   score: number | null;
   max_score: number;
   listening: {
@@ -184,4 +196,5 @@ export interface TestHistoryItem {
   started_at?: string;
   submitted_at?: string;
   selected_parts?: number[] | null;
+  skill_name?: string | null;
 }

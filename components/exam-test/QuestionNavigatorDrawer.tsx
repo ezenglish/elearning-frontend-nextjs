@@ -1,237 +1,154 @@
 "use client";
 
-import { X, CheckCircle, XCircle, MinusCircle } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Flag, X } from "lucide-react";
 import { useFullscreenModal } from "@/hooks/useFullscreenModal";
-import { PartResponse } from "@/types/exam-test";
+import { answerStatus, type RoomGroup } from "@/lib/exam-room";
 
 interface QuestionNavigatorDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  parts: PartResponse[];
-  currentQuestionId?: string;
+  groups: RoomGroup[];
+  currentGroupId?: string;
   userAnswers: Record<string, string>;
-  onQuestionClick: (questionId: string, partNo: number) => void;
-  mode: "exam" | "review";
+  /** Questions marked to look at again. Leave out where flags are not used. */
+  flagged?: string[];
+  onGroupClick: (groupIndex: number) => void;
+  /** Colour answers right or wrong, instead of only answered or blank. */
+  showResult: boolean;
+  /** Blank answers count as skipped once the test is over. */
+  finished?: boolean;
 }
+
+const TONES = {
+  current: "bg-primary text-white",
+  answered: "bg-slate-700 text-white",
+  correct: "bg-emerald-700 text-white",
+  wrong: "bg-red-600 text-white",
+  blank: "border border-border bg-slate-100 text-slate-700",
+};
 
 export function QuestionNavigatorDrawer({
   isOpen,
   onClose,
-  parts,
-  currentQuestionId,
+  groups,
+  currentGroupId,
   userAnswers,
-  onQuestionClick,
-  mode,
+  flagged,
+  onGroupClick,
+  showResult,
+  finished = false,
 }: QuestionNavigatorDrawerProps) {
-  useFullscreenModal({
-    open: isOpen,
-    onRequestClose: onClose,
-    syncHistory: false,
-  });
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useFullscreenModal({ open: isOpen, onRequestClose: onClose, syncHistory: false });
+  useEffect(() => {
+    if (isOpen) closeRef.current?.focus();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  // Build a flat map of question IDs to their sequential numbers
-  const questionNumberMap: Record<string, number> = {};
-  let questionCounter = 1;
-  parts.forEach((part) => {
-    part.groups.forEach((group) => {
-      group.questions.forEach((q) => {
-        questionNumberMap[q.question_id] = questionCounter++;
-      });
-    });
-  });
-
-  // Get question status for review mode
-  const getQuestionStatus = (questionId: string, options: { option_id: string; is_correct?: boolean }[]) => {
-    const userAnswer = userAnswers[questionId];
-    if (!userAnswer) return "unanswered";
-    const correctOption = options.find((o) => o.is_correct);
-    return userAnswer === correctOption?.option_id ? "correct" : "wrong";
-  };
+  const parts = [...new Set(groups.map((group) => group.part_no))];
+  const legend: { label: string; tone: string }[] = [
+    { label: "Đang xem", tone: TONES.current },
+    ...(showResult
+      ? [
+          { label: "Đúng", tone: TONES.correct },
+          { label: "Sai", tone: TONES.wrong },
+        ]
+      : [{ label: "Đã trả lời", tone: TONES.answered }]),
+    { label: finished ? "Bỏ qua" : "Chưa trả lời", tone: TONES.blank },
+  ];
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-black/30 z-40 transition-opacity"
-        onClick={onClose}
-      />
-
-      {/* Drawer */}
+      <div className="fixed inset-0 z-40 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Danh sách câu hỏi"
-        className="fixed right-0 top-0 h-full w-80 max-w-[90vw] bg-white shadow-2xl z-50 flex flex-col animate-slide-in-right"
+        className="fixed right-0 top-0 z-50 flex h-full w-80 max-w-[90vw] flex-col bg-surface shadow-2xl"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
-          <h3 className="font-semibold text-gray-900">Danh sách câu hỏi</h3>
+        <div className="flex items-center justify-between border-b border-border px-4 py-2">
+          <h3 className="font-semibold text-slate-900">Danh sách câu hỏi</h3>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
             aria-label="Đóng danh sách câu hỏi"
-            className="flex h-11 w-11 items-center justify-center hover:bg-gray-200 rounded-lg transition-colors"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100"
           >
-            <X className="h-5 w-5 text-gray-500" />
+            <X className="h-5 w-5 text-slate-600" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Legend */}
-        <div className="px-4 py-3 border-b border-gray-100 bg-white">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
-            <div className="flex items-center gap-1.5">
-              <div className="w-4 h-4 rounded bg-blue-500" />
-              <span>Hiện tại</span>
-            </div>
-            {mode === "review" ? (
-              <>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-emerald-700" />
-                  <span>Đúng</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-red-600" />
-                  <span>Sai</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-gray-300" />
-                  <span>Chưa trả lời</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-emerald-700" />
-                  <span>Đã trả lời</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded bg-gray-200 border border-gray-300" />
-                  <span>Chưa trả lời</span>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border px-4 py-3 text-sm text-slate-600">
+          {legend.map(({ label, tone }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <span className={`h-4 w-4 rounded ${tone}`} aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+          {flagged && (
+            <li className="flex items-center gap-1.5">
+              <Flag className="h-4 w-4 fill-amber-400 text-amber-700" aria-hidden="true" />
+              Đánh dấu xem lại
+            </li>
+          )}
+        </ul>
 
-        {/* Question List */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {parts.map((part) => {
-            const partQuestions = part.groups.flatMap((g) => g.questions);
-
+        <div className="flex-1 space-y-6 overflow-y-auto p-4">
+          {parts.map((partNo) => {
+            const count = groups
+              .filter((group) => group.part_no === partNo)
+              .reduce((sum, group) => sum + group.questions.length, 0);
             return (
-              <div key={part.part_no} className="mb-6">
-                <h4 className="text-sm font-semibold text-gray-700 mb-3 pb-1 border-b border-gray-200">
-                  Part {part.part_no} {part.title ? `- ${part.title}` : ""} ({partQuestions.length} câu)
+              <div key={partNo}>
+                <h4 className="mb-3 border-b border-border pb-1 text-sm font-semibold text-slate-700">
+                  Part {partNo} ({count} câu)
                 </h4>
                 <div className="grid grid-cols-5 gap-2">
-                  {partQuestions.map((q) => {
-                    const qNum = questionNumberMap[q.question_id];
-                    const isCurrentQuestion = q.question_id === currentQuestionId;
-
-                    let buttonClass = "h-11 w-11 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center ";
-
-                    if (isCurrentQuestion) {
-                      buttonClass += "bg-blue-500 text-white ring-2 ring-blue-300";
-                    } else if (mode === "review") {
-                      const status = getQuestionStatus(q.question_id, q.options);
-                      if (status === "correct") {
-                        buttonClass += "bg-emerald-700 text-white hover:bg-emerald-800";
-                      } else if (status === "wrong") {
-                        buttonClass += "bg-red-600 text-white hover:bg-red-700";
-                      } else {
-                        buttonClass += "bg-gray-200 text-gray-600 hover:bg-gray-300";
-                      }
-                    } else {
-                      const isAnswered = !!userAnswers[q.question_id];
-                      if (isAnswered) {
-                        buttonClass += "bg-emerald-700 text-white hover:bg-emerald-800";
-                      } else {
-                        buttonClass += "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200";
-                      }
-                    }
-
-                    return (
-                      <button
-                        key={q.question_id}
-                        className={buttonClass}
-                        onClick={() => {
-                          onQuestionClick(q.question_id, part.part_no);
-                          onClose();
-                        }}
-                      >
-                        {qNum}
-                      </button>
-                    );
-                  })}
+                  {groups.map((group, groupIndex) =>
+                    group.part_no !== partNo
+                      ? null
+                      : group.questions.map((question) => {
+                          const status = answerStatus(question, userAnswers);
+                          const tone =
+                            group.group_id === currentGroupId
+                              ? "current"
+                              : status === "skipped"
+                                ? "blank"
+                                : showResult
+                                  ? status
+                                  : "answered";
+                          const isFlagged = flagged?.includes(question.question_id);
+                          return (
+                            <button
+                              key={question.question_id}
+                              type="button"
+                              aria-label={`Câu ${question.question_no}${isFlagged ? ", đã đánh dấu" : ""}`}
+                              className={`relative flex h-11 w-11 items-center justify-center rounded-lg text-sm font-semibold hover:opacity-85 ${TONES[tone]}`}
+                              onClick={() => {
+                                onGroupClick(groupIndex);
+                                onClose();
+                              }}
+                            >
+                              {question.question_no}
+                              {isFlagged && (
+                                <Flag
+                                  className="absolute -right-1 -top-1 h-4 w-4 fill-amber-400 text-amber-700"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          );
+                        })
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
-
-        {/* Footer Stats - Review Mode */}
-        {mode === "review" && (
-          <div className="p-4 border-t border-gray-200 bg-gray-50">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-green-600">
-                  <CheckCircle className="w-4 h-4" />
-                  <span>Đúng</span>
-                </div>
-                <span className="font-medium">
-                  {parts.reduce((acc, part) => {
-                    return acc + part.groups.flatMap((g) => g.questions).filter((q) => {
-                      const status = getQuestionStatus(q.question_id, q.options);
-                      return status === "correct";
-                    }).length;
-                  }, 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-red-600">
-                  <XCircle className="w-4 h-4" />
-                  <span>Sai</span>
-                </div>
-                <span className="font-medium">
-                  {parts.reduce((acc, part) => {
-                    return acc + part.groups.flatMap((g) => g.questions).filter((q) => {
-                      const status = getQuestionStatus(q.question_id, q.options);
-                      return status === "wrong";
-                    }).length;
-                  }, 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <MinusCircle className="w-4 h-4" />
-                  <span>Chưa trả lời</span>
-                </div>
-                <span className="font-medium">
-                  {parts.reduce((acc, part) => {
-                    return acc + part.groups.flatMap((g) => g.questions).filter((q) => !userAnswers[q.question_id]).length;
-                  }, 0)}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
-
-      <style jsx>{`
-        @keyframes slideInRight {
-          from {
-            transform: translateX(100%);
-          }
-          to {
-            transform: translateX(0);
-          }
-        }
-        .animate-slide-in-right {
-          animation: slideInRight 0.2s ease-out;
-        }
-      `}</style>
     </>
   );
 }
-

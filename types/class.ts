@@ -103,5 +103,6 @@ export interface SessionAttendance {
     fullName: string;
     email: string;
     attended: boolean | null;
+    comment: string | null;
   }[];
 }

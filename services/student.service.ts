@@ -1,4 +1,6 @@
 import api from "@/lib/axios";
+import type { AttemptMode } from "@/types/practice";
+
 export interface StudentScheduleItem {
   sessionId: string;
   date: string;
@@ -14,7 +16,28 @@ export interface StudentScheduleItem {
   attended: boolean;
 }
 
+export interface Streak {
+  current: number;
+  longest: number;
+  studiedToday: boolean;
+  /** Monday to Sunday of this week. */
+  week: { day: string; studied: boolean }[];
+}
+
 export interface StudentOverview {
+  resume: {
+    attemptId: string;
+    mode: AttemptMode;
+    skillName: string | null;
+    testId: string;
+    bookId: string;
+    testTitle: string;
+    answered: number;
+    remainingSeconds: number | null;
+  } | null;
+  dueTerms: number;
+  wrongQuestions: number;
+  streak: Streak;
   attendedSessions: number;
   markedSessions: number;
   lastExam: { score: number | null; correct: number | null; submittedAt: string } | null;
@@ -23,10 +46,61 @@ export interface StudentOverview {
     title: string;
     lessonTitle: string;
     courseTitle: string;
+    /** YYYY-MM-DD, set by the class teacher. */
+    dueDate: string | null;
   }[];
 }
 
+export interface StudyGoal {
+  currentScore: number | null;
+  targetScore: number | null;
+  /** YYYY-MM-DD */
+  examDate: string | null;
+  /** 0 on the day of the exam, negative after it. */
+  daysLeft: number | null;
+  reminders: boolean;
+}
+
+/** One of the short tasks of today. Its list stays the same until midnight. */
+export interface DailyTask {
+  kind: "homework" | "words" | "wrong" | "skill" | "part" | "new_words";
+  /** Questions or words. */
+  target: number;
+  minutes: number;
+  done: boolean;
+  assignmentId: string | null;
+  homeworkTitle: string | null;
+  courseTitle: string | null;
+  testId: string | null;
+  bookId: string | null;
+  testTitle: string | null;
+  skillId: string | null;
+  skillName: string | null;
+  partNo: number | null;
+}
+
+export type StatsRange = 1 | 7 | 30;
+
+export interface StudyStats {
+  seconds: number;
+  questions: number;
+  words: number;
+  activeDays: number;
+  days: { day: string; seconds: number; questions: number; words: number }[];
+}
+
 export const studentService = {
+  /** Null until the student answered or skipped the first questions. */
+  getGoal: async (): Promise<StudyGoal | null> => (await api.get("/students/me/goal")).data.goal,
+
+  saveGoal: async (goal: Omit<StudyGoal, "daysLeft">): Promise<StudyGoal> =>
+    (await api.put("/students/me/goal", goal)).data.goal,
+
+  getToday: async (): Promise<DailyTask[]> => (await api.get("/students/me/today")).data.tasks,
+
+  getStudyStats: async (days: StatsRange): Promise<StudyStats> =>
+    (await api.get("/students/me/study-stats", { params: { days } })).data,
+
   getOverview: async (): Promise<StudentOverview> => {
     const response = await api.get("/students/me/overview");
     return response.data;

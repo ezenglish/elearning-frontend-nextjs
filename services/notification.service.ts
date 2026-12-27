@@ -5,7 +5,9 @@ export type NotificationType =
   | "SESSION_CANCELLED"
   | "ASSIGNMENT_NEW"
   | "ASSIGNMENT_UPDATED"
-  | "CENTER";
+  | "ASSIGNMENT_REMINDER"
+  | "CENTER"
+  | "STUDY_REMINDER";
 
 export interface AppNotification {
   id: string;

@@ -11,6 +11,8 @@ import { studentService } from "@/services/student.service";
 import { ArrowLeft, ClipboardList, FileText, Video } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import StatusBadge from "@/components/dashboard/StatusBadge";
+import { DueDate } from "@/components/student/DueDate";
+import { formatTimeRange } from "@/components/teacher/session-display";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface SessionDetail {
@@ -90,7 +92,7 @@ export default function StudentSessionDetailPage({
         <ErrorState message="Không tìm thấy buổi học." />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             <section className="soft-card p-5 sm:p-6">
               <StatusBadge status={session.status || "scheduled"} />
               <h2 className="mt-3 text-xl font-bold text-slate-900 sm:text-2xl">
@@ -105,7 +107,9 @@ export default function StudentSessionDetailPage({
                   ["Ngày học", new Date(session.date).toLocaleDateString("vi-VN")],
                   [
                     "Thời gian",
-                    `${session.startTime?.substring(0, 5) || "--:--"} - ${session.endTime?.substring(0, 5) || "--:--"}`,
+                    session.startTime && session.endTime
+                      ? formatTimeRange(session.startTime, session.endTime)
+                      : "Chưa xếp giờ",
                   ],
                   ["Phòng", session.room || "Chưa xếp phòng"],
                 ].map(([label, value]) => (
@@ -138,7 +142,7 @@ export default function StudentSessionDetailPage({
                   {session.materials.map((mat, index) => (
                     <li key={index} className="flex items-center gap-3 py-3">
                       <FileText className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 break-words font-medium text-slate-900">
+                      <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere] text-slate-900">
                         {mat.file_name || `Tài liệu học tập ${index + 1}`}
                       </span>
                       {mat.file_url ? (
@@ -166,9 +170,10 @@ export default function StudentSessionDetailPage({
                   {session.assignments.map((assignment, index) => (
                     <li key={index} className="flex items-center gap-3 py-3">
                       <ClipboardList className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 break-words font-medium text-slate-900">
-                        {assignment.title}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium [overflow-wrap:anywhere] text-slate-900">{assignment.title}</p>
+                        {assignment.due_date && <DueDate date={assignment.due_date} />}
+                      </div>
                       <Link
                         href={`/homework/${assignment.assignment_id}`}
                         className="ui-btn ui-btn-primary shrink-0"
@@ -184,7 +189,7 @@ export default function StudentSessionDetailPage({
             </section>
           </div>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5">
             <section className="soft-card p-5 sm:p-6">
               <h2 className="text-sm text-slate-600">Giảng viên chính</h2>
               <p className="mt-1 font-semibold text-slate-900">{session.teacher || "Chưa gán giáo viên"}</p>
@@ -194,13 +199,17 @@ export default function StudentSessionDetailPage({
                   session.attendance?.attended ? "text-emerald-700" : "text-slate-900"
                 }`}
               >
-                {session.attendance?.attended ? "Đã tham gia" : "Vắng mặt / Chưa học"}
+                {session.attendance ? (session.attendance.attended ? "Có mặt" : "Vắng") : "Chưa điểm danh"}
               </p>
-              {session.attendance?.updated_at ? (
-                <p className="mt-0.5 text-sm text-slate-600">
-                  Cập nhật lúc {new Date(session.attendance.updated_at).toLocaleTimeString("vi-VN")}
-                </p>
+              {session.attendance?.comment ? (
+                <>
+                  <h2 className="mt-5 text-sm text-slate-600">Nhận xét của giáo viên</h2>
+                  <p className="mt-1 whitespace-pre-line break-words text-slate-900">
+                    {session.attendance.comment}
+                  </p>
+                </>
               ) : null}
+
             </section>
             <p className="rounded-2xl bg-primary-light p-5 text-sm leading-relaxed text-slate-800">
               Vui lòng chuẩn bị đầy đủ bài tập và xem trước tài liệu trước khi bắt đầu buổi học. Nếu

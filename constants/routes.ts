@@ -1,4 +1,16 @@
+export const TEACHER_ROUTES = {
+  CLASS: (classId: string) => `/dashboard/teacher/classes/${classId}`,
+  STUDENT: (classId: string, studentId: string) =>
+    `/dashboard/teacher/classes/${classId}/students/${studentId}`,
+} as const;
+
 export const STUDENT_ROUTES = {
+  HOME: "/dashboard/student",
+  REVIEW_HOME: "/dashboard/student/review",
+  REVIEW_SAVED: "/dashboard/student/review?tab=saved",
+  REVIEW_WORDS: "/dashboard/student/review/words",
+  FLASHCARDS: "/dashboard/student/flashcards",
+  PRACTICE_HISTORY: "/dashboard/student/practice-tests?tab=history",
   PRACTICE_HOME: "/dashboard/student/practice-tests",
   PRACTICE_BOOK: (bookId: string) => `/dashboard/student/practice-tests/${bookId}`,
   PRACTICE_MOCK_INTRO: (bookId: string, testId: string) =>

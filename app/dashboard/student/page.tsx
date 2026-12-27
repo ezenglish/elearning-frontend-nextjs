@@ -4,12 +4,21 @@ import Link from "next/link";
 import DataState from "@/components/dashboard/DataState";
 import DashboardLayout from "@/components/dashboard/Layout";
 import StatCard from "@/components/dashboard/StatCard";
+import { DueDate } from "@/components/student/DueDate";
+import { GoalCard } from "@/components/student/GoalCard";
+import { StudyTime } from "@/components/student/StudyTime";
+import { TodayPanel } from "@/components/student/TodayPanel";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { useApiData } from "@/hooks/useApiData";
 import { studentService } from "@/services/student.service";
 
+/** Wrapped, because "no goal yet" is an answer too. */
+const loadGoal = async () => ({ value: await studentService.getGoal() });
+
 export default function StudentDashboardPage() {
   const overview = useApiData(studentService.getOverview);
+  const goal = useApiData(loadGoal);
+  const today = useApiData(studentService.getToday);
   const upcoming = useApiData(studentService.getScheduleUpcoming);
   const classes = useApiData(studentService.getMyClasses);
   const data = overview.data;
@@ -23,12 +32,25 @@ export default function StudentDashboardPage() {
       subtitle="Theo dõi tiến độ và tiếp tục lộ trình của bạn."
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {goal.data && (
+        <div className="mb-6">
+          <GoalCard initial={goal.data.value} />
+        </div>
+      )}
+      {data && today.data ? (
+        <TodayPanel data={data} tasks={today.data} />
+      ) : (
+        <div className="soft-card p-5">
+          <DataState loading={overview.loading || today.loading} error={overview.error || today.error} empty="" />
+        </div>
+      )}
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Lớp đang học" value={String(classes.data?.length ?? "–")} />
         <StatCard
           label="Chuyên cần"
           value={data?.markedSessions ? `${data.attendedSessions}/${data.markedSessions}` : "–"}
-          hint="Số buổi có mặt / đã điểm danh"
+          hint={data?.markedSessions === 0 ? "Chưa có buổi nào được điểm danh" : "Số buổi có mặt / đã điểm danh"}
           accent="emerald"
         />
         <StatCard
@@ -45,9 +67,13 @@ export default function StudentDashboardPage() {
                 : `${data.lastExam.correct ?? 0} câu đúng`
               : "–"
           }
-          hint={data?.lastExam ? undefined : "Bạn chưa làm bài thi thử nào"}
+          hint={data?.lastExam ? undefined : "Bạn chưa thi thử đủ 7 Part"}
           accent="violet"
         />
+      </div>
+
+      <div className="mt-6">
+        <StudyTime />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -65,6 +91,7 @@ export default function StudentDashboardPage() {
                     <p className="mt-0.5 text-sm text-slate-600">
                       {item.courseTitle}, {item.lessonTitle}
                     </p>
+                    {item.dueDate && <DueDate date={item.dueDate} />}
                   </div>
                   <Link
                     href={`/homework/${item.assignmentId}`}

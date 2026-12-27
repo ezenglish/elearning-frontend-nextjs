@@ -43,10 +43,12 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
     };
   }, [session.sessionId]);
 
-  const toggle = (studentId: string, attended: boolean) =>
+  const update = (
+    studentId: string,
+    change: Partial<SessionAttendance["students"][number]>
+  ) =>
     setStudents(
-      (prev) =>
-        prev?.map((s) => (s.studentId === studentId ? { ...s, attended } : s)) ?? null
+      (prev) => prev?.map((s) => (s.studentId === studentId ? { ...s, ...change } : s)) ?? null
     );
 
   const save = async () => {
@@ -55,7 +57,11 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
     try {
       await classService.saveAttendance(
         session.sessionId,
-        students.map((s) => ({ studentId: s.studentId, attended: Boolean(s.attended) }))
+        students.map((s) => ({
+          studentId: s.studentId,
+          attended: Boolean(s.attended),
+          comment: s.comment ?? "",
+        }))
       );
       notify.success("Đã lưu điểm danh.");
       onClose();
@@ -87,17 +93,20 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
             <p className="text-center text-sm text-slate-500">Lớp chưa có học viên.</p>
           ) : (
             <>
-              <p className="mb-3 text-sm font-medium text-slate-600">
-                Có mặt {presentCount}/{students.length}
+              <p className="mb-3 text-sm text-slate-600">
+                <span className="font-semibold text-slate-900">
+                  Có mặt {presentCount}/{students.length}.
+                </span>{" "}
+                Mỗi học viên chỉ đọc được nhận xét dành cho mình.
               </p>
               <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
                 {students.map((student) => (
-                  <li key={student.studentId}>
+                  <li key={student.studentId} className="pb-3">
                     <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
                       <input
                         type="checkbox"
                         checked={Boolean(student.attended)}
-                        onChange={(e) => toggle(student.studentId, e.target.checked)}
+                        onChange={(e) => update(student.studentId, { attended: e.target.checked })}
                         className="h-5 w-5 rounded border-slate-300 text-blue-600"
                       />
                       <span className="min-w-0 flex-1">
@@ -112,6 +121,17 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
                         {student.attended ? "Có mặt" : "Vắng"}
                       </span>
                     </label>
+                    <div className="px-4 sm:pl-12">
+                      <textarea
+                        value={student.comment ?? ""}
+                        onChange={(e) => update(student.studentId, { comment: e.target.value })}
+                        maxLength={1000}
+                        rows={1}
+                        placeholder="Nhận xét (không bắt buộc)"
+                        aria-label={`Nhận xét cho ${student.fullName}`}
+                        className="ui-field [field-sizing:content]"
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -7,6 +7,7 @@ import {
   Layers,
   Library,
   Megaphone,
+  RotateCcw,
   UserRound,
   Users,
 } from "lucide-react";
@@ -104,6 +105,12 @@ export const STUDENT_SIDEBAR_ITEMS: SidebarItem[] = [
     label: "Luyện đề",
     href: "/dashboard/student/practice-tests",
     icon: <ClipboardList className={icon} />,
+    group: "Học tập",
+  },
+  {
+    label: "Ôn tập",
+    href: "/dashboard/student/review",
+    icon: <RotateCcw className={icon} />,
     group: "Học tập",
   },
 ];

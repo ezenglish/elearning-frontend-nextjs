@@ -6,6 +6,10 @@ interface CreateAttemptPayload {
   mode: AttemptMode;
   restartAttemptId?: string;
   selectedParts?: number[];
+  /** Practice only the questions of this kind. */
+  skillId?: string;
+  /** A new retry takes at most this many wrong questions. */
+  questionLimit?: number;
   durationMinutes?: number;
 }
 
@@ -36,6 +40,8 @@ export const practiceTestService = {
       mode: payload.mode,
       restart_attempt_id: payload.restartAttemptId,
       selected_parts: payload.selectedParts,
+      skill_id: payload.skillId,
+      question_limit: payload.questionLimit,
       duration_minutes: payload.durationMinutes,
     });
     return {

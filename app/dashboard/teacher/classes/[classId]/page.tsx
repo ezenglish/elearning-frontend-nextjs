@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, FileDown, Plus, Trash2 } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -14,14 +14,20 @@ import { notify } from "@/lib/notify";
 import { classService } from "@/services/class";
 import { ClassDetails, StudentInClass } from "@/types/class";
 import AddStudentModal from "@/components/teacher/AddStudentModal";
+import ClassHomework from "@/components/teacher/ClassHomework";
 import ClassSessionsView from "@/components/teacher/ClassSessionsView";
+import { TEACHER_ROUTES } from "@/constants/routes";
+import { classReportService } from "@/services/class-report.service";
+import type { StudentSummary } from "@/types/class-report";
 
 export default function ClassDetailsPage() {
   const params = useParams();
   const classId = params.classId as string;
   const confirm = useConfirm();
   
-  const [activeTab, setActiveTab] = useState<"students" | "content" | "sessions">("students");
+  const [activeTab, setActiveTab] = useState<"students" | "content" | "sessions" | "homework">("students");
+  const [summaries, setSummaries] = useState<Map<string, StudentSummary>>(new Map());
+  const [exporting, setExporting] = useState(false);
   const [classData, setClassData] = useState<ClassDetails | null>(null);
   const [students, setStudents] = useState<StudentInClass[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,12 +37,14 @@ export default function ClassDetailsPage() {
   const fetchData = async () => {
     try {
       setLoadError("");
-      const [cls, stus] = await Promise.all([
+      const [cls, stus, report] = await Promise.all([
         classService.getClassDetails(classId),
-        classService.getClassStudents(classId)
+        classService.getClassStudents(classId),
+        classReportService.getReport(classId),
       ]);
       setClassData(cls);
       setStudents(stus);
+      setSummaries(new Map(report.students.map((item) => [item.studentId, item])));
     } catch (error) {
       console.error("Failed to fetch class details", error);
       setLoadError(
@@ -52,6 +60,17 @@ export default function ClassDetailsPage() {
       fetchData();
     }
   }, [classId]);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await classReportService.downloadReport(classId, classData?.className ?? "lớp học");
+    } catch (error) {
+      notify.error(getApiErrorMessage(error, "Chưa xuất được báo cáo. Vui lòng thử lại."));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleStudentAdded = () => {
     fetchData(); // Refresh list
@@ -142,6 +161,7 @@ export default function ClassDetailsPage() {
           [
             ["students", "Học viên"],
             ["sessions", "Buổi học"],
+            ["homework", "Bài tập"],
             ["content", "Nội dung khóa học"],
           ] as const
         ).map(([tab, label]) => (
@@ -167,15 +187,27 @@ export default function ClassDetailsPage() {
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Học viên ({students.length})</h2>
-              <p className="text-sm text-slate-500">Quản lý và theo dõi tiến độ của học viên trong lớp.</p>
+              <p className="text-sm text-slate-600">Bấm vào tên để xem hồ sơ học tập của từng học viên.</p>
             </div>
-            <button 
-              onClick={() => setIsAddStudentModalOpen(true)}
-              className="ui-btn ui-btn-primary"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Thêm học viên
-            </button>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exporting || students.length === 0}
+                className="ui-btn ui-btn-outline"
+              >
+                <FileDown className="h-4 w-4" aria-hidden="true" />
+                {exporting ? "Đang xuất..." : "Xuất báo cáo Excel"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAddStudentModalOpen(true)}
+                className="ui-btn ui-btn-primary"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Thêm học viên
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -183,8 +215,10 @@ export default function ClassDetailsPage() {
               <thead className="bg-slate-50 text-sm text-slate-600">
                 <tr>
                   <th className="px-4 py-3 rounded-tl-xl font-semibold">Học viên</th>
-                  <th className="px-4 py-3 font-semibold">Email</th>
+
                   <th className="px-4 py-3 font-semibold">Chuyên cần</th>
+                  <th className="px-4 py-3 font-semibold">Bài tập đã nộp</th>
+                  <th className="px-4 py-3 font-semibold">Thi thử gần nhất</th>
                   <th className="px-4 py-3 rounded-tr-xl font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -195,6 +229,7 @@ export default function ClassDetailsPage() {
                   const fullName = student.user?.fullName || (student as any).fullName || "Chưa có tên";
                   const email = student.user?.email || (student as any).email || "";
                   const avatar = student.user?.avatar || (student as any).avatar;
+                  const summary = summaries.get(studentId);
                   
                   return (
                     <tr key={studentId} className="border-b border-border hover:bg-slate-50/50 transition-colors">
@@ -207,11 +242,23 @@ export default function ClassDetailsPage() {
                               {fullName.charAt(0).toUpperCase()}
                             </div>
                           )}
-                          {fullName}
+                          <span className="min-w-0">
+                            <Link
+                              href={TEACHER_ROUTES.STUDENT(classId, studentId)}
+                              className="text-primary-hover hover:underline"
+                            >
+                              {fullName}
+                            </Link>
+                            <span className="block text-xs font-normal text-slate-600">{email}</span>
+                          </span>
                         </div>
                       </td>
-                      <td className="px-4 py-4">{email}</td>
+
                       <td className="px-4 py-4">{student.markedSessions ? `${student.attendedSessions}/${student.markedSessions} buổi` : "-"}</td>
+                      <td className="px-4 py-4">
+                        {summary?.homeworkAssigned ? `${summary.homeworkSubmitted}/${summary.homeworkAssigned} bài` : "-"}
+                      </td>
+                      <td className="px-4 py-4">{summary?.lastExamScore ?? "-"}</td>
                       <td className="px-4 py-4 text-right">
                         <button 
                           onClick={() => handleRemoveStudent(studentId)}
@@ -226,7 +273,7 @@ export default function ClassDetailsPage() {
                 })}
                 {students.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                       Chưa có học viên nào trong lớp.
                     </td>
                   </tr>
@@ -274,6 +321,8 @@ export default function ClassDetailsPage() {
       {activeTab === "sessions" && (
         <ClassSessionsView classId={classId} />
       )}
+
+      {activeTab === "homework" && <ClassHomework classId={classId} />}
     </DashboardLayout>
   );
 }

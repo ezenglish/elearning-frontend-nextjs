@@ -1,33 +1,40 @@
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { practiceTestService } from "@/services/practice-test.service";
+
+const SAVE_ERROR = "Chưa lưu được câu trả lời gần nhất. Hệ thống sẽ gửi lại khi bạn nộp bài hoặc thoát.";
 
 export function useAnswer(attemptId: string | null, disabled = false) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
-  const pendingAnswersRef = useRef<Promise<void>[]>([]);
+  // Answers the server has not confirmed yet, and the requests on their way.
+  const unsavedRef = useRef(new Map<string, string>());
+  const requestsRef = useRef(new Set<Promise<void>>());
+
+  const save = useCallback(
+    (questionId: string, optionId: string) => {
+      if (!attemptId) return;
+      unsavedRef.current.set(questionId, optionId);
+      const request: Promise<void> = practiceTestService
+        .saveAnswer(attemptId, { question_id: questionId, selected_option_id: optionId })
+        .then(() => {
+          // A newer choice for the same question is still waiting for its own reply.
+          if (unsavedRef.current.get(questionId) === optionId) unsavedRef.current.delete(questionId);
+          if (unsavedRef.current.size === 0) setSaveError(null);
+        })
+        .catch(() => setSaveError(SAVE_ERROR))
+        .finally(() => requestsRef.current.delete(request));
+      requestsRef.current.add(request);
+    },
+    [attemptId]
+  );
 
   const selectAnswer = useCallback(
     (questionId: string, optionId: string) => {
-      if (disabled) return; // Guard: do not set answer or fire PATCH if disabled (e.g. during submit)
+      if (disabled) return;
       setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
-      setSaveError(null); // Clear previous error on new answer
-      if (attemptId) {
-        // Track pending answer save - do NOT catch here, let error propagate
-        const savePromise = practiceTestService.saveAnswer(attemptId, {
-          question_id: questionId,
-          selected_option_id: optionId,
-        });
-        pendingAnswersRef.current.push(savePromise);
-        // Clean up completed promises to avoid memory leak
-        savePromise
-          .catch(() => {}) // Prevent unhandled rejection warning
-          .finally(() => {
-            const idx = pendingAnswersRef.current.indexOf(savePromise);
-            if (idx !== -1) pendingAnswersRef.current.splice(idx, 1);
-          });
-      }
+      save(questionId, optionId);
     },
-    [attemptId, disabled],
+    [disabled, save]
   );
 
   /** Fill in answers saved earlier. Anything chosen on this screen wins. */
@@ -35,23 +42,14 @@ export function useAnswer(attemptId: string | null, disabled = false) {
     setAnswers((prev) => ({ ...saved, ...prev }));
   }, []);
 
-  // Wait for all pending answer saves. Throws if any save failed.
-  const waitForPendingAnswers = useCallback(async (): Promise<void> => {
-    const pending = [...pendingAnswersRef.current];
-    if (pending.length === 0) return;
+  /** Waits for every save and sends failed ones once more. Throws if any is still missing. */
+  const waitForPendingAnswers = useCallback(async () => {
+    await Promise.all(requestsRef.current);
+    if (unsavedRef.current.size === 0) return;
+    for (const [questionId, optionId] of [...unsavedRef.current]) save(questionId, optionId);
+    await Promise.all(requestsRef.current);
+    if (unsavedRef.current.size > 0) throw new Error(SAVE_ERROR);
+  }, [save]);
 
-    const results = await Promise.allSettled(pending);
-    const failed = results.find((r) => r.status === "rejected");
-    if (failed) {
-      const errorMsg = "Không thể lưu câu trả lời. Vui lòng thử lại.";
-      setSaveError(errorMsg);
-      throw new Error(errorMsg);
-    }
-  }, []);
-
-  const clearSaveError = useCallback(() => {
-    setSaveError(null);
-  }, []);
-
-  return { answers, selectAnswer, restoreAnswers, waitForPendingAnswers, saveError, clearSaveError };
+  return { answers, selectAnswer, restoreAnswers, waitForPendingAnswers, saveError };
 }

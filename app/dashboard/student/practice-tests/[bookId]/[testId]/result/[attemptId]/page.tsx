@@ -7,8 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useResult } from "@/hooks/practice/useResult";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { AlertCircle } from "lucide-react";
+import { NoteBox } from "@/components/exam-room/QuestionTools";
 import { Progress } from "@/components/ui/progress";
 import { useExamTest } from "@/hooks/practice/useExamTest";
+import { useOpenAttempt } from "@/hooks/practice/useOpenAttempt";
+import { useQuestionMarks } from "@/hooks/practice/useQuestionMarks";
+import { weakestPart } from "@/lib/exam-room";
+import { reviewService } from "@/services/review.service";
 
 export default function ResultPage(props: {
   params: Promise<{ bookId: string; testId: string; attemptId: string }>;
@@ -18,6 +23,8 @@ export default function ResultPage(props: {
   
   const { meta } = useExamTest(params.testId, undefined, undefined, true);
   const { data: result, loading, error } = useResult(params.attemptId);
+  const { marks } = useQuestionMarks(params.testId);
+  const { open, opening } = useOpenAttempt();
 
   if (loading) {
     return (
@@ -48,13 +55,49 @@ export default function ResultPage(props: {
     );
   }
 
+  const isRetry = result.mode === "retry_wrong";
+  /** A few chosen questions: no scaled score and no weakest part. */
+  const isShort = isRetry || Boolean(result.skill_name);
+  const weakest = isShort ? null : weakestPart(result.parts);
+  const wrongLeft = result.open_wrong_count;
+
+  const actions = [
+    wrongLeft > 0 && {
+      label: `Làm lại câu sai (${wrongLeft})`,
+      onClick: () => open(params, { mode: "retry_wrong" as const }),
+    },
+    {
+      label: "Xem lại bài làm",
+      onClick: () => router.push(STUDENT_ROUTES.PRACTICE_REVIEW(params.bookId, params.testId, params.attemptId)),
+    },
+    weakest && {
+      label: `Luyện Part yếu nhất (Part ${weakest.part})`,
+      onClick: () => open(params, { mode: "practice" as const, selectedParts: [weakest.part] }),
+    },
+  ].filter((action) => !!action);
+
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
+    <div className="min-h-screen bg-background px-4 py-8 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <section className="soft-card p-5 sm:p-8">
-          <h1 className="text-2xl font-bold text-slate-900">Kết quả bài thi</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {isRetry
+              ? "Kết quả làm lại câu sai"
+              : result.skill_name
+                ? `Kết quả luyện dạng câu: ${result.skill_name}`
+                : "Kết quả bài thi"}
+          </h1>
           <p className="mt-1 text-slate-600">{meta?.title || "Bài thi TOEIC"}</p>
+          {isShort && (
+            <p className="mt-6 text-lg text-slate-900">
+              Bạn làm đúng <strong>{result.total.correct}</strong>/{result.total.total} câu.{" "}
+              {wrongLeft > 0
+                ? `Đề này còn ${wrongLeft} câu sai cần làm lại.`
+                : "Đề này không còn câu sai nào."}
+            </p>
+          )}
 
+          {!isShort && (
           <div className="mt-6 grid gap-6 md:grid-cols-[auto_1fr] md:items-center md:gap-12">
             <div>
               <p className="flex items-baseline gap-2">
@@ -101,6 +144,7 @@ export default function ResultPage(props: {
               ))}
             </div>
           </div>
+          )}
 
           <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 sm:grid-cols-4">
             {[
@@ -115,6 +159,28 @@ export default function ResultPage(props: {
               </div>
             ))}
           </dl>
+
+          {/* One primary button: the next useful step. */}
+          <div className="mt-6 flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:flex-wrap">
+            {actions.map((action, index) => (
+              <Button
+                key={action.label}
+                variant={index === 0 ? "default" : "outline"}
+                className="h-12 text-base"
+                onClick={action.onClick}
+                disabled={opening}
+              >
+                {action.label}
+              </Button>
+            ))}
+            <Button
+              variant="ghost"
+              className="h-12 text-base sm:ml-auto"
+              onClick={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))}
+            >
+              Về danh sách đề
+            </Button>
+          </div>
         </section>
 
         <section className="soft-card p-5 sm:p-8">
@@ -137,22 +203,15 @@ export default function ResultPage(props: {
           </ul>
         </section>
 
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 pt-4">
-          <Button 
-            className="h-12 text-base sm:flex-1" 
-            onClick={() => router.push(STUDENT_ROUTES.PRACTICE_REVIEW(params.bookId, params.testId, params.attemptId))}
-          >
-            Xem lại bài thi
-          </Button>
-          <Button 
-            variant="outline"
-            className="h-12 text-base sm:flex-1" 
-            onClick={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))}
-          >
-            Quay lại danh sách
-          </Button>
-        </div>
+        {marks && (
+          <section className="soft-card p-5 sm:p-8">
+            <NoteBox
+              label="Ghi chú cho đề này"
+              value={marks.test_note}
+              onSave={(content) => reviewService.saveTestNote(params.testId, content)}
+            />
+          </section>
+        )}
       </div>
     </div>
   );
