@@ -49,6 +49,12 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
+      const tokenBefore = storage.getToken();
+      // Signed out while this request was running: do not renew the session.
+      if (!tokenBefore && originalRequest.headers.Authorization) {
+        return Promise.reject(error);
+      }
+
       originalRequest._retry = true;
 
       if (isRefreshing) {
@@ -73,6 +79,11 @@ api.interceptors.response.use(
           {},
           { withCredentials: true }
         );
+        // Signed out (or in as someone else) meanwhile: drop the renewed session.
+        if (storage.getToken() !== tokenBefore) {
+          api.post("/auth/logout").catch(() => {});
+          throw error;
+        }
         const newToken = res.data.access_token as string;
         storage.setToken(newToken);
         if (res.data.user) storage.setUser(res.data.user);
