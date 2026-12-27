@@ -1,14 +1,12 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { useBookTests } from "@/hooks/practice/useBookTests";
 import { STUDENT_ROUTES } from "@/constants/routes";
 import { Skeleton } from "@/components/ui/skeleton";
 import ErrorState from "@/components/dashboard/ErrorState";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
-import { ArrowLeft } from "lucide-react";
 import { TestItem } from "@/components/practice/TestItem";
 
 export default function BookTestsPage() {
@@ -22,16 +20,9 @@ export default function BookTestsPage() {
       roleLabel="Học viên"
       title="Danh sách bài test"
       subtitle="Chọn chế độ luyện tập hoặc thi thử."
+      back={{ label: "Tất cả bộ đề", href: STUDENT_ROUTES.PRACTICE_HOME }}
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
-      <Link
-        href={STUDENT_ROUTES.PRACTICE_HOME}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Tất cả bộ đề
-      </Link>
-
       {loading ? (
         <div role="status" className="space-y-3">
           <span className="sr-only">Đang tải bài test...</span>
@@ -42,11 +33,11 @@ export default function BookTestsPage() {
       ) : error ? (
         <ErrorState message={error} onRetry={refetch} />
       ) : tests.length === 0 ? (
-        <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed text-muted-foreground">
+        <div className="soft-card p-8 text-center text-slate-600">
           Bộ đề này chưa có bài test nào.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="soft-card divide-y divide-border px-5 py-1 sm:px-6">
           {tests.map((test) => (
             <TestItem key={test.id} test={test} bookId={bookId} />
           ))}

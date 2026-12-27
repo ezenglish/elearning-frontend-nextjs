@@ -70,7 +70,7 @@ export function TestHeader({
   };
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between bg-slate-900 px-4 text-white z-30 relative">
+    <header className="flex h-16 shrink-0 items-center justify-between bg-blue-950 px-4 text-white z-30 relative">
       {/* Left Section: Logo + Back + Title */}
       <div className="flex items-center gap-3">
         {backRoute && (
@@ -127,7 +127,7 @@ export function TestHeader({
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Timer - Only for exam mode */}
         {mode === "exam" && (
-          <div className="flex items-center gap-1.5 bg-slate-950 rounded-lg px-3 py-1.5 text-sm font-semibold border border-white/10">
+          <div className="flex items-center gap-1.5 bg-white/15 rounded-lg px-3 py-1.5 text-sm font-semibold border border-white/10">
             <Clock className="h-4 w-4 text-amber-400" />
             <span className="tabular-nums">{formatTime(timeLeft)}</span>
           </div>

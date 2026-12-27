@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Minus, Plus } from "lucide-react";
 import FullscreenModal, {
   FULLSCREEN_MODAL_CLOSE_MS,
 } from "@/components/ui/FullscreenModal";
@@ -158,16 +158,17 @@ export default function ShiftSessionsModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
-              <div className="flex gap-2">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
+              <div className="flex gap-1 rounded-xl bg-[#E9EEF5] p-1">
                 <button
                   type="button"
+                  aria-pressed={shiftType === "days"}
                   onClick={() => setShiftType("days")}
-                  className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  className={`focus-ring min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold ${
                     shiftType === "days"
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-white text-primary-hover"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                   disabled={loading}
                 >
@@ -175,11 +176,12 @@ export default function ShiftSessionsModal({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={shiftType === "hours"}
                   onClick={() => setShiftType("hours")}
-                  className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  className={`focus-ring min-h-10 flex-1 rounded-lg px-4 text-sm font-semibold ${
                     shiftType === "hours"
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-white text-primary-hover"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                   disabled={loading}
                 >
@@ -189,17 +191,17 @@ export default function ShiftSessionsModal({
 
               {shiftType === "days" ? (
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-2 block text-sm font-semibold text-slate-900">
                     Số ngày dời
                   </label>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setDays((d) => Math.max(1, d - 1))}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      className="ui-btn ui-btn-outline ui-btn-icon"
                       disabled={loading}
-                    >
-                      -
+                    aria-label="Bớt">
+                      <Minus className="h-5 w-5" aria-hidden="true" />
                     </button>
                     <input
                       type="number"
@@ -210,36 +212,36 @@ export default function ShiftSessionsModal({
                       }}
                       min={1}
                       aria-invalid={Boolean(fieldError) || undefined}
-                      className="ui-field"
+                      className="ui-field !w-24 text-center"
                       disabled={loading}
                     />
                     <button
                       type="button"
                       onClick={() => setDays((d) => d + 1)}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      className="ui-btn ui-btn-outline ui-btn-icon"
                       disabled={loading}
-                    >
-                      +
+                    aria-label="Thêm">
+                      <Plus className="h-5 w-5" aria-hidden="true" />
                     </button>
-                    <span className="text-sm text-slate-500">ngày</span>
+                    <span className="text-sm text-slate-600">ngày</span>
                   </div>
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError}
                   </p>
                 </div>
               ) : (
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-2 block text-sm font-semibold text-slate-900">
                     Số giờ dời
                   </label>
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setHours((h) => Math.max(1, h - 1))}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      className="ui-btn ui-btn-outline ui-btn-icon"
                       disabled={loading}
-                    >
-                      -
+                    aria-label="Bớt">
+                      <Minus className="h-5 w-5" aria-hidden="true" />
                     </button>
                     <input
                       type="number"
@@ -250,26 +252,26 @@ export default function ShiftSessionsModal({
                       }}
                       min={1}
                       aria-invalid={Boolean(fieldError) || undefined}
-                      className="ui-field"
+                      className="ui-field !w-24 text-center"
                       disabled={loading}
                     />
                     <button
                       type="button"
                       onClick={() => setHours((h) => h + 1)}
-                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium hover:bg-slate-200"
+                      className="ui-btn ui-btn-outline ui-btn-icon"
                       disabled={loading}
-                    >
-                      +
+                    aria-label="Thêm">
+                      <Plus className="h-5 w-5" aria-hidden="true" />
                     </button>
-                    <span className="text-sm text-slate-500">giờ</span>
+                    <span className="text-sm text-slate-600">giờ</span>
                   </div>
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError}
                   </p>
                 </div>
               )}
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+              <div className="rounded-xl bg-primary-light p-4 text-sm text-slate-900">
                 {totalSessions
                   ? `${totalSessions} buổi chưa học sau Buổi ${sessionInfo?.orderIndex} sẽ được dời lịch. Buổi ${sessionInfo?.orderIndex} giữ nguyên.`
                   : `Không có buổi nào sau Buổi ${sessionInfo?.orderIndex} để dời.`}
@@ -278,8 +280,8 @@ export default function ShiftSessionsModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

@@ -6,13 +6,13 @@ const Select = ({ children, value, onValueChange, className = "", ...props }: an
     <div className="relative">
       <select
         {...props}
-        className={`ui-field h-11 appearance-none pr-9 ${className}`}
+        className={`ui-field h-12 appearance-none pr-9 ${className}`}
         value={value}
         onChange={(e) => onValueChange && onValueChange(e.target.value)}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-slate-500" aria-hidden="true" />
+      <ChevronDown className="pointer-events-none absolute right-3 top-4 h-4 w-4 text-slate-500" aria-hidden="true" />
     </div>
   )
 }

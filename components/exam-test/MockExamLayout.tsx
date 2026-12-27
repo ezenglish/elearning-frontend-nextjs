@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safe-html";
 import { useState } from "react";
 import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { TestMetaResponse, FullTestResponse } from "@/types/exam-test";
@@ -165,7 +166,7 @@ export function MockExamLayout({
                     {group.passage_text && (
                       <div 
                         className="prose prose-blue max-w-none text-gray-800 bg-gray-50 p-6 rounded-lg border border-gray-200 text-lg leading-relaxed shadow-sm"
-                        dangerouslySetInnerHTML={{ __html: group.passage_text }}
+                        {...safeHtml(group.passage_text)}
                       />
                     )}
                   </div>

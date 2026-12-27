@@ -6,7 +6,6 @@ const courses = [
     title: "Luyện Nói Tiếng Anh Chuyên Sâu",
     level: "Cơ bản đến trung cấp",
     lessons: "36 buổi học",
-    rating: "4.9",
     image:
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop",
   },
@@ -14,7 +13,6 @@ const courses = [
     title: "Lộ Trình IELTS 7.0+",
     level: "Trung cấp",
     lessons: "42 buổi học",
-    rating: "4.8",
     image:
       "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1200&auto=format&fit=crop",
   },
@@ -22,7 +20,6 @@ const courses = [
     title: "Tiếng Anh Thương Mại Chuyên Sâu",
     level: "Trung cấp đến nâng cao",
     lessons: "28 buổi học",
-    rating: "4.9",
     image:
       "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=1200&auto=format&fit=crop",
   },
@@ -30,25 +27,25 @@ const courses = [
 
 export default function Courses() {
   return (
-    <section id="courses" className="section-spacing bg-white">
+    <section id="courses" className="section-spacing bg-slate-50">
       <div className="section-container">
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">
           Các lộ trình khác
         </h2>
 
-        <div className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-3">
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
           {courses.map((course) => (
-            <article key={course.title} className="flex flex-col">
+            <article key={course.title} className="soft-card flex flex-col p-6">
               <Image
                 src={course.image}
                 alt=""
                 width={1200}
                 height={800}
-                className="aspect-[3/2] w-full rounded-2xl object-cover"
+                className="h-40 w-full rounded-xl object-cover"
               />
-              <h3 className="mt-5 text-xl font-semibold text-slate-900">{course.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                {course.level}, {course.lessons}. Đánh giá {course.rating}/5.
+              <h3 className="mt-4 text-lg font-bold text-slate-900">{course.title}</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                {course.level}, {course.lessons}
               </p>
               <a
                 href={CONTACT_URL}

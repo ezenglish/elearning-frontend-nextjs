@@ -24,25 +24,23 @@ const features = [
     icon: Layers,
   },
   {
-    title: "Kết quả theo từng part",
+    title: "Kết quả theo từng Part",
     description:
-      "Sau mỗi bài thi, bạn thấy điểm Listening, Reading và tỉ lệ đúng của từng part để biết cần ôn gì.",
+      "Sau mỗi bài thi, bạn thấy tỉ lệ đúng của từng Part để biết cần ôn gì.",
     icon: BarChart3,
   },
 ];
 
 function PartList({ title, items }: { title: string; items: typeof parts }) {
   return (
-    <div>
-      <h4 className="font-semibold text-slate-900">
-        {title}: {items.reduce((sum, item) => sum + item.count, 0)} câu
-      </h4>
-      <ul className="mt-3 divide-y divide-border border-y border-border">
+    <div className="soft-card p-6">
+      <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+      <ul className="mt-2 divide-y divide-border">
         {items.map((part) => (
-          <li key={part.no} className="flex items-baseline gap-4 py-2.5 text-sm">
-            <span className="w-12 shrink-0 font-semibold text-primary-hover">Part {part.no}</span>
+          <li key={part.no} className="flex items-baseline gap-4 py-2.5">
+            <span className="w-14 shrink-0 font-bold text-slate-900">Part {part.no}</span>
             <span className="flex-1 text-slate-800">{part.name}</span>
-            <span className="tabular-nums text-slate-600">{part.count} câu</span>
+            <span className="text-sm tabular-nums text-slate-600">{part.count} câu</span>
           </li>
         ))}
       </ul>
@@ -52,39 +50,25 @@ function PartList({ title, items }: { title: string; items: typeof parts }) {
 
 export default function Features() {
   return (
-    <section id="features" className="section-spacing bg-white">
+    <section id="features" className="section-spacing bg-slate-50">
       <div className="section-container">
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Mọi thứ bạn cần để tiến bộ nhanh và bền vững
-        </h2>
-
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-          <div>
-            <h3 className="text-xl font-bold text-slate-900">Luyện đủ 7 part TOEIC</h3>
-            <p className="mt-2 max-w-xl text-slate-600">
-              Thi thử cả đề trong 120 phút, hoặc chọn riêng part bạn muốn luyện và xem
-              giải thích từng câu.
-            </p>
-            <div className="mt-6 grid gap-8 sm:grid-cols-2">
-              <PartList title="Listening" items={parts.slice(0, 4)} />
-              <PartList title="Reading" items={parts.slice(4)} />
-            </div>
-          </div>
-
-          <ul className="space-y-7">
-            {features.map(({ title, description, icon: Icon }) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary-hover">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-                  <p className="mt-1 leading-relaxed text-slate-600">{description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">Luyện đủ 7 Part TOEIC</h2>
+        <p className="mt-2 max-w-2xl text-slate-600">
+          Thi thử cả đề trong 120 phút, hoặc chọn riêng Part bạn muốn luyện và xem giải thích từng câu.
+        </p>
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <PartList title="Listening" items={parts.slice(0, 4)} />
+          <PartList title="Reading" items={parts.slice(4)} />
         </div>
+        <ul className="mt-8 grid gap-8 md:grid-cols-3">
+          {features.map(({ title, description, icon: Icon }) => (
+            <li key={title}>
+              <Icon className="h-7 w-7 text-primary-hover" aria-hidden="true" />
+              <h3 className="mt-2 text-lg font-bold text-slate-900">{title}</h3>
+              <p className="mt-2 text-slate-600">{description}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

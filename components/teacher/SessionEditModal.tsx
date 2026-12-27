@@ -174,7 +174,7 @@ export default function SessionEditModal({
 
   return (
     <FullscreenModal
-      title="Chỉnh sửa thông tin khóa học"
+      title="Sửa buổi học"
       subtitle={getSessionLabel(session)}
       icon={<PencilLine className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
@@ -187,12 +187,12 @@ export default function SessionEditModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-4 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-4">
               {/* Title */}
               <div>
                 <label htmlFor="edit-session-title" className="block text-sm font-medium text-slate-700">
-                  Tiêu đề buổi học <span className="text-red-700">*</span>
+                  Tên buổi học <span className="text-red-700">*</span>
                 </label>
                 <input
                   id="edit-session-title"
@@ -202,17 +202,17 @@ export default function SessionEditModal({
                   onChange={(e) => updateField("title", e.target.value)}
                   onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
                   aria-invalid={Boolean(fieldError("title")) || undefined}
-                  placeholder="Buổi 1 TOEIC Vocabulary"
+                  placeholder="Ví dụ: Từ vựng văn phòng"
                 />
                 {fieldError("title") ? (
-                  <p className="mt-1 text-xs text-red-700">{fieldError("title")}</p>
+                  <p className="mt-1 text-sm text-red-700">{fieldError("title")}</p>
                 ) : null}
               </div>
 
               {/* Description */}
               <div>
                 <label htmlFor="edit-session-desc" className="block text-sm font-medium text-slate-700">
-                  Mô tả / nội dung
+                  Nội dung
                 </label>
                 <textarea
                   id="edit-session-desc"
@@ -222,10 +222,10 @@ export default function SessionEditModal({
                   onChange={(e) => updateField("description", e.target.value)}
                   onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
                   aria-invalid={Boolean(fieldError("description")) || undefined}
-                  placeholder="100 từ vựng chủ đề Office"
+                  placeholder="100 từ vựng chủ đề văn phòng"
                 />
                 {fieldError("description") ? (
-                  <p className="mt-1 text-xs text-red-700">{fieldError("description")}</p>
+                  <p className="mt-1 text-sm text-red-700">{fieldError("description")}</p>
                 ) : null}
               </div>
             </div>
@@ -233,8 +233,8 @@ export default function SessionEditModal({
         </div>
 
         {/* Footer actions */}
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

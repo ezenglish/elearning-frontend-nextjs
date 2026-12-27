@@ -13,6 +13,8 @@ import type {
   CreateQuestionGroupRequest,
   CreateQuestionRequest,
   FullAssignment,
+  FullQuestion,
+  QuestionContentRequest,
   QuestionGroup,
   QuestionOption,
   SavedAnswer,
@@ -292,6 +294,24 @@ export const assignmentService = {
     const res = await api.patch(`/questions/${questionId}`, payload);
     const data = (res.data as { data?: unknown })?.data ?? res.data;
     return normalizeQuestion(data as Record<string, unknown>);
+  },
+
+  /** POST /question-groups/:id/questions/bulk: adds questions with their options at once. */
+  createQuestions: async (
+    groupId: string,
+    questions: QuestionContentRequest[]
+  ): Promise<FullQuestion[]> => {
+    const res = await api.post(`/question-groups/${groupId}/questions/bulk`, { questions });
+    return ((res.data as { data?: unknown })?.data ?? res.data) as FullQuestion[];
+  },
+
+  /** PUT /questions/:id/content: saves the question and its options together. */
+  saveQuestionContent: async (
+    questionId: string,
+    payload: QuestionContentRequest
+  ): Promise<FullQuestion> => {
+    const res = await api.put(`/questions/${questionId}/content`, payload);
+    return ((res.data as { data?: unknown })?.data ?? res.data) as FullQuestion;
   },
 
   deleteQuestion: async (questionId: string): Promise<void> => {

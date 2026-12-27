@@ -288,11 +288,12 @@ export default function GenerateScheduleModal({
 
   return (
       <FullscreenModal
-      title={mode === "regenerate" ? "Điều chỉnh lịch học" : "Sinh lịch học"}
+      width={680}
+      title={mode === "regenerate" ? "Điều chỉnh lịch học" : "Tạo lịch học"}
       subtitle={
         mode === "regenerate"
           ? "Bấm xem trước, kiểm tra ngày học mới rồi xác nhận."
-          : `Lộ trình khóa học có ${lessonPlanCount} Lesson Plan.`
+          : `Khóa học có ${lessonPlanCount} bài, mỗi buổi một bài.`
       }
       icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
@@ -304,12 +305,12 @@ export default function GenerateScheduleModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="generate-start-date"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Ngày bắt đầu <span className="text-red-700">*</span>
                 </label>
@@ -323,25 +324,26 @@ export default function GenerateScheduleModal({
                   className={inputClass("startDate")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("startDate")}
                 </p>
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Lặp vào các ngày <span className="text-red-700">*</span>
+                  Học vào các ngày <span className="text-red-700">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {WEEKDAYS.map((day) => (
                     <button
                       key={day.value}
                       type="button"
+                      aria-pressed={form.selectedDays.includes(day.value)}
                       onClick={() => toggleDay(day.value)}
-                      className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      className={`focus-ring h-10 min-w-12 rounded-lg border px-3 text-sm font-semibold ${
                         form.selectedDays.includes(day.value)
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                          ? "border-primary bg-primary-light text-primary-hover"
+                          : "border-border bg-white text-slate-600 hover:border-primary"
                       }`}
                       disabled={loading}
                     >
@@ -349,7 +351,7 @@ export default function GenerateScheduleModal({
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("weekdays")}
                 </p>
               </div>
@@ -358,7 +360,7 @@ export default function GenerateScheduleModal({
                 <div>
                   <label
                     htmlFor="generate-start-time"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ bắt đầu <span className="text-red-700">*</span>
                   </label>
@@ -372,14 +374,14 @@ export default function GenerateScheduleModal({
                     className={inputClass("startTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("startTime")}
                   </p>
                 </div>
                 <div>
                   <label
                     htmlFor="generate-end-time"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ kết thúc
                   </label>
@@ -393,7 +395,7 @@ export default function GenerateScheduleModal({
                     className={inputClass("endTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("endTime")}
                   </p>
                 </div>
@@ -402,9 +404,9 @@ export default function GenerateScheduleModal({
               <div>
                 <label
                   htmlFor="generate-meeting-url"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Meeting Link
+                  Link học trực tuyến
                 </label>
                 <input
                   id="generate-meeting-url"
@@ -412,12 +414,12 @@ export default function GenerateScheduleModal({
                   value={form.meetingUrl}
                   onChange={(e) => updateField("meetingUrl", e.target.value)}
                   onBlur={() => touch("meetingUrl")}
-                  placeholder="https://meet.google.com/..."
+                  placeholder="https://meet.google.com/"
                   aria-invalid={Boolean(fieldError("meetingUrl")) || undefined}
                   className={inputClass("meetingUrl")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("meetingUrl")}
                 </p>
               </div>
@@ -425,7 +427,7 @@ export default function GenerateScheduleModal({
               <div>
                 <label
                   htmlFor="generate-room"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Phòng
                 </label>
@@ -444,8 +446,8 @@ export default function GenerateScheduleModal({
         </div>
 
         {activePreview ? (
-          <div role="status" className="shrink-0 border-t border-amber-200 bg-amber-50 text-sm text-amber-900">
-            <div className="mx-auto max-h-60 w-full max-w-3xl overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+          <div role="status" className="shrink-0 border-t border-border bg-primary-light text-sm text-slate-900">
+            <div className="max-h-60 overflow-y-auto px-6 py-4">
               <p className="font-semibold">
                 Lịch mới: {activePreview.currentCount} buổi hiện tại, sẽ thành {activePreview.proposedCount} buổi
               </p>
@@ -460,7 +462,7 @@ export default function GenerateScheduleModal({
                 {activePreview.candidates.map((item) => (
                   <li key={item.lessonPlanId}>
                     {item.sessionDate.split("-").reverse().join("/")}, {item.startTime}
-                    {item.endTime ? ` - ${item.endTime}` : ""}: {item.lessonPlanTitle}
+                    {item.endTime ? ` đến ${item.endTime}` : ""}: {item.lessonPlanTitle}
                   </li>
                 ))}
               </ol>
@@ -468,8 +470,8 @@ export default function GenerateScheduleModal({
           </div>
         ) : null}
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}
@@ -486,7 +488,7 @@ export default function GenerateScheduleModal({
               {loading
                 ? "Đang xử lý..."
                 : mode === "create"
-                  ? "Sinh lịch"
+                  ? "Tạo lịch"
                   : activePreview
                     ? "Xác nhận đổi lịch"
                     : "Xem trước lịch mới"}

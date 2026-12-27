@@ -29,14 +29,14 @@ export function ExamRoomHeader({
   mute?: { muted: boolean; onToggle: () => void };
 }) {
   return (
-    <header className="z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-slate-900 px-3 py-2.5 text-white sm:px-6">
+    <header className="z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-blue-950 px-3 py-2.5 text-white sm:px-6">
       <div className="hidden rounded-lg bg-white px-2 py-1 md:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/1.jpg" alt="Easy English" className="h-9 w-auto object-contain" />
       </div>
       <div className="min-w-0">
         <h1 className="text-sm font-semibold sm:text-base">{title}</h1>
-        {subtitle && <p className="truncate text-sm text-slate-300">{subtitle}</p>}
+        {subtitle && <p className="truncate text-sm text-blue-100">{subtitle}</p>}
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         {mute && (

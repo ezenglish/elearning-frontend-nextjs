@@ -1,539 +1,315 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
+import DataState from "@/components/dashboard/DataState";
 import ErrorState from "@/components/dashboard/ErrorState";
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import StatCard from "@/components/dashboard/StatCard";
+import ExamFrame from "@/components/teacher/exam/ExamFrame";
+import Field from "@/components/ui/field";
 import { Progress } from "@/components/ui/progress";
-import { Eye, Users, TrendingUp, Award, Clock, CheckCircle } from "lucide-react";
-import api from "@/lib/axios";
+import { Select, SelectItem } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api-error";
-import Link from "next/link";
-
-function formatDate(dateString: string) {
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return dateString;
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+import api from "@/lib/axios";
 
 type Book = { book_id: string; title: string };
 type Test = { test_id: string; title: string };
-
 type BookStats = {
   total_attempts: number;
   students: number;
   average_score: number | null;
   highest_score: number | null;
 };
-
 type TestStats = {
   average_score: number | null;
   highest_score: number | null;
   lowest_score: number | null;
   pass_rate: number | null;
 };
-
-type PartStat = {
-  part: number;
-  correct_rate: number;
-  question_count: number;
-};
-
-const NO_SCORE = "Chưa có";
-
+type PartStat = { part: number; correct_rate: number; question_count: number };
 type Attempt = {
   attempt_id: string;
-  student: string;
+  student_name?: string | null;
   score: number | null;
-  correct: number;
-  time: string;
+  correct?: number | null;
+  time_spent_seconds?: number | null;
   mode: string;
-  date: string;
+  submitted_at: string;
 };
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  color = "text-gray-900",
-  iconBg = "bg-gray-50",
-  iconColor = "text-gray-500",
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string | number;
-  sub?: string;
-  color?: string;
-  iconBg?: string;
-  iconColor?: string;
-}) {
-  return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-6 pt-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-sm font-medium text-slate-600">{label}</p>
-            <div className={`text-xl sm:text-2xl font-bold mt-1.5 ${color}`}>{value}</div>
-            {sub && <p className="text-xs font-medium text-gray-500 mt-1.5">{sub}</p>}
-          </div>
-          <div className={`p-3 rounded-2xl ${iconBg}`}>
-            <Icon className={`h-6 w-6 ${iconColor}`} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+const get = async <T,>(url: string): Promise<T> => {
+  const { data } = await api.get(url);
+  return data?.data ?? data;
+};
+const score = (value: number | null | undefined) => (value == null ? "Chưa có" : String(value));
 
 export default function ExamStatisticsPage() {
   const [books, setBooks] = useState<Book[]>([]);
+  const [bookId, setBookId] = useState("");
   const [tests, setTests] = useState<Test[]>([]);
-  const [selectedBook, setSelectedBook] = useState<string>("");
-  const [selectedTest, setSelectedTest] = useState<string>("");
-  
+  const [testId, setTestId] = useState("");
   const [bookStats, setBookStats] = useState<BookStats | null>(null);
   const [testStats, setTestStats] = useState<TestStats | null>(null);
-  const [partStats, setPartStats] = useState<PartStat[]>([]);
+  const [parts, setParts] = useState<PartStat[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
-  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    api.get("/teacher/exam-books").then(res => {
-      if (!cancelled) {
-        const data = (res.data as any)?.data ?? res.data;
-        if (data.length > 0) {
-          setBooks(data);
-          setSelectedBook(data[0].book_id);
-        }
-      }
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải danh sách bộ đề. Vui lòng thử lại.")
-        );
-      }
-    });
-    return () => { cancelled = true; };
+    get<Book[]>("/teacher/exam-books")
+      .then((list) => {
+        if (cancelled) return;
+        setBooks(list);
+        setBookId((current) => current || (list[0]?.book_id ?? ""));
+        if (list.length === 0) setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(getApiErrorMessage(err, "Không thể tải danh sách bộ đề. Vui lòng thử lại."));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [retryKey]);
 
   useEffect(() => {
-    if (!selectedBook) return;
+    if (!bookId) return;
     let cancelled = false;
-    api.get(`/teacher/exam-books/${selectedBook}/tests`).then(res => {
-      if (!cancelled) {
-        const data = (res.data as any)?.data ?? res.data;
-        setTests(data);
-        if (data.length > 0) {
-          setSelectedTest(data[0].test_id);
-        } else {
-          setSelectedTest("");
-        }
-      }
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải danh sách bài test. Vui lòng thử lại.")
-        );
-      }
-    });
-
-    api.get(`/teacher/exam-books/${selectedBook}/statistics`).then(res => {
-      if (!cancelled) {
-        setBookStats((res.data as any)?.data ?? res.data);
-      }
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải thống kê bộ đề. Vui lòng thử lại.")
-        );
-      }
-    });
-
-    return () => { cancelled = true; };
-  }, [selectedBook, retryKey]);
+    Promise.all([
+      get<Test[]>(`/teacher/exam-books/${bookId}/tests`),
+      get<BookStats>(`/teacher/exam-books/${bookId}/statistics`),
+    ])
+      .then(([testList, stats]) => {
+        if (cancelled) return;
+        setTests(testList);
+        setTestId(testList[0]?.test_id ?? "");
+        setBookStats(stats);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(getApiErrorMessage(err, "Không thể tải thống kê bộ đề. Vui lòng thử lại."));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId, retryKey]);
 
   useEffect(() => {
-    if (!selectedTest) {
-      setTestStats(null);
-      setPartStats([]);
-      setAttempts([]);
-      return;
-    }
+    if (!testId) return;
     let cancelled = false;
-    api.get(`/teacher/exam-tests/${selectedTest}/statistics`).then(res => {
-      if (!cancelled) setTestStats((res.data as any)?.data ?? res.data);
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải thống kê bài test. Vui lòng thử lại.")
-        );
-      }
-    });
+    Promise.all([
+      get<TestStats>(`/teacher/exam-tests/${testId}/statistics`),
+      get<PartStat[]>(`/teacher/exam-tests/${testId}/parts`),
+      get<{ items?: Attempt[] }>(`/teacher/exam-tests/${testId}/attempts`),
+    ])
+      .then(([stats, partList, attemptPage]) => {
+        if (cancelled) return;
+        setTestStats(stats);
+        setParts(partList);
+        setAttempts(attemptPage.items ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getApiErrorMessage(err, "Không thể tải thống kê bài test. Vui lòng thử lại."));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [testId, retryKey]);
 
-    api.get(`/teacher/exam-tests/${selectedTest}/parts`).then(res => {
-      if (!cancelled) setPartStats((res.data as any)?.data ?? res.data);
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải thống kê từng phần. Vui lòng thử lại.")
-        );
-      }
-    });
+  const bookSelect = (label: string) => (
+    <Field label={label} className="w-full sm:w-80">
+      <Select
+        value={bookId}
+        onValueChange={(value: string) => {
+          setError("");
+          setBookId(value);
+        }}
+      >
+        {books.map((book) => (
+          <SelectItem key={book.book_id} value={book.book_id}>
+            {book.title}
+          </SelectItem>
+        ))}
+      </Select>
+    </Field>
+  );
+  const testSelect = (
+    <Field label="Test" className="w-full sm:w-80">
+      <Select
+        value={testId}
+        disabled={tests.length === 0}
+        onValueChange={(value: string) => {
+          setError("");
+          setTestId(value);
+        }}
+      >
+        {tests.length === 0 ? <SelectItem value="">Bộ đề chưa có test</SelectItem> : null}
+        {tests.map((test) => (
+          <SelectItem key={test.test_id} value={test.test_id}>
+            {test.title}
+          </SelectItem>
+        ))}
+      </Select>
+    </Field>
+  );
 
-    api.get(`/teacher/exam-tests/${selectedTest}/attempts`).then(res => {
-      if (!cancelled) {
-        const data = ((res.data as any)?.data ?? res.data)?.items ?? [];
-        setAttempts(data.map((a: any) => ({
-          attempt_id: a.attempt_id,
-          student: a.student_name || "Không rõ",
-          score: a.score,
-          correct: a.correct ?? 0,
-          time: `${Math.floor((a.time_spent_seconds ?? 0) / 60)} phút ${(a.time_spent_seconds ?? 0) % 60} giây`,
-          mode: a.mode === "exam" ? "Thi thử" : "Luyện tập",
-          date: formatDate(a.submitted_at),
-        })));
-      }
-    }).catch((error) => {
-      if (!cancelled) {
-        setLoadError((prev) =>
-          prev || getApiErrorMessage(error, "Không thể tải danh sách lượt làm bài. Vui lòng thử lại.")
-        );
-      }
-    });
-
-    return () => { cancelled = true; };
-  }, [selectedTest, retryKey]);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">Thống kê</h2>
-        <p className="text-slate-600 mt-1.5 text-sm sm:text-base">
-          Xem phân tích hiệu quả cho các bộ đề và bài kiểm tra.
-        </p>
+  let body: ReactNode;
+  if (loading || (books.length === 0 && !error)) {
+    body = (
+      <div className="soft-card p-6">
+        <DataState
+          loading={loading}
+          error=""
+          empty="Chưa có bộ đề nào để thống kê"
+          hint="Tạo bộ đề và xuất bản để học viên làm bài."
+          action={{ label: "Mở bộ đề thi", href: "/dashboard/teacher/exam-management/books" }}
+        />
       </div>
-
-      {loadError ? (
-        <ErrorState message={loadError} onRetry={() => {
-              setLoadError("");
-              setRetryKey((key) => key + 1);
-            }} />
-      ) : null}
-
-      <Tabs defaultValue="book" className="w-full">
-        <TabsList className="bg-white p-1 rounded-2xl border border-gray-100 shadow-sm mb-6 h-auto flex flex-wrap sm:flex-nowrap">
-          <TabsTrigger value="book" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
-            Tổng quan Bộ đề
+    );
+  } else if (books.length > 0) {
+    body = (
+      <Tabs defaultValue="book">
+        <TabsList>
+          <TabsTrigger value="book">
+            <span className="sm:hidden">Bộ đề</span>
+            <span className="hidden sm:inline">Tổng quan bộ đề</span>
           </TabsTrigger>
-          <TabsTrigger value="test" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
-            Chi tiết Test
+          <TabsTrigger value="test">
+            <span className="sm:hidden">Chi tiết</span>
+            <span className="hidden sm:inline">Chi tiết test</span>
           </TabsTrigger>
-          <TabsTrigger value="attempts" className="rounded-xl data-[state=active]:bg-primary data-[state=active]:text-white text-gray-600 py-2.5 px-6 font-medium transition-all flex-1 sm:flex-none">
-            Lượt làm bài
+          <TabsTrigger value="attempts">
+            <span className="sm:hidden">Lượt làm</span>
+            <span className="hidden sm:inline">Lượt làm bài</span>
           </TabsTrigger>
         </TabsList>
 
-        {/* ─── Book Statistics ─── */}
-        <TabsContent value="book" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white p-4 rounded-2xl shadow-sm border-0">
-            <Label className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[80px]">
-              Chọn bộ đề
-            </Label>
-            <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-              <SelectTrigger className="w-full sm:w-[280px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {books.map((b) => (
-                  <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                    {b.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              icon={TrendingUp}
-              label="Tổng lượt làm bài"
-              value={bookStats?.total_attempts ?? 0}
-              iconBg="bg-blue-50"
-              iconColor="text-primary"
-            />
-            <StatCard
-              icon={Users}
-              label="Số học sinh"
-              value={bookStats?.students ?? 0}
-              iconBg="bg-primary-light"
-              iconColor="text-primary-hover"
-            />
-            <StatCard
-              icon={Award}
-              label="Điểm trung bình"
-              value={bookStats?.average_score ?? NO_SCORE}
-              color="text-blue-600"
-              iconBg="bg-primary-light"
-              iconColor="text-primary"
-            />
-            <StatCard
-              icon={Award}
-              label="Điểm cao nhất"
-              value={bookStats?.highest_score ?? NO_SCORE}
-              color="text-emerald-700"
-              iconBg="bg-emerald-50"
-              iconColor="text-emerald-700"
-            />
+        <TabsContent value="book" className="!mt-6 space-y-6">
+          {bookSelect("Chọn bộ đề")}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+            <StatCard label="Tổng lượt làm bài" value={String(bookStats?.total_attempts ?? 0)} />
+            <StatCard label="Số học viên" value={String(bookStats?.students ?? 0)} />
+            <StatCard label="Điểm trung bình" value={score(bookStats?.average_score)} />
+            <StatCard label="Điểm cao nhất" value={score(bookStats?.highest_score)} />
           </div>
         </TabsContent>
 
-        {/* ─── Test Statistics ─── */}
-        <TabsContent value="test" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-              <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
-              <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {books.map((b) => (
-                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                      {b.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-gray-100"></div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-              <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
-              <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
-                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
-                  <SelectValue placeholder="Chọn test..." />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {tests.map((t) => (
-                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                      {t.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+        <TabsContent value="test" className="!mt-6 space-y-6">
+          <div className="flex flex-wrap gap-4">
+            {bookSelect("Bộ đề")}
+            {testSelect}
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              icon={Award}
-              label="Điểm trung bình"
-              value={testStats?.average_score ?? NO_SCORE}
-              color="text-blue-600"
-              iconBg="bg-blue-50"
-              iconColor="text-blue-600"
-            />
-            <StatCard
-              icon={Award}
-              label="Điểm cao nhất"
-              value={testStats?.highest_score ?? NO_SCORE}
-              color="text-emerald-700"
-              iconBg="bg-emerald-50"
-              iconColor="text-emerald-700"
-            />
-            <StatCard
-              icon={Award}
-              label="Điểm thấp nhất"
-              value={testStats?.lowest_score ?? NO_SCORE}
-              color="text-red-700"
-              iconBg="bg-red-50"
-              iconColor="text-red-700"
-            />
-            <StatCard
-              icon={CheckCircle}
-              label="Tỷ lệ đạt"
-              value={testStats?.pass_rate == null ? NO_SCORE : `${testStats.pass_rate}%`}
-              sub="Điểm ≥ 450"
-              color="text-primary-hover"
-              iconBg="bg-primary-light"
-              iconColor="text-primary-hover"
-            />
-          </div>
-
-          <Card className="overflow-hidden">
-            <CardHeader className="px-6 py-6 border-b border-gray-50">
-              <CardTitle className="text-lg font-bold text-gray-900">Độ chính xác từng Phần</CardTitle>
-              <CardDescription className="text-slate-600 text-sm mt-1">
-                Độ chính xác trung bình mỗi phần qua tất cả các lượt làm bài.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-5 pt-5">
-              {partStats.map((p) => (
-                <div key={p.part} className="space-y-2">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="font-bold text-gray-700">Part {p.part}</span>
-                    <span className="text-slate-600 font-medium bg-gray-50 px-2.5 py-1 rounded-lg">
-                      <span className={p.correct_rate >= 70 ? "text-emerald-700 font-bold" : p.correct_rate >= 50 ? "text-blue-600 font-bold" : "text-primary font-bold"}>{p.correct_rate}%</span>
-                      <span className="mx-1.5 text-gray-300">|</span>
-                      {p.question_count} câu hỏi
-                    </span>
-                  </div>
-                  <Progress 
-                    value={p.correct_rate} 
-                    className="h-2.5 bg-gray-100" 
-                    indicatorClassName={p.correct_rate >= 70 ? "bg-emerald-500" : p.correct_rate >= 50 ? "bg-primary" : "bg-orange-500"}
-                  />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ─── Attempts ─── */}
-        <TabsContent value="attempts" className="space-y-6 m-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-              <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Bộ đề</span>
-              <Select value={selectedBook} onValueChange={(value: string) => { setLoadError(""); setSelectedBook(value); }}>
-                <SelectTrigger className="w-full sm:w-[200px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {books.map((b) => (
-                    <SelectItem key={b.book_id} value={b.book_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                      {b.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-gray-100"></div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-              <span className="text-sm font-semibold text-gray-700 whitespace-nowrap min-w-[40px]">Test</span>
-              <Select value={selectedTest} onValueChange={(value: string) => { setLoadError(""); setSelectedTest(value); }}>
-                <SelectTrigger className="w-full sm:w-[240px] rounded-xl border-gray-200 focus:ring-primary bg-slate-50">
-                  <SelectValue placeholder="Chọn test..." />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                  {tests.map((t) => (
-                    <SelectItem key={t.test_id} value={t.test_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                      {t.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <Card className="overflow-hidden">
-            <CardHeader className="px-6 py-6 border-b border-gray-50">
-              <CardTitle className="text-lg font-bold text-gray-900">Lượt làm bài của học sinh</CardTitle>
-              <CardDescription className="text-slate-600 text-sm mt-1">
-                Tất cả các bài làm của học sinh cho bài test đã chọn.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0 pt-5">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow className="border-b-0 hover:bg-transparent">
-                      <TableHead className="font-semibold text-gray-500 pl-6 h-12">Học sinh</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-500 h-12">Điểm</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-500 h-12">Số câu đúng</TableHead>
-                      <TableHead className="text-center font-semibold text-gray-500 h-12">Thời gian</TableHead>
-                      <TableHead className="font-semibold text-gray-500 h-12">Chế độ</TableHead>
-                      <TableHead className="font-semibold text-gray-500 h-12">Ngày làm</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {attempts.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-6 text-slate-600">Không tìm thấy lượt làm bài nào.</TableCell>
-                      </TableRow>
-                    ) : attempts.map((attempt) => (
-                      <TableRow key={attempt.attempt_id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
-                        <TableCell className="font-bold text-gray-900 pl-6 py-4">
-                          {attempt.student}
-                        </TableCell>
-                        <TableCell className="text-center py-4">
-                          <Badge
-                            className={`font-bold px-3 py-1 border-0 rounded-lg ${
-                              (attempt.score ?? 0) >= 700
-                                ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                : (attempt.score ?? 0) >= 450
-                                  ? "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                                  : "bg-red-50 text-red-700 hover:bg-red-100"
-                            }`}
-                          >
-                            {attempt.score ?? NO_SCORE}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center font-medium text-gray-700 py-4">
-                          {attempt.correct}
-                        </TableCell>
-                        <TableCell className="text-center py-4">
-                          <div className="inline-flex items-center justify-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-lg text-slate-600 font-medium text-sm">
-                            <Clock className="h-3.5 w-3.5 text-slate-500" />
-                            {attempt.time}
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-4">
-                          <Badge
-                            className={`border-0 font-medium px-2.5 py-0.5 rounded-md ${
-                              attempt.mode === "Thi thử" ? "bg-primary-light text-primary-hover hover:bg-primary-light" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                            }`}
-                          >
-                            {attempt.mode}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-slate-600 font-medium py-4">
-                          {attempt.date}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+          {testId ? (
+            <>
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+                <StatCard label="Điểm trung bình" value={score(testStats?.average_score)} />
+                <StatCard label="Điểm cao nhất" value={score(testStats?.highest_score)} />
+                <StatCard label="Điểm thấp nhất" value={score(testStats?.lowest_score)} />
+                <StatCard
+                  label="Tỉ lệ đạt"
+                  value={testStats?.pass_rate == null ? "Chưa có" : `${testStats.pass_rate}%`}
+                  hint="Từ 450 điểm trở lên"
+                />
               </div>
-            </CardContent>
-          </Card>
+              <section className="soft-card p-6">
+                <h2 className="text-lg font-bold text-slate-900">Độ chính xác từng Part</h2>
+                {parts.length === 0 ? (
+                  <p className="mt-3 text-slate-600">Chưa có học viên nào làm test này.</p>
+                ) : (
+                  <ul className="mt-5 space-y-4">
+                    {parts.map((item) => (
+                      <li key={item.part} className="flex items-center gap-4 text-sm">
+                        <span className="w-14 shrink-0 font-semibold text-slate-900">Part {item.part}</span>
+                        <Progress
+                          value={item.correct_rate}
+                          aria-label={`Part ${item.part}`}
+                          indicatorClassName={item.correct_rate < 50 ? "!bg-amber-500" : ""}
+                        />
+                        <span className="w-12 shrink-0 text-right font-semibold text-slate-900">
+                          {item.correct_rate}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          ) : null}
+        </TabsContent>
+
+        <TabsContent value="attempts" className="!mt-6 space-y-6">
+          <div className="flex flex-wrap gap-4">
+            {bookSelect("Bộ đề")}
+            {testSelect}
+          </div>
+          <div className="soft-card overflow-hidden">
+            {!testId || attempts.length === 0 ? (
+              <div className="p-6">
+                <DataState loading={false} error="" empty="Chưa có lượt làm bài nào cho test này." />
+              </div>
+            ) : (
+              <Table className="min-w-[720px]">
+                <TableHeader>
+                  <TableRow>
+                    {["Học viên", "Điểm", "Câu đúng", "Thời gian", "Chế độ", "Ngày làm"].map((head) => (
+                      <TableHead key={head}>{head}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {attempts.map((attempt) => (
+                    <TableRow key={attempt.attempt_id}>
+                      <TableCell className="font-semibold text-slate-900">
+                        {attempt.student_name || "Không rõ"}
+                      </TableCell>
+                      <TableCell className="font-semibold text-slate-900">
+                        {attempt.score ?? "Chưa quy đổi"}
+                      </TableCell>
+                      <TableCell>{attempt.correct ?? 0}</TableCell>
+                      <TableCell>{Math.round((attempt.time_spent_seconds ?? 0) / 60)} phút</TableCell>
+                      <TableCell>
+                        <span
+                          className={`ui-badge ${
+                            attempt.mode === "exam"
+                              ? "bg-primary-light text-primary-hover"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {attempt.mode === "exam" ? "Thi thử" : "Luyện tập"}
+                        </span>
+                      </TableCell>
+                      <TableCell>{new Date(attempt.submitted_at).toLocaleDateString("vi-VN")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
-    </div>
-  );
-}
+    );
+  }
 
-function Label({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return <label className={className}>{children}</label>;
+  return (
+    <ExamFrame title="Thống kê đề thi" subtitle="Kết quả làm bài của học viên theo bộ đề và bài test.">
+      {error ? (
+        <div className="mb-6">
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              setError("");
+              setRetryKey((key) => key + 1);
+            }}
+          />
+        </div>
+      ) : null}
+      {body}
+    </ExamFrame>
+  );
 }

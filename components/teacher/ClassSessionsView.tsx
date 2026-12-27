@@ -1,6 +1,20 @@
 "use client";
 
-import { ChevronDown, EllipsisVertical, Layers, Plus } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  ChevronDown,
+  CircleX,
+  FastForward,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  UserCheck,
+} from "lucide-react";
+import MoreMenu from "@/components/teacher/exam/MoreMenu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { useCallback, useState, useEffect } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -20,7 +34,6 @@ import {
   GenerateScheduleParams,
   RescheduleParams,
   SessionStatus,
-  SessionType,
   ShiftSessionsParams,
   UpdateSessionParams,
 } from "@/types/class";
@@ -32,36 +45,11 @@ import CancelSessionModal from "./CancelSessionModal";
 import EditSessionModal from "./EditSessionModal";
 import AttendanceModal from "./AttendanceModal";
 
-// Icons
-function PlusIcon() {
-  return (
-    <Plus className="h-4 w-4" aria-hidden="true" />
-  );
-}
-
-function ChevronDownIcon() {
-  return (
-    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-  );
-}
-
-function ThreeDotIcon() {
-  return (
-    <EllipsisVertical className="h-4 w-4" aria-hidden="true" />
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <Layers className="h-10 w-10" aria-hidden="true" />
-  );
-}
-
 const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
-  SCHEDULED: { label: "Đã lên lịch", className: "bg-green-100 text-green-700" },
-  COMPLETED: { label: "Hoàn thành", className: "bg-blue-100 text-blue-700" },
-  CANCELLED: { label: "Đã hủy", className: "bg-red-100 text-red-700" },
-  RESCHEDULED: { label: "Đã đổi lịch", className: "bg-amber-100 text-amber-700" },
+  SCHEDULED: { label: "Đã lên lịch", className: "bg-primary-light text-primary-hover" },
+  COMPLETED: { label: "Hoàn thành", className: "bg-emerald-50 text-emerald-800" },
+  CANCELLED: { label: "Đã hủy", className: "bg-red-50 text-red-700" },
+  RESCHEDULED: { label: "Đã đổi lịch", className: "bg-amber-100 text-amber-900" },
 };
 
 /** The status itself is the control: choosing another one changes the session. */
@@ -80,7 +68,7 @@ function StatusSelect({
       value={status}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as SessionStatus)}
-      className={`cursor-pointer rounded-full border-0 py-1 pl-3 pr-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${STATUS_META[status].className}`}
+      className={`focus-ring h-9 cursor-pointer rounded-lg border-0 pl-3 pr-2 text-sm font-semibold disabled:opacity-60 ${STATUS_META[status].className}`}
     >
       {(Object.keys(STATUS_META) as SessionStatus[]).map((value) => (
         <option key={value} value={value} className="bg-white text-slate-700">
@@ -108,60 +96,6 @@ function formatTimeFromDB(timeStr: string): string {
   return timeStr;
 }
 
-// Time with Duration Component
-function TimeWithDuration({ startTime, endTime }: { startTime: string; endTime?: string | null }) {
-  const start = formatTimeFromDB(startTime);
-  const end = endTime ? formatTimeFromDB(endTime) : null;
-  
-  // Calculate duration in hours
-  const calculateDuration = () => {
-    if (!end) return null;
-    
-    const [startH, startM] = start.split(':').map(Number);
-    const [endH, endM] = end.split(':').map(Number);
-    
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    
-    const diffMinutes = Math.abs(endMinutes - startMinutes);
-    const hours = Math.floor(diffMinutes / 60);
-    const minutes = diffMinutes % 60;
-    
-    if (hours === 0) return `${minutes}p`;
-    if (minutes === 0) return `${hours}h`;
-    return `${hours}h${minutes}p`;
-  };
-  
-  const duration = calculateDuration();
-  
-  return (
-    <span className="group relative cursor-default">
-      {start}{end ? ` - ${end}` : ''}
-      {duration && (
-        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block px-2 py-1 text-xs bg-slate-700 text-white rounded whitespace-nowrap z-10">
-          {duration}
-        </span>
-      )}
-    </span>
-  );
-}
-
-// Session Type Badge
-function SessionTypeBadge({ type }: { type: SessionType }) {
-  if (type === "NORMAL") {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-        Theo lộ trình
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-amber-700">
-      Bổ sung
-    </span>
-  );
-}
-
 // Session Menu Component
 function SessionMenu({
   session,
@@ -182,53 +116,41 @@ function SessionMenu({
 }) {
   const isCompleted = session.status === "COMPLETED";
   const isCancelled = session.status === "CANCELLED";
-  const itemClass =
-    "w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50";
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Mở thao tác buổi học"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
-      >
-        <ThreeDotIcon />
-      </DropdownMenuTrigger>
-
-      <DropdownMenuContent align="end" className="w-48 rounded-lg p-1">
-        <DropdownMenuItem className={itemClass} onClick={onEdit}>
-          Chỉnh sửa
+    <MoreMenu label={session.lessonPlanTitle ?? `buổi ${session.orderIndex}`}>
+      <DropdownMenuItem onClick={onEdit}>
+        <Pencil className="h-5 w-5" aria-hidden="true" />
+        Sửa buổi học
+      </DropdownMenuItem>
+      {!isCancelled && (
+        <DropdownMenuItem onClick={onAttendance}>
+          <UserCheck className="h-5 w-5" aria-hidden="true" />
+          Điểm danh
         </DropdownMenuItem>
-
-        {!isCancelled && (
-          <DropdownMenuItem className={itemClass} onClick={onAttendance}>
-            Điểm danh
+      )}
+      {!isCompleted && !isCancelled && (
+        <>
+          <DropdownMenuItem onClick={onReschedule}>
+            <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            Đổi lịch
           </DropdownMenuItem>
-        )}
-
-        {!isCompleted && !isCancelled && (
-          <>
-            <DropdownMenuItem className={itemClass} onClick={onReschedule}>
-              Đổi lịch
-            </DropdownMenuItem>
-            <DropdownMenuItem className={itemClass} onClick={onCancel}>
-              Hủy buổi
-            </DropdownMenuItem>
-            <DropdownMenuItem className={itemClass} onClick={onShift}>
-              Dời các buổi sau
-            </DropdownMenuItem>
-          </>
-        )}
-
-        <DropdownMenuSeparator className="my-1 border-slate-100 bg-slate-100" />
-
-        <DropdownMenuItem
-          className="w-full rounded-lg px-4 py-2 text-red-700 hover:bg-red-50 focus:bg-red-50 focus:text-red-700"
-          onClick={onDelete}
-        >
-          Xóa buổi
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem onClick={onShift}>
+            <FastForward className="h-5 w-5" aria-hidden="true" />
+            Dời các buổi sau
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onCancel}>
+            <CircleX className="h-5 w-5" aria-hidden="true" />
+            Hủy buổi học
+          </DropdownMenuItem>
+        </>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem className="text-red-700" onClick={onDelete}>
+        <Trash2 className="h-5 w-5" aria-hidden="true" />
+        Xóa buổi học
+      </DropdownMenuItem>
+    </MoreMenu>
   );
 }
 
@@ -409,14 +331,17 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   };
 
   if (loading) {
-    return <div className="p-6 text-center text-sm text-slate-500">Đang tải danh sách buổi học...</div>;
+    return (
+      <div role="status">
+        <span className="sr-only">Đang tải danh sách buổi học...</span>
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>
+    );
   }
 
   if (loadError) {
     return (
-      <section className="soft-card p-5 sm:p-6">
-        <ErrorState message={loadError} onRetry={fetchSessions} />
-      </section>
+      <ErrorState message={loadError} onRetry={fetchSessions} />
     );
   }
 
@@ -424,23 +349,19 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   if (sessions.length === 0) {
     return (
       <>
-        <section className="soft-card p-5 sm:p-6">
-          <div className="py-8 text-center">
-            <div className="mx-auto mb-4 text-slate-300">
-              <CalendarIcon />
-            </div>
-            <h3 className="mb-2 text-lg font-semibold text-slate-900">Bạn chưa tạo lịch học.</h3>
-            <p className="mb-6 text-sm text-slate-500">
-              Lộ trình khóa học có {lessonPlanCount} Lesson Plan.
-            </p>
-            <button
-              onClick={() => setShowGenerateModal(true)}
-              className="ui-btn ui-btn-primary"
-            >
-              <CalendarIcon />
-              Tạo lịch học
-            </button>
-          </div>
+        <section className="soft-card flex flex-col items-center px-6 py-12 text-center">
+          <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary-hover">
+            <CalendarDays className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <h2 className="text-lg font-bold text-slate-900">Lớp chưa có lịch học</h2>
+          <p className="mb-6 mt-1 max-w-md text-slate-600">
+            {lessonPlanCount
+              ? `Khóa học có ${lessonPlanCount} bài. Chọn ngày học trong tuần, hệ thống xếp lịch cho cả khóa.`
+              : "Khóa học chưa có bài nào. Hãy thêm buổi học trong nội dung khóa học trước."}
+          </p>
+          <button type="button" onClick={() => setShowGenerateModal(true)} className="ui-btn ui-btn-primary">
+            Tạo lịch học
+          </button>
         </section>
 
         <GenerateScheduleModal
@@ -456,78 +377,71 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
   // Session List
   return (
     <>
-      <section className="soft-card p-5 sm:p-6">
-        {/* Header */}
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section>
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Buổi học ({sessions.length})</h2>
-            <p className="text-sm text-slate-500">Quản lý lịch học và điểm danh cho lớp.</p>
+            <p className="text-sm text-slate-600">Đổi trạng thái ngay trên bảng, các thao tác khác ở nút ba chấm.</p>
           </div>
 
           {/* Add Dropdown */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="ui-btn ui-btn-primary">
-              <PlusIcon />
+            <DropdownMenuTrigger className="ui-btn ui-btn-primary ui-btn-sm">
+              <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
               Thêm
-              <ChevronDownIcon />
+              <ChevronDown className="h-[18px] w-[18px]" aria-hidden="true" />
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" className="w-48 rounded-lg p-1">
-              <DropdownMenuItem
-                className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
-                onClick={handleRegenerate}
-              >
-                Tạo lại lịch
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="w-full rounded-lg px-4 py-2 text-slate-700 hover:bg-slate-50 focus:bg-slate-50"
-                onClick={() => setShowExtraModal(true)}
-              >
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setShowExtraModal(true)}>
+                <CalendarPlus className="h-5 w-5" aria-hidden="true" />
                 Thêm buổi bổ sung
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleRegenerate}>
+                <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                Tạo lại lịch
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-sm text-slate-600">
-              <tr>
-                <th className="px-4 py-3 rounded-tl-xl font-semibold">Ngày</th>
-                <th className="px-4 py-3 font-semibold">Giờ</th>
-                <th className="px-4 py-3 font-semibold">Nội dung</th>
-                <th className="px-4 py-3 font-semibold">Loại</th>
-                <th className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th className="px-4 py-3 rounded-tr-xl font-semibold text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="soft-card overflow-hidden">
+          <Table className="min-w-[820px]">
+            <TableHeader>
+              <TableRow>
+                {["Nội dung", "Ngày giờ", "Loại", "Trạng thái"].map((head) => (
+                  <TableHead key={head}>{head}</TableHead>
+                ))}
+                <TableHead>
+                  <span className="sr-only">Thao tác</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sessions.map((session) => (
-                <tr key={session.sessionId} className="border-b border-border hover:bg-slate-50/50 transition-colors">
-                  <td className="px-4 py-4 font-medium text-slate-900">
-                    {new Date(session.sessionDate).toLocaleDateString("vi-VN")}
-                  </td>
-                  <td className="px-4 py-4">
-                    <TimeWithDuration 
-                      startTime={session.startTime} 
-                      endTime={session.endTime} 
-                    />
-                  </td>
-                  <td className="px-4 py-4">
-                    {session.lessonPlanTitle || <span className="text-slate-500 italic">Chưa chọn nội dung</span>}
-                  </td>
-                  <td className="px-4 py-4">
-                    <SessionTypeBadge type={session.sessionType} />
-                  </td>
-                  <td className="px-4 py-4">
+                <TableRow key={session.sessionId}>
+                  <TableCell className="font-semibold text-slate-900">
+                    {session.lessonPlanTitle || <span className="font-normal text-slate-600">Chưa chọn nội dung</span>}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {session.sessionDate.slice(0, 10).split("-").reverse().join("/")}
+                    <span className="block text-slate-600">
+                      {formatTimeFromDB(session.startTime)}
+                      {session.endTime ? ` - ${formatTimeFromDB(session.endTime)}` : ""}
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {session.sessionType === "NORMAL" ? "Theo lộ trình" : "Bổ sung"}
+                  </TableCell>
+                  <TableCell>
                     <StatusSelect
                       status={session.status}
                       disabled={updatingStatusId === session.sessionId}
                       onChange={(status) => handleStatusChange(session, status)}
                     />
-                  </td>
-                  <td className="px-4 py-4 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <SessionMenu
                       session={session}
                       onAttendance={() => setAttendanceSession(session)}
@@ -549,11 +463,11 @@ export default function ClassSessionsView({ classId, lessonPlanCount = 0 }: Clas
                       }}
                       onDelete={() => handleDelete(session.sessionId)}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
 

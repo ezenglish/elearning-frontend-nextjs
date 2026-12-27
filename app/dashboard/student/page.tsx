@@ -28,7 +28,7 @@ export default function StudentDashboardPage() {
     <DashboardLayout
       requiredRole="student"
       roleLabel="Học viên"
-      title="Trung tâm học tập"
+      title="Tổng quan"
       subtitle="Theo dõi tiến độ và tiếp tục lộ trình của bạn."
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
@@ -45,18 +45,16 @@ export default function StudentDashboardPage() {
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
         <StatCard label="Lớp đang học" value={String(classes.data?.length ?? "–")} />
         <StatCard
           label="Chuyên cần"
           value={data?.markedSessions ? `${data.attendedSessions}/${data.markedSessions}` : "–"}
           hint={data?.markedSessions === 0 ? "Chưa có buổi nào được điểm danh" : "Số buổi có mặt / đã điểm danh"}
-          accent="emerald"
         />
         <StatCard
           label="Bài tập chưa nộp"
           value={data ? String(homework.length) : "–"}
-          accent="amber"
         />
         <StatCard
           label="Bài thi gần nhất"
@@ -68,7 +66,6 @@ export default function StudentDashboardPage() {
               : "–"
           }
           hint={data?.lastExam ? undefined : "Bạn chưa thi thử đủ 7 Part"}
-          accent="violet"
         />
       </div>
 
@@ -77,7 +74,7 @@ export default function StudentDashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="soft-card p-5 sm:p-6">
+        <section className="soft-card p-6">
           <h2 className="text-lg font-bold text-slate-900">Bài tập chưa nộp</h2>
           {homework.length ? (
             <ul className="mt-3 divide-y divide-border">
@@ -107,7 +104,7 @@ export default function StudentDashboardPage() {
           )}
         </section>
 
-        <section className="soft-card p-5 sm:p-6">
+        <section className="soft-card p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-slate-900">Lịch học sắp tới</h2>
             <Link href="/dashboard/student/schedule" className="ui-btn ui-btn-link">
@@ -124,7 +121,7 @@ export default function StudentDashboardPage() {
                   <span className="font-medium text-slate-900">
                     {s.lessonTitle || s.className}
                     {s.status === "CANCELLED" ? (
-                      <span className="ml-2 text-xs font-semibold text-red-700">Đã hủy</span>
+                      <span className="ui-badge ml-2 bg-red-50 text-red-700">Đã hủy</span>
                     ) : null}
                   </span>
                   <span className="shrink-0 text-right text-sm tabular-nums text-slate-600">

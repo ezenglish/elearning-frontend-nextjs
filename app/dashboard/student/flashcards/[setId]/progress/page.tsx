@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
@@ -82,7 +80,14 @@ export default function ProgressPage({ params }: PageProps) {
   );
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Tiến độ" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title="Tiến độ học bộ thẻ"
+      subtitle={"Thống kê học tập và 100 lượt trả lời gần nhất."}
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
         <div role="status" className="mx-auto max-w-4xl space-y-4">
           <span className="sr-only">Đang tải...</span>
@@ -91,15 +96,6 @@ export default function ProgressPage({ params }: PageProps) {
         </div>
       ) : (
         <div className="space-y-6">
-          <div>
-            <Link href={`/dashboard/student/flashcards/${setId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover">
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Về bộ thẻ
-                </Link>
-            <h2 className="mt-2 text-3xl font-bold text-slate-900">Tiến độ học bộ thẻ</h2>
-            <p className="mt-1 text-sm text-slate-500">Thống kê học tập và 100 lượt trả lời gần nhất.</p>
-          </div>
-
           {loadError ? (
             <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
           ) : null}
@@ -111,14 +107,14 @@ export default function ProgressPage({ params }: PageProps) {
               ["Cần ôn lại", progress?.need_review ?? "–"],
               ["Tỉ lệ đúng", progress ? `${Number(progress.accuracy)}%` : "–"],
             ].map(([label, value]) => (
-              <div key={label} className="soft-card p-5 ">
-                <p className="text-xs font-bold text-slate-500">{label}</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{value}</p>
+              <div key={label} className="soft-card p-5">
+                <p className="text-sm text-slate-600">{label}</p>
+                <p className="mt-1 text-[1.75rem] font-bold leading-9 tabular-nums text-slate-900">{value}</p>
               </div>
             ))}
           </div>
 
-          <section className="soft-card p-6 ">
+          <section>
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <h2 className="text-lg font-bold text-slate-900">Lịch sử học</h2>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -132,18 +128,26 @@ export default function ProgressPage({ params }: PageProps) {
               </div>
             </div>
 
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="text-xs text-slate-500">
-                  <tr><th className="py-3">Ngày</th><th>Từ</th><th>Cách học</th><th>Kết quả</th></tr>
+            <div className="soft-card mt-4 overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left">
+                <thead className="bg-slate-50 text-sm text-slate-600">
+                  <tr>
+                    {["Từ", "Ngày", "Cách học", "Kết quả"].map((label) => (
+                      <th key={label} className="px-5 py-3 font-semibold">{label}</th>
+                    ))}
+                  </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {filteredHistory.map((item) => (
                     <tr key={item.history_id} className="text-slate-700">
-                      <td className="py-3">{new Date(item.created_at).toLocaleDateString("vi-VN")}</td>
-                      <td>{item.study_terms.term}</td>
-                      <td>{MODE_LABELS[item.study_mode] ?? item.study_mode}</td>
-                      <td className={item.is_correct ? "text-emerald-800" : "text-red-700"}>{item.is_correct ? "Đúng" : "Sai"}</td>
+                      <td className="px-5 py-3 font-semibold text-slate-900">{item.study_terms.term}</td>
+                      <td className="px-5 py-3">{new Date(item.created_at).toLocaleDateString("vi-VN")}</td>
+                      <td className="px-5 py-3">{MODE_LABELS[item.study_mode] ?? item.study_mode}</td>
+                      <td className="px-5 py-3">
+                        <span className={`ui-badge ${item.is_correct ? "bg-emerald-50 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                          {item.is_correct ? "Đúng" : "Sai"}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                   {!filteredHistory.length && <tr><td colSpan={4} className="py-8 text-center text-slate-500">Chưa có lịch sử học.</td></tr>}

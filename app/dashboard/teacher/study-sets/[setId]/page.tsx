@@ -1,10 +1,9 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronLeft, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { useEffect, useState, use } from "react";
-import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import SortableFlashcardItem from "@/components/teacher/flashcard/SortableFlashcardItem";
@@ -30,6 +29,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { flashcardService } from "@/services/flashcard";
+
+const BACK = { label: "Tất cả bộ thẻ", href: "/dashboard/teacher/study-sets" };
 
 export default function ManageFlashcardsPage({ params }: { params: Promise<{ setId: string }> }) {
   // Use React.use to unwrap params
@@ -72,30 +73,25 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
     } catch (error) {
       console.error("Failed to fetch data", error);
       setLoadError(
-        getApiErrorMessage(error, "Không thể tải study set. Vui lòng thử lại.")
+        getApiErrorMessage(error, "Không thể tải bộ thẻ. Vui lòng thử lại.")
       );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      setFlashcards((items) => {
-        const oldIndex = items.findIndex(item => item.term_id === active.id);
-        const newIndex = items.findIndex(item => item.term_id === over.id);
-        
-        const newItems = arrayMove(items, oldIndex, newIndex);
-        
-        // Update order_index
-        return newItems.map((item, index) => ({
-          ...item,
-          order_index: index + 1
-        }));
-      });
-      // In real app, make API call to save new order
+  // Shown at once, then saved.
+  const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = flashcards.findIndex((item) => item.term_id === active.id);
+    const to = flashcards.findIndex((item) => item.term_id === over.id);
+    const next = arrayMove(flashcards, from, to).map((item, index) => ({ ...item, order_index: index + 1 }));
+    setFlashcards(next);
+    try {
+      await flashcardService.reorderFlashcards(setId, next.map((item) => item.term_id));
+    } catch (error) {
+      setFlashcards(flashcards);
+      notify.error(getApiErrorMessage(error, "Chưa lưu được thứ tự. Vui lòng thử lại."));
     }
   };
 
@@ -107,28 +103,28 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         setFlashcards(prev => prev.map(c => 
           c.term_id === editingCard.term_id ? { ...c, ...data } as Flashcard : c
         ));
-        notify.success("Đã cập nhật flashcard.");
+        notify.success("Đã lưu từ.");
       } else {
         // Create
         const newCardData = await flashcardService.addFlashcard(setId, data as Omit<Flashcard, "term_id" | "order_index">);
         setFlashcards(prev => [...prev, newCardData]);
-        notify.success("Đã thêm flashcard.");
+        notify.success("Đã thêm từ.");
       }
       setIsModalOpen(false);
       setEditingCard(null);
     } catch (error) {
       console.error("Failed to save flashcard", error);
       notify.error(
-        getApiErrorMessage(error, "Không thể lưu flashcard. Vui lòng thử lại.")
+        getApiErrorMessage(error, "Không thể lưu từ. Vui lòng thử lại.")
       );
     }
   };
 
   const handleDeleteFlashcard = async (termId: string) => {
     const confirmed = await confirm({
-      title: "Xóa flashcard?",
-      description: "Bạn có chắc chắn muốn xóa flashcard này? Thao tác này không thể hoàn tác.",
-      confirmLabel: "Xóa flashcard",
+      title: "Xóa từ này?",
+      description: "Tiến độ học từ này của học viên cũng mất. Thao tác này không thể hoàn tác.",
+      confirmLabel: "Xóa từ",
       cancelLabel: "Hủy",
       variant: "danger",
     });
@@ -140,11 +136,11 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         ...c,
         order_index: i + 1
       })));
-      notify.success("Đã xóa flashcard.");
+      notify.success("Đã xóa từ.");
     } catch (error) {
       console.error("Failed to delete flashcard", error);
       notify.error(
-        getApiErrorMessage(error, "Không thể xóa flashcard. Vui lòng thử lại.")
+        getApiErrorMessage(error, "Không thể xóa từ. Vui lòng thử lại.")
       );
     }
   };
@@ -165,6 +161,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
         requiredRole="teacher"
         roleLabel="Giảng viên"
         title="Bộ thẻ"
+        back={BACK}
         sidebarItems={TEACHER_SIDEBAR_ITEMS}
       >
         <div role="status" className="space-y-4">
@@ -181,46 +178,38 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
       requiredRole="teacher"
       roleLabel="Giảng viên"
       title={studySet?.title ?? "Bộ thẻ"}
-      subtitle={studySet?.description || undefined}
+      subtitle={loadError ? undefined : `${flashcards.length} từ trong bộ thẻ`}
+      back={BACK}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
+      actions={loadError ? null : (
+        <>
+          <button type="button" onClick={() => setIsImportModalOpen(true)} className="ui-btn ui-btn-outline">
+            <Upload className="h-5 w-5" aria-hidden="true" />
+            Nhập từ Excel
+          </button>
+          <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-primary">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            Thêm từ
+          </button>
+        </>
+      )}
     >
-      <div className="max-w-5xl space-y-6">
+      <div className="space-y-6">
         {loadError ? (
           <ErrorState message={loadError} onRetry={() => fetchData()} />
         ) : null}
-        <div>
-          <Link
-            href="/dashboard/teacher/study-sets"
-            className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-            Tất cả bộ thẻ
-          </Link>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-semibold text-slate-900">{flashcards.length} từ trong bộ thẻ</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => setIsImportModalOpen(true)} className="ui-btn ui-btn-outline">
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                Nhập từ Excel
-              </button>
-              <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-primary">
-                <Plus className="h-5 w-5" aria-hidden="true" />
-                Thêm từ
-              </button>
-            </div>
-          </div>
-        </div>
+        {studySet?.description ? <p className="max-w-3xl text-slate-600">{studySet.description}</p> : null}
 
-        {flashcards.length === 0 ? (
+        {loadError ? null : flashcards.length === 0 ? (
           <div className="soft-card px-6 py-14 text-center">
             <p className="font-bold text-slate-900">Bộ thẻ chưa có từ nào</p>
             <p className="mt-1 text-slate-600">Thêm từng từ hoặc nhập cả danh sách từ file Excel.</p>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex justify-between items-center px-1">
-              <h2 className="text-lg font-semibold text-slate-800">Danh sách từ</h2>
-              <span className="text-sm text-slate-500">Kéo để đổi thứ tự</span>
+            <div className="flex justify-between items-center">
+              <h2 className="text-lg font-bold text-slate-900">Danh sách từ</h2>
+              <span className="text-sm text-slate-600">Kéo để đổi thứ tự</span>
             </div>
             
             <DndContext 
@@ -232,7 +221,7 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
                 items={flashcards.map(f => f.term_id)}
                 strategy={verticalListSortingStrategy}
               >
-                <div className="space-y-3">
+                <div className="soft-card divide-y divide-border overflow-hidden">
                   {flashcards.map(card => (
                     <SortableFlashcardItem
                       key={card.term_id}
@@ -245,15 +234,10 @@ export default function ManageFlashcardsPage({ params }: { params: Promise<{ set
               </SortableContext>
             </DndContext>
             
-            <div className="pt-6 pb-20 flex justify-center border-t border-slate-200 mt-8">
-              <button
-                onClick={openCreateModal}
-                className="ui-btn ui-btn-outline w-full max-w-sm"
-              >
-                <Plus className="h-5 w-5" aria-hidden="true" />
-                Thêm từ khác
-              </button>
-            </div>
+            <button type="button" onClick={openCreateModal} className="ui-btn ui-btn-outline">
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Thêm từ khác
+            </button>
           </div>
         )}
       </div>

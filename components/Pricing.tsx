@@ -22,8 +22,8 @@ type ToeicPlan = {
 const plans: ToeicPlan[] = [
   {
     name: "TOEIC Cơ Bản",
-    audience: "Mất gốc / Người mới bắt đầu",
-    duration: "42 buổi (14 + 4 + 24) + 5 buổi thi thử",
+    audience: "Mất gốc, người mới bắt đầu",
+    duration: "42 buổi (14 + 4 + 24) và 5 buổi thi thử",
     price: "7.500.000đ",
     note: "Lộ trình nền tảng giúp bạn xây gốc chắc và làm quen đề thi TOEIC.",
     cta: "Đăng ký ngay",
@@ -37,8 +37,8 @@ const plans: ToeicPlan[] = [
   },
   {
     name: "TOEIC 1 Kèm 1",
-    audience: "Muốn tăng điểm nhanh / cá nhân hóa",
-    duration: "42 buổi cá nhân hóa + 5 mock tests",
+    audience: "Muốn tăng điểm nhanh",
+    duration: "42 buổi cá nhân hóa và 5 bài thi thử",
     oldPrice: "7.500.000đ",
     price: "4.500.000đ",
     note: "Giảng viên theo sát 1-1, tối ưu tốc độ tiến bộ theo điểm mục tiêu.",
@@ -54,7 +54,7 @@ const plans: ToeicPlan[] = [
   {
     name: "TOEIC 1 Kèm 1 Ưu Đãi",
     audience: "Người đăng ký đầu tiên",
-    duration: "42 buổi 1-1 + 5 mock tests ưu tiên lịch đẹp",
+    duration: "42 buổi 1-1 và 5 bài thi thử, ưu tiên lịch đẹp",
     oldPrice: "7.500.000đ",
     price: "4.500.000đ",
     badge: "Ưu đãi giới hạn",
@@ -72,27 +72,27 @@ const plans: ToeicPlan[] = [
 
 export default function Pricing() {
   return (
-    <section id="khoa-hoc" className="section-spacing scroll-mt-20 border-y border-border bg-slate-50">
+    <section id="khoa-hoc" className="section-spacing scroll-mt-20 bg-white">
       <div className="section-container">
-        <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">
           Khóa học TOEIC và học phí
         </h2>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          Lựa chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
+        <p className="mt-2 max-w-2xl text-slate-600">
+          Chọn lộ trình phù hợp với mục tiêu điểm số và ngân sách của bạn.
         </p>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid items-start gap-6 lg:grid-cols-3">
           {plans.map((plan) => {
-            const ctaClass = `mt-6 h-12 w-full ${plan.highlight ? "btn-primary" : "btn-secondary"}`;
+            const ctaClass = `ui-btn mt-6 w-full ${plan.highlight ? "ui-btn-primary" : "ui-btn-outline"}`;
             return (
               <article
                 key={plan.name}
                 className={`flex flex-col rounded-2xl bg-white p-6 ${
-                  plan.highlight ? "border-2 border-primary" : "border border-border"
+                  plan.highlight ? "border border-primary ring-1 ring-primary" : "border border-border"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xl font-bold text-slate-900">{plan.name}</h3>
+                  <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
                   {plan.badge ? (
                     <span className="ui-badge bg-amber-100 text-amber-900">{plan.badge}</span>
                   ) : null}
@@ -100,7 +100,7 @@ export default function Pricing() {
                 <p className="mt-1 text-sm text-slate-600">{plan.audience}</p>
 
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-3">
-                  <span className="text-3xl font-bold tracking-tight text-slate-900">{plan.price}</span>
+                  <span className="text-[1.75rem] font-bold leading-9 text-slate-900">{plan.price}</span>
                   {plan.oldPrice ? (
                     <s className="text-slate-500">
                       <span className="sr-only">Giá gốc </span>

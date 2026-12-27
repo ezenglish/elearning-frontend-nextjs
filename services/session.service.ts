@@ -76,6 +76,7 @@ function normalizeSession(raw: Record<string, unknown>, index: number): CourseSe
       raw.materials_count ??
       raw.material_count ??
       raw.materialsCount ??
+      (raw._count as { lesson_plan_materials?: number } | undefined)?.lesson_plan_materials ??
       0
     ),
 

@@ -1,4 +1,5 @@
 import api from "@/lib/axios";
+import { storage } from "@/lib/storage";
 import {
   LoginRequest,
   LoginResponse,
@@ -9,6 +10,12 @@ import {
 export const authService = {
   login: async (payload: LoginRequest): Promise<LoginResponse> => {
     const res = await api.post("/auth/login", payload);
+    return res.data;
+  },
+
+  /** The account name is the e-mail address, as with Google sign-in. */
+  register: async (payload: { full_name: string; email: string; password: string }): Promise<LoginResponse> => {
+    const res = await api.post("/auth/register", { ...payload, username: payload.email.slice(0, 50) });
     return res.data;
   },
 
@@ -40,6 +47,8 @@ export const authService = {
   },
 
   changePassword: async (currentPassword: string, newPassword: string) => {
-    await api.post("/auth/change-password", { currentPassword, newPassword });
+    const res = await api.post("/auth/change-password", { currentPassword, newPassword });
+    // The old token stops working together with the old password.
+    storage.setToken(res.data.access_token);
   },
 };

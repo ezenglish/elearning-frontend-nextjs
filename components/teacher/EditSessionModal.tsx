@@ -231,6 +231,7 @@ export default function EditSessionModal({
 
   return (
     <FullscreenModal
+      width={680}
       title="Chỉnh sửa buổi học"
       subtitle={
         session.sessionType === "EXTRA"
@@ -247,12 +248,12 @@ export default function EditSessionModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="edit-class-session-date"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Ngày <span className="text-red-700">*</span>
                 </label>
@@ -266,7 +267,7 @@ export default function EditSessionModal({
                   className={inputClass("sessionDate")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("sessionDate")}
                 </p>
               </div>
@@ -275,7 +276,7 @@ export default function EditSessionModal({
                 <div>
                   <label
                     htmlFor="edit-class-session-start"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ bắt đầu <span className="text-red-700">*</span>
                   </label>
@@ -289,14 +290,14 @@ export default function EditSessionModal({
                     className={inputClass("startTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("startTime")}
                   </p>
                 </div>
                 <div>
                   <label
                     htmlFor="edit-class-session-end"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ kết thúc
                   </label>
@@ -310,7 +311,7 @@ export default function EditSessionModal({
                     className={inputClass("endTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("endTime")}
                   </p>
                 </div>
@@ -319,9 +320,9 @@ export default function EditSessionModal({
               <div>
                 <label
                   htmlFor="edit-class-session-meeting-url"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Meeting Link
+                  Link học trực tuyến
                 </label>
                 <input
                   id="edit-class-session-meeting-url"
@@ -329,12 +330,12 @@ export default function EditSessionModal({
                   value={form.meetingUrl}
                   onChange={(e) => updateField("meetingUrl", e.target.value)}
                   onBlur={() => touch("meetingUrl")}
-                  placeholder="https://meet.google.com/..."
+                  placeholder="https://meet.google.com/"
                   aria-invalid={Boolean(fieldError("meetingUrl")) || undefined}
                   className={inputClass("meetingUrl")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("meetingUrl")}
                 </p>
               </div>
@@ -342,7 +343,7 @@ export default function EditSessionModal({
               <div>
                 <label
                   htmlFor="edit-class-session-room"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Phòng
                 </label>
@@ -360,8 +361,8 @@ export default function EditSessionModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}
@@ -375,7 +376,7 @@ export default function EditSessionModal({
               disabled={loading}
               className="ui-btn ui-btn-primary"
             >
-              {loading ? "Đang xử lý..." : "Lưu"}
+              {loading ? "Đang xử lý..." : "Lưu thay đổi"}
             </button>
           </div>
         </div>

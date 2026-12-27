@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import AuthCard from "@/components/auth/AuthCard";
 import AuthCentered from "@/components/auth/AuthCentered";
 import AuthInput from "@/components/auth/AuthInput";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -51,17 +50,17 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthCentered title="Đặt lại mật khẩu" subtitle="Chọn mật khẩu mới cho tài khoản của bạn.">
-      <AuthCard>
         {done ? (
-          <p role="status" className="text-sm leading-6 text-slate-600">
+          <p role="status" className="mb-6 text-center text-slate-600">
             Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.
           </p>
         ) : (
-          <form method="post" onSubmit={onSubmit} noValidate>
+          <form method="post" className="mb-2 space-y-5" onSubmit={onSubmit} noValidate>
             <AuthInput
               id="password"
               type="password"
               label="Mật khẩu mới"
+              placeholder="Tối thiểu 8 ký tự"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
@@ -82,21 +81,18 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={saving || !hydrated}
-              className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
+              className="ui-btn ui-btn-primary w-full"
             >
               {saving ? "Đang lưu..." : "Đặt lại mật khẩu"}
             </button>
           </form>
         )}
-        <p className="mt-6 text-center text-sm text-slate-600">
-          <Link
-            href={done ? "/login" : "/forgot-password"}
-            className="font-semibold text-blue-600 transition hover:text-blue-700"
-          >
-            {done ? "Đăng nhập" : "Yêu cầu liên kết mới"}
-          </Link>
-        </p>
-      </AuthCard>
+        <Link
+          href={done ? "/login" : "/forgot-password"}
+          className={`ui-btn ${done ? "ui-btn-primary" : "ui-btn-ghost"} w-full`}
+        >
+          {done ? "Đăng nhập" : "Yêu cầu liên kết mới"}
+        </Link>
     </AuthCentered>
   );
 }

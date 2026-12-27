@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { LogOut } from "lucide-react";
+import Modal from "@/components/ui/modal";
 import { formatClock } from "@/lib/exam-room";
 
 /** Leaving an exam: the clock keeps running, so say so before the student goes. */
@@ -26,13 +27,15 @@ export function LeaveExamDialog({
   onLeave: () => void;
   onSubmit: () => void;
 }) {
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={(next) => !leaving && onOpenChange(next)}>
-      <DialogContent className="max-w-md" aria-label="Thoát bài thi?">
-        <DialogHeader>
-          <DialogTitle>Thoát bài thi?</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-2 text-sm leading-6 text-slate-600">
+    <Modal
+      title="Thoát bài thi?"
+      icon={LogOut}
+      tone="amber"
+      onClose={() => !leaving && onOpenChange(false)}
+    >
+        <div className="space-y-2 text-slate-600">
           <p>
             Bạn đã làm {answered}/{total} câu, còn{" "}
             <strong className="tabular-nums text-slate-900">{formatClock(timeLeft)}</strong>.
@@ -54,18 +57,17 @@ export function LeaveExamDialog({
             </p>
           )}
         </div>
-        <div className="flex flex-col gap-2">
-          <Button className="h-11" onClick={() => onOpenChange(false)} disabled={leaving}>
+        <div className="mt-5 flex flex-col gap-3">
+          <Button onClick={() => onOpenChange(false)} disabled={leaving}>
             Ở lại làm tiếp
           </Button>
-          <Button variant="outline" className="h-11" onClick={onLeave} disabled={leaving}>
+          <Button variant="outline" onClick={onLeave} disabled={leaving}>
             {leaving ? "Đang thoát..." : "Thoát, làm tiếp sau"}
           </Button>
-          <Button variant="ghost" className="h-11" onClick={onSubmit} disabled={leaving}>
+          <Button variant="ghost" onClick={onSubmit} disabled={leaving}>
             Nộp bài và xem kết quả
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

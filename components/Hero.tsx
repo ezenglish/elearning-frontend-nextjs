@@ -1,31 +1,26 @@
 import Link from "next/link";
-import SampleQuestion from "@/components/SampleQuestion";
 
 export default function Hero() {
   return (
-    <section className="border-b border-border bg-white">
-      <div className="section-container grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:py-20">
-        <div>
-          <h1 className="text-[2rem] font-bold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl">
-            <span className="block">Học tiếng Anh nhanh hơn,</span>{" "}
-            <span className="block">giao tiếp tự tin hơn</span>
+    <section className="bg-blue-950 text-white">
+      <div className="section-container py-12 text-center sm:py-20 lg:py-24">
+        <div className="mx-auto max-w-3xl">
+          <h1 className="text-4xl font-bold leading-tight sm:text-[3.25rem] sm:leading-[3.875rem]">
+            Học tiếng Anh nhanh hơn, giao tiếp tự tin hơn
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Học theo lớp với giảng viên, luyện đủ 7 part TOEIC và ôn từ vựng mỗi
-            ngày, tất cả trong một tài khoản.
+          <p className="mx-auto mt-5 max-w-xl text-blue-100 sm:text-lg">
+            Học theo lớp với giảng viên, luyện đủ 7 Part TOEIC và ôn từ vựng mỗi ngày, tất cả trong một
+            tài khoản.
           </p>
-
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/register" className="btn-primary h-12 px-6 text-base">
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/register" className="ui-btn ui-btn-primary">
               Bắt đầu ngay hôm nay
             </Link>
-            <Link href="/#khoa-hoc" className="btn-secondary h-12 px-6 text-base">
+            <Link href="/#khoa-hoc" className="ui-btn bg-white text-slate-900 hover:bg-primary-light">
               Xem khóa học và học phí
             </Link>
           </div>
         </div>
-
-        <SampleQuestion />
       </div>
     </section>
   );

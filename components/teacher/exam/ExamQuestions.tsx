@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Tags, Upload } from "lucide-react";
 import DataState from "@/components/dashboard/DataState";
 import { QuestionContentDialog } from "@/components/teacher/exam/QuestionContentDialog";
 import { SkillsDialog } from "@/components/teacher/exam/SkillsDialog";
@@ -92,10 +92,13 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setDialog("skills")}>
+          <Button variant="outline" size="sm" onClick={() => setDialog("skills")}>
+            <Tags className="h-[18px] w-[18px]" aria-hidden="true" />
             Danh sách dạng câu
           </Button>
-          <Button onClick={() => setDialog("supplement")}>Nhập bổ sung từ Excel</Button>
+          <Button variant="outline" size="sm" onClick={() => setDialog("supplement")}>
+            <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
+            Nhập bổ sung từ Excel</Button>
         </div>
       </div>
 
@@ -117,7 +120,7 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-primary-light px-4 py-2.5">
         <label className="flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-900">
           <input
             type="checkbox"
@@ -144,6 +147,7 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
               ))}
             </select>
             <Button
+              size="sm"
               disabled={busy || !bulkSkill}
               onClick={() => setSkill([...selected], bulkSkill === "none" ? null : bulkSkill)}
             >
@@ -174,7 +178,7 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
                 <span className="line-clamp-2 block text-slate-900">
                   <strong>{question.question_no}.</strong> {question.question_text || question.group_title || "Câu nghe"}
                 </span>
-                <span className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-slate-600">
+                <span className="mt-1.5 flex flex-wrap gap-2">
                   <Mark done={hasExplanation(question)} label="lời giải" />
                   <Mark done={hasTranslation(question)} label="bản dịch" />
                 </span>
@@ -197,6 +201,7 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
               </select>
               <Button
                 variant="outline"
+                size="sm"
                 aria-label={`Sửa lời giải và bản dịch câu ${question.question_no}`}
                 onClick={() => setEditing(question)}
               >
@@ -230,11 +235,11 @@ export function ExamQuestions({ assignmentId, title }: { assignmentId: string; t
 
 function Mark({ done, label }: { done: boolean; label: string }) {
   return done ? (
-    <span className="inline-flex items-center gap-1 text-green-800">
+    <span className="ui-badge bg-emerald-50 text-emerald-800">
       <Check className="h-4 w-4" aria-hidden="true" />
       Có {label}
     </span>
   ) : (
-    <span>Chưa có {label}</span>
+    <span className="ui-badge bg-slate-100 text-slate-700">Chưa có {label}</span>
   );
 }

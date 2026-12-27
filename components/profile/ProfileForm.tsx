@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Field from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { storage } from "@/lib/storage";
 import { notify } from "@/lib/notify";
@@ -37,55 +40,6 @@ function validateProfile(form: FormState): Partial<Record<keyof FormState, strin
     next.phone = "Số điện thoại chưa đúng định dạng.";
   }
   return next;
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
-      {children}
-      <span className="mt-1.5 block min-h-5 text-sm text-red-700">{error ?? ""}</span>
-    </label>
-  );
-}
-
-function Input({
-  value,
-  onChange,
-  onBlur,
-  type = "text",
-  readOnly = false,
-  placeholder,
-  invalid = false,
-}: {
-  value: string;
-  onChange?: (value: string) => void;
-  onBlur?: () => void;
-  type?: string;
-  readOnly?: boolean;
-  placeholder?: string;
-  invalid?: boolean;
-}) {
-  return (
-    <input
-      type={type}
-      value={value}
-      readOnly={readOnly}
-      onChange={(event) => onChange?.(event.target.value)}
-      onBlur={onBlur}
-      placeholder={placeholder}
-      aria-invalid={invalid || undefined}
-      className={`ui-field h-12 ${readOnly ? "bg-slate-100 text-slate-600" : ""}`}
-    />
-  );
 }
 
 export default function ProfileForm({ email }: { email: string }) {
@@ -163,11 +117,8 @@ export default function ProfileForm({ email }: { email: string }) {
   };
 
   return (
-    <section className="soft-card p-5 sm:p-6">
-      <h2 className="text-xl font-bold tracking-tight text-slate-900">Cập nhật hồ sơ</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Thông tin này giúp trung tâm liên hệ và hỗ trợ bạn.
-      </p>
+    <section className="soft-card p-6">
+      <h2 className="text-lg font-bold text-slate-900">Cập nhật hồ sơ</h2>
 
       {status === "loading" ? (
         <div className="mt-6 h-64 animate-pulse rounded-xl bg-slate-200" />
@@ -183,54 +134,53 @@ export default function ProfileForm({ email }: { email: string }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <Field label="Họ và tên" error={fieldError("fullName")}>
               <Input
                 value={form.fullName}
-                onChange={(v) => update("fullName", v)}
-                invalid={Boolean(fieldError("fullName"))}
+                onChange={(event) => update("fullName", event.target.value)}
+                aria-invalid={Boolean(fieldError("fullName")) || undefined}
               />
-            </Field>
-            <Field label="Email">
-              <Input value={email} readOnly />
             </Field>
             <Field label="Số điện thoại" error={fieldError("phone")}>
               <Input
+                type="tel"
                 value={form.phone}
-                onChange={(v) => update("phone", v)}
-                invalid={Boolean(fieldError("phone"))}
-                placeholder="VD: 0901 234 567"
+                onChange={(event) => update("phone", event.target.value)}
+                aria-invalid={Boolean(fieldError("phone")) || undefined}
+                placeholder="Nhập số điện thoại"
               />
             </Field>
+            <Field label="Email">
+              <Input value={email} readOnly className="bg-slate-100 text-slate-600" />
+            </Field>
             <Field label="Quốc gia">
-              <Input value={form.country} onChange={(v) => update("country", v)} />
+              <Input value={form.country} onChange={(event) => update("country", event.target.value)} />
+            </Field>
+            <Field label="Giới thiệu bản thân" className="sm:col-span-2">
+              <Textarea
+                value={form.bio}
+                onChange={(event) => update("bio", event.target.value)}
+                rows={4}
+                maxLength={2000}
+                placeholder="Mục tiêu hoặc thói quen học tập của bạn"
+              />
             </Field>
           </div>
 
-          <Field label="Giới thiệu bản thân">
-            <textarea
-              value={form.bio}
-              onChange={(event) => update("bio", event.target.value)}
-              rows={4}
-              maxLength={2000}
-              className="ui-field py-3"
-              placeholder="Chia sẻ mục tiêu hoặc thói quen học tập của bạn..."
-            />
-          </Field>
-
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={onSave}
               disabled={isSaving || !isDirty}
-              className="ui-btn ui-btn-primary ui-btn-lg"
+              className="ui-btn ui-btn-primary"
             >
               {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className="ui-btn ui-btn-outline ui-btn-lg"
+              className="ui-btn ui-btn-outline"
             >
               Hủy bỏ
             </button>

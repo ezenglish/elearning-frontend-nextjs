@@ -2,20 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CheckCircle,
-  Clock,
-  HelpCircle,
-  History,
-  Pencil,
-  Play,
-  RotateCcw,
-  Timer,
-  Trash2,
-  Trophy,
-  X,
-} from "lucide-react";
+import { History, RotateCcw, Trash2, X } from "lucide-react";
 import { TestModeModal } from "@/components/practice/TestModeModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +24,8 @@ function getStatusLabel(status: string): string {
     default: return status;
   }
 }
+
+const isDone = (item: TestHistoryItem) => item.status === "completed" || item.status === "auto_submitted";
 
 /** What a test card needs; both test lists of the API carry it. */
 export interface TestCard {
@@ -88,55 +77,78 @@ function HistoryPanel({ history, onClose, bookId, testId, openWrongCount }: {
   };
 
   const renderItem = (item: TestHistoryItem) => (
-    <div key={item.attempt_id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100/80">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Badge className={`text-xs font-medium rounded-full px-3 ${item.status === "completed" || item.status === "auto_submitted" ? "bg-emerald-50 text-emerald-700 border-0" : item.status === "abandoned" ? "bg-gray-50 text-gray-600 border-0" : "bg-amber-50 text-amber-700 border-0"}`}>
+    <li key={item.attempt_id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+          {getAttemptLabel(item.mode, item.selected_parts, item.skill_name)}
+          {isDone(item) ? null : (
+            <Badge className={`border-0 ${item.status === "abandoned" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-800"}`}>
               {getStatusLabel(item.status)}
             </Badge>
-            <span className="text-sm text-slate-600">{getAttemptLabel(item.mode, item.selected_parts, item.skill_name)}</span>
-          </div>
-          {(item.status === "completed" || item.status === "auto_submitted") && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
-              {isExamMode(item.mode) && (
-                <span className="flex items-center gap-1.5"><HelpCircle className="h-3.5 w-3.5 text-slate-500" />{item.total_correct ?? 0}/{questionsInParts(item.selected_parts)} câu</span>
-              )}
-              <span className="flex items-center gap-1.5"><CheckCircle className="h-3.5 w-3.5 text-emerald-500" />{item.total_correct ?? 0} đúng</span>
-              {item.score !== undefined && item.score !== null && <span className="flex items-center gap-1.5 font-semibold text-amber-800"><Trophy className="h-3.5 w-3.5 text-amber-500" />{item.score} điểm</span>}
-              {!!item.time_spent_seconds && <span className="flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-slate-500" />{formatDuration(item.time_spent_seconds)}</span>}
-            </div>
           )}
-          {(item.submitted_at || item.started_at) && <div className="text-xs text-slate-500">Cập nhật: {formatDateTime(item.submitted_at || item.started_at!)}</div>}
-        </div>
-        <div className="flex items-center gap-2">
-          {item.status === "in_progress" ? (
-            <Link href={isExamMode(item.mode) ? STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id) : STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id)} className="flex items-center gap-1 min-h-9 text-sm font-semibold text-primary-hover">Tiếp tục<ArrowRight className="h-3 w-3" /></Link>
-          ) : (
-            <>
-              {(item.status === "completed" || item.status === "auto_submitted") && (
-                <Link href={STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, item.attempt_id)} className="flex items-center gap-1 min-h-9 text-sm font-semibold text-primary-hover">Xem kết quả<ArrowRight className="h-3 w-3" /></Link>
-              )}
-              <Button size="sm" variant="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" onClick={() => handleDeleteItem(item)}>
-                <Trash2 className="h-3.5 w-3.5 mr-1" />Xóa
-              </Button>
-            </>
-          )}
-        </div>
+        </p>
+        <p className="text-sm text-slate-600">
+          {[
+            item.submitted_at || item.started_at ? formatDateTime(item.submitted_at || item.started_at!) : "",
+            isDone(item) && item.score !== undefined && item.score !== null ? `${item.score} điểm` : "",
+            isDone(item)
+              ? `đúng ${item.total_correct ?? 0}${isExamMode(item.mode) ? `/${questionsInParts(item.selected_parts)}` : ""} câu`
+              : "",
+            isDone(item) && item.time_spent_seconds ? formatDuration(item.time_spent_seconds) : "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
       </div>
-    </div>
+      <div className="flex items-center gap-2">
+        {item.status === "in_progress" ? (
+          <Link
+            href={
+              isExamMode(item.mode)
+                ? STUDENT_ROUTES.PRACTICE_MOCK_SESSION(bookId, testId, item.attempt_id)
+                : STUDENT_ROUTES.PRACTICE_SESSION(bookId, testId, item.attempt_id)
+            }
+            className="ui-btn ui-btn-primary ui-btn-sm"
+          >
+            Tiếp tục
+          </Link>
+        ) : (
+          <>
+            {isDone(item) ? (
+              <Link
+                href={STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, item.attempt_id)}
+                className="ui-btn ui-btn-outline ui-btn-sm"
+              >
+                Xem kết quả
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              aria-label="Xóa lần làm này"
+              onClick={() => handleDeleteItem(item)}
+              className="ui-btn ui-btn-ghost ui-btn-icon hover:text-red-700"
+            >
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+    </li>
   );
 
   return (
-    <div className="rounded-2xl mt-3 border border-border bg-slate-50 p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="font-semibold text-gray-700 flex items-center gap-2"><History className="h-4 w-4 text-primary" />Lịch sử làm bài</h4>
-        <Button size="icon" variant="ghost" aria-label="Đóng lịch sử" className="h-9 w-9" onClick={onClose}><X className="h-4 w-4 text-slate-500" /></Button>
+    <div className="mt-4 rounded-xl bg-slate-50 p-4 sm:px-5">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="font-semibold text-slate-900">Lịch sử làm bài</h4>
+        <button type="button" aria-label="Đóng lịch sử" onClick={onClose} className="ui-btn ui-btn-ghost ui-btn-icon">
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
       {openWrongCount > 0 && (
         <Button
           variant="outline"
-          className="mb-4 h-11 w-full sm:w-auto"
+          size="sm"
+          className="mt-2 w-full sm:w-auto"
           disabled={opening}
           onClick={() => open({ bookId, testId }, { mode: "retry_wrong" })}
         >
@@ -144,13 +156,10 @@ function HistoryPanel({ history, onClose, bookId, testId, openWrongCount }: {
           Làm lại câu sai ({openWrongCount})
         </Button>
       )}
-      {items.length === 0 ? <p className="text-sm text-slate-500 text-center py-4">Chưa có lịch sử làm bài.</p> : (
-        <div className="space-y-3">
-          {active.length > 0 && <div className="text-xs font-bold text-slate-500 ">Đang làm</div>}
-          {active.map(renderItem)}
-          {past.length > 0 && <div className="text-xs font-bold text-slate-500 pt-2">Lịch sử</div>}
-          {past.map(renderItem)}
-        </div>
+      {items.length === 0 ? (
+        <p className="py-3 text-slate-600">Chưa có lịch sử làm bài.</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-border">{[...active, ...past].map(renderItem)}</ul>
       )}
     </div>
   );
@@ -192,70 +201,39 @@ export function TestItem({ test, bookId }: { test: TestCard; bookId: string }) {
   };
 
   return (
-    <div className="space-y-2">
-      <div className="rounded-xl border border-border bg-white p-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-primary-light flex items-center justify-center">
-                <span className="font-bold text-primary">{test.testNo}</span>
-              </div>
-              <div>
-                <h4 className="font-semibold text-gray-800">Test {test.testNo}</h4>
-                <p className="text-sm text-slate-500 line-clamp-1">{test.title}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-              <div className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5" />
-                <span>{test.durationMinutes} phút</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <HelpCircle className="h-3.5 w-3.5" />
-                <span>{test.totalQuestions} câu</span>
-              </div>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
+    <div className="py-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light font-semibold text-primary-hover">
+            {test.testNo}
+          </span>
+          <div className="min-w-0">
+            <h3 className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+              {test.title || `Test ${test.testNo}`}
               {attempts.length > 0 ? (
-                <Badge className="border-0 bg-amber-50 text-amber-800">Đang làm dở</Badge>
+                <Badge className="border-0 bg-amber-100 text-amber-800">Đang làm dở</Badge>
+              ) : bestScore > 0 ? (
+                <Badge>Cao nhất {bestScore} điểm</Badge>
               ) : attemptCount === 0 ? (
                 <Badge variant="secondary">Chưa làm</Badge>
               ) : null}
-              {attemptCount > 0 && <span>Đã làm {attemptCount} lần</span>}
-              {bestScore > 0 && (
-                <span className="flex items-center gap-1.5 font-semibold text-amber-800">
-                  <Trophy className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-                  Điểm cao nhất {bestScore}
-                </span>
-              )}
-              {openWrongCount > 0 && (
-                <span className="font-semibold text-red-700">Còn {openWrongCount} câu sai</span>
-              )}
-            </div>
+            </h3>
+            <p className="text-sm text-slate-600">
+              {test.durationMinutes} phút, {test.totalQuestions} câu
+              {attemptCount > 0 ? `. Đã làm ${attemptCount} lần` : ""}
+              {openWrongCount > 0 ? `, còn ${openWrongCount} câu sai` : ""}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {(attemptCount > 0 || attempts.length > 0) && (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-11"
-                aria-expanded={showHistory}
-                onClick={() => (showHistory ? setShowHistory(false) : fetchHistory())}
-                disabled={loadingHistory}
-              >
-                <History className="h-4 w-4" aria-hidden="true" />
-                Lịch sử
-              </Button>
-            )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
             <TestModeModal
               bookId={bookId}
               testId={test.id}
-              testTitle={`Test ${test.testNo} - ${test.title}`}
+              testTitle={test.title || `Test ${test.testNo}`}
               defaultTab="exam"
               activeAttempts={test.activeAttempts}
               trigger={
-                <Button size="sm" className="h-11 flex-1 sm:flex-none">
-                  <Play className="h-3.5 w-3.5" />
+                <Button size="sm" className="flex-1 sm:flex-none">
                   {activeExam ? "Tiếp tục thi" : "Thi thử"}
                 </Button>
               }
@@ -263,33 +241,35 @@ export function TestItem({ test, bookId }: { test: TestCard; bookId: string }) {
             <TestModeModal
               bookId={bookId}
               testId={test.id}
-              testTitle={`Test ${test.testNo} - ${test.title}`}
+              testTitle={test.title || `Test ${test.testNo}`}
               defaultTab="practice"
               activeAttempts={test.activeAttempts}
               trigger={
-                <Button size="sm" variant="outline" className="h-11 flex-1 sm:flex-none">
-                  <Pencil className="h-3.5 w-3.5" />
+                <Button size="sm" variant="outline" className="flex-1 sm:flex-none">
                   {activePractice ? "Tiếp tục luyện tập" : "Luyện tập"}
                 </Button>
               }
             />
-          </div>
+            {attemptCount > 0 || attempts.length > 0 ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-expanded={showHistory}
+                onClick={() => (showHistory ? setShowHistory(false) : fetchHistory())}
+                disabled={loadingHistory}
+              >
+                <History className="h-4 w-4" aria-hidden="true" />
+                Lịch sử
+              </Button>
+            ) : null}
         </div>
       </div>
       {historyError ? (
-        <div
-          role="alert"
-          className="mt-2 flex flex-col items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{historyError}</span>
-          <button
-            type="button"
-            onClick={() => fetchHistory(true)}
-            disabled={loadingHistory}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1 font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-          >
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700">
+          {historyError}
+          <Button size="sm" variant="outline" onClick={() => fetchHistory(true)} disabled={loadingHistory}>
             Thử lại
-          </button>
+          </Button>
         </div>
       ) : null}
       {showHistory && <HistoryPanel history={history} onClose={() => setShowHistory(false)} bookId={bookId} testId={test.id} openWrongCount={openWrongCount} />}

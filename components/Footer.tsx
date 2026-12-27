@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CONTACT_URL } from "@/constants/contact";
+import { ACCOUNT_ROUTES } from "@/constants/routes";
 
 // Only pages that exist. Policy, careers and blog links return once those pages do.
 const columns = [
@@ -10,7 +11,6 @@ const columns = [
     title: "Khám phá",
     links: [
       { label: "Khóa học và học phí", href: "/#khoa-hoc" },
-      { label: "Đánh giá", href: "/#danh-gia" },
       { label: "Câu hỏi thường gặp", href: "/#faq" },
     ],
   },
@@ -30,7 +30,7 @@ export default function Footer() {
     // Kiểm tra nếu đang ở trang làm bài kiểm tra (mock/practice/review) - sẽ có footer riêng
   const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
   // Khu vực học tập có điều hướng riêng, footer giới thiệu chỉ gây nhiễu
-  const isAppRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/homework");
+  const isAppRoute = pathname?.startsWith("/dashboard") || pathname?.startsWith("/homework") || ACCOUNT_ROUTES.includes(pathname ?? "");
   
   // Không render Footer nếu đang ở trang làm bài kiểm tra
   if (isOnPracticeTest || isAppRoute) {
@@ -38,13 +38,12 @@ export default function Footer() {
   }
 
   return (
-    <footer id="lien-he" className="scroll-mt-24 bg-slate-950 text-slate-300">
-      <div className="section-container grid gap-10 py-12 md:grid-cols-[2fr_1fr_1fr]">
+    <footer id="lien-he" className="scroll-mt-24 bg-blue-950 text-blue-100">
+      <div className="section-container grid gap-10 py-10 md:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="text-lg font-semibold text-white">EasyEnglish</p>
+          <p className="text-lg font-bold text-white">EasyEnglish</p>
           <p className="mt-3 max-w-md text-sm leading-relaxed">
-            Nền tảng học tiếng Anh cho người học nghiêm túc, mong muốn giao tiếp tự
-            tin phục vụ công việc, học tập và phát triển sự nghiệp.
+            Nền tảng học tiếng Anh cho người học nghiêm túc, muốn giao tiếp tự tin trong công việc và học tập.
           </p>
         </div>
 
@@ -70,7 +69,7 @@ export default function Footer() {
         ))}
       </div>
 
-      <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-400">
+      <div className="section-container pb-10 text-sm">
         © 2026 EasyEnglish. Bảo lưu mọi quyền.
       </div>
     </footer>

@@ -3,22 +3,15 @@
 import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api-error";
 import CalendarToolbar from "@/components/schedule/CalendarToolbar";
-import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { formatMonthYear } from "@/mock/schedule";
 import { studentService, type StudentScheduleItem } from "@/services/student.service";
-import type { CalendarOverviewEvent, ClassColor } from "@/mock/schedule";
-
-const COLORS: ClassColor[] = [
-  "blue",
-  "violet",
-  "emerald",
-  "amber",
-  "rose"
-];
+import type { CalendarOverviewEvent } from "@/mock/schedule";
 
 export default function StudentScheduleOverviewPage() {
   const router = useRouter();
@@ -66,32 +59,9 @@ export default function StudentScheduleOverviewPage() {
     };
   }, [currentDate.getFullYear(), currentDate.getMonth(), retryKey]);
 
-  // Assign a color to each class
-  const classColors = useMemo(() => {
-    const map = new Map<string, ClassColor>();
-    let colorIndex = 0;
-    scheduleData.forEach((s) => {
-      const key = `${s.className} — ${s.courseName}`;
-      if (!map.has(key)) {
-        map.set(key, COLORS[colorIndex % COLORS.length]);
-        colorIndex++;
-      }
-    });
-    return map;
-  }, [scheduleData]);
-
   const courses = useMemo(
     () => [...new Set(scheduleData.map((c) => c.courseName))],
     [scheduleData]
-  );
-
-  const legendItems = useMemo(
-    () =>
-      Array.from(classColors.entries()).map(([course, color]) => ({
-        course,
-        color,
-      })),
-    [classColors]
   );
 
   const filteredEvents = useMemo(() => {
@@ -120,10 +90,9 @@ export default function StudentScheduleOverviewPage() {
         room: event.room || undefined,
         meetingUrl: event.meetingUrl || undefined,
         status: (event.status?.toLowerCase() as any) || "scheduled",
-        color: classColors.get(`${event.className} — ${event.courseName}`) || COLORS[0],
         attended: event.attended,
       })) as CalendarOverviewEvent[];
-  }, [scheduleData, search, courseFilter, classColors]);
+  }, [scheduleData, search, courseFilter]);
 
   const goToMonth = (year: number, month: number) => {
     setCurrentDate(new Date(year, month, 1));
@@ -138,7 +107,6 @@ export default function StudentScheduleOverviewPage() {
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
       <CalendarToolbar
-        showHeader={false}
         monthLabel={formatMonthYear(currentDate)}
         search={search}
         onSearchChange={setSearch}
@@ -149,37 +117,18 @@ export default function StudentScheduleOverviewPage() {
         onNextMonth={() =>
           goToMonth(currentDate.getFullYear(), currentDate.getMonth() + 1)
         }
-        onMonthChange={(month) => goToMonth(currentDate.getFullYear(), month)}
-        onYearChange={(year) => goToMonth(year, currentDate.getMonth())}
-        currentMonth={currentDate.getMonth()}
-        currentYear={currentDate.getFullYear()}
         courseFilter={courseFilter}
         onCourseFilterChange={setCourseFilter}
         courses={courses}
       />
 
-      <div className="mb-4">
-        <CourseLegend items={legendItems} />
-      </div>
-
       {isLoading ? (
-        <div className="flex h-64 items-center justify-center text-slate-500">
-          Đang tải lịch học...
+        <div role="status">
+          <span className="sr-only">Đang tải lịch học...</span>
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       ) : loadError ? (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <span>{loadError}</span>
-          <button
-            type="button"
-            onClick={() => setRetryKey((key) => key + 1)}
-            className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
       ) : (
         <TeacherCalendar
           year={currentDate.getFullYear()}

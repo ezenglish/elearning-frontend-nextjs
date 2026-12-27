@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import { ClassDetails, ClassItem, StudentInClass, SessionAttendance, SessionStatus, UpdateSessionParams } from "@/types/class";
+import { ClassDetails, ClassItem, StudentInClass, SessionAttendance, SessionStatus, TeacherClass, UpdateSessionParams } from "@/types/class";
 
 
 export const classService = {
@@ -17,7 +17,7 @@ export const classService = {
   },
 
   getTeacherClasses: async () => {
-    const response = await api.get<ClassItem[]>(`/teachers/me/classes`);
+    const response = await api.get<TeacherClass[]>(`/teachers/me/classes`);
     return response.data;
   },
 

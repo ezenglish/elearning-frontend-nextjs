@@ -44,6 +44,8 @@ export interface AssignmentPart {
 }
 
 export interface CreatePartRequest {
+  /** TOEIC part number; left out, the server takes the next free one. */
+  partNo?: number;
   title: string;
   description?: string;
   orderIndex: number;
@@ -68,6 +70,7 @@ export interface CreateQuestionGroupRequest {
   title: string;
   instructions: string;
   audioUrl?: string;
+  imageUrl?: string;
   orderIndex: number;
 }
 
@@ -75,6 +78,7 @@ export interface UpdateQuestionGroupRequest {
   title?: string;
   instructions?: string;
   audioUrl?: string;
+  imageUrl?: string;
   orderIndex?: number;
 }
 
@@ -102,6 +106,14 @@ export interface UpdateQuestionRequest {
   questionType?: string;
   score?: number;
   orderIndex?: number;
+}
+
+/** A question with all of its options, saved in one request. */
+export interface QuestionContentRequest {
+  questionText: string;
+  explanation: string;
+  score: number;
+  options: { label: string; text: string; isCorrect: boolean }[];
 }
 
 export interface QuestionOption {

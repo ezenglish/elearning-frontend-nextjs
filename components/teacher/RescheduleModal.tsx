@@ -198,6 +198,7 @@ export default function RescheduleModal({
 
   return (
     <FullscreenModal
+      width={680}
       title="Đổi lịch"
       subtitle={subtitle}
       icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
@@ -210,12 +211,12 @@ export default function RescheduleModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="reschedule-new-date"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Ngày mới <span className="text-red-700">*</span>
                 </label>
@@ -229,7 +230,7 @@ export default function RescheduleModal({
                   className={inputClass("newDate")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("newDate")}
                 </p>
               </div>
@@ -238,7 +239,7 @@ export default function RescheduleModal({
                 <div>
                   <label
                     htmlFor="reschedule-start-time"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ mới <span className="text-red-700">*</span>
                   </label>
@@ -254,14 +255,14 @@ export default function RescheduleModal({
                     className={inputClass("newStartTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("newStartTime")}
                   </p>
                 </div>
                 <div>
                   <label
                     htmlFor="reschedule-end-time"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ kết thúc
                   </label>
@@ -275,7 +276,7 @@ export default function RescheduleModal({
                     className={inputClass("newEndTime")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("newEndTime")}
                   </p>
                 </div>
@@ -284,7 +285,7 @@ export default function RescheduleModal({
               <div>
                 <label
                   htmlFor="reschedule-reason"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Lý do
                 </label>
@@ -302,8 +303,8 @@ export default function RescheduleModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}
@@ -317,7 +318,7 @@ export default function RescheduleModal({
               disabled={loading}
               className="ui-btn ui-btn-primary"
             >
-              {loading ? "Đang xử lý..." : "Lưu"}
+              {loading ? "Đang xử lý..." : "Đổi lịch"}
             </button>
           </div>
         </div>

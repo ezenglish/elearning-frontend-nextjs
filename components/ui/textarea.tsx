@@ -6,7 +6,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className = "", ...props }, ref) => {
     return (
       <textarea
-        className={`ui-field min-h-[80px] ${className}`}
+        className={`ui-field min-h-24 ${className}`}
         ref={ref}
         {...props}
       />

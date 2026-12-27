@@ -1,23 +1,6 @@
-import DashboardLayout from "@/components/dashboard/Layout";
-import HomeworkBuilder from "@/components/teacher/HomeworkBuilder";
-import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Tạo bài tập | Easy English",
-};
-
+/** Homework belongs to a lesson: pick the course, then the lesson. */
 export default function CreateHomeworkPage() {
-  return (
-    <DashboardLayout
-      requiredRole="teacher"
-      roleLabel="Giảng viên"
-      title="Tạo bài tập"
-      subtitle="Tạo bài tập TOEIC cho học viên."
-      sidebarItems={TEACHER_SIDEBAR_ITEMS}
-    >
-      <div className="mx-auto max-w-4xl">
-        <HomeworkBuilder />
-      </div>
-    </DashboardLayout>
-  );
+  redirect("/dashboard/teacher/courses");
 }

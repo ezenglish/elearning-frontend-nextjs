@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { hasOpenDialog } from "@/components/ui/dialog";
 
 type ModalHistoryState = Record<string, unknown> & {
   __ezeFullscreenModal?: string;
@@ -44,7 +45,8 @@ export function useFullscreenModal({
     if (!open) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // A confirm dialog on top takes the key first.
+      if (event.key !== "Escape" || event.defaultPrevented || hasOpenDialog()) return;
       event.preventDefault();
       onRequestCloseRef.current();
     };

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { storage } from "@/lib/storage";
 import { logout } from "@/lib/logout";
+import { ACCOUNT_ROUTES } from "@/constants/routes";
 import BrandLogo from "@/components/BrandLogo";
 import UserDropdown from "@/components/navbar/UserDropdown";
 import NotificationBell from "@/components/notifications/NotificationBell";
@@ -13,7 +14,6 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 const navLinks = [
   { label: "Trang chủ", href: "/" },
   { label: "Khóa học và học phí", href: "/#khoa-hoc" },
-  { label: "Đánh giá", href: "/#danh-gia" },
   { label: "Hỏi đáp", href: "/#faq" },
   { label: "Liên hệ", href: "/#lien-he" },
 ];
@@ -79,7 +79,9 @@ export default function Navbar() {
   const isOnPracticeTest = pathname?.includes("/mock/") || pathname?.includes("/practice/") || pathname?.includes("/review/");
   // The homework room has its own fixed header (timer, submit) that this bar would cover.
   const isHomework = pathname?.startsWith("/homework/");
-  const shouldHideNavbar = isOnPracticeTest || isDashboardRoute || isHomework;
+  // Account pages draw the dashboard frame, sign-in pages only the logo.
+  const isAccount = ACCOUNT_ROUTES.includes(pathname ?? "");
+  const shouldHideNavbar = isOnPracticeTest || isDashboardRoute || isHomework || isAccount;
 
   const dashboardHref = useMemo(() => {
     if (roles.includes("admin")) return "/dashboard/admin";
@@ -109,7 +111,7 @@ export default function Navbar() {
           <BrandLogo className="h-14" />
         </Link>
 
-        <div className="hidden items-center gap-8 text-sm font-medium text-slate-700 lg:flex">
+        <div className="hidden items-center gap-6 font-semibold text-slate-900 lg:flex">
           {navLinks.map((link) => (
             <Link key={link.href} href={link.href} className="py-2 hover:text-primary-hover">
               {link.label}
@@ -122,13 +124,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="btn-ghost hidden h-11 text-slate-800 sm:inline-flex"
+                className="ui-btn ui-btn-outline max-sm:!hidden"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="btn-primary h-11"
+                className="ui-btn ui-btn-primary max-sm:!h-10 max-sm:!px-3.5 max-sm:!text-sm"
               >
                 Đăng ký
               </Link>
@@ -178,7 +180,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="btn-secondary mt-2 h-12 sm:hidden"
+                className="ui-btn ui-btn-outline mt-2 sm:!hidden"
               >
                 Đăng nhập
               </Link>

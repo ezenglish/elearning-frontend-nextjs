@@ -19,7 +19,7 @@ export type CalendarOverviewEvent = {
   lessonNumber: number | string;
   studentCount: number;
   course: string;
-  color: ClassColor;
+  color?: ClassColor;
   teacher?: string;
   meetingUrl?: string;
   status?: string;

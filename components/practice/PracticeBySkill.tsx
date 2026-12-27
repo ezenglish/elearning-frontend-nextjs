@@ -86,7 +86,7 @@ function SkillRow({ skill }: { skill: SkillProgress }) {
         <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
           {skill.name}
           {isWeakSkill(skill) && (
-            <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-sm text-amber-900">
+            <span className="ui-badge bg-red-100 text-red-700">
               Hay sai
             </span>
           )}
@@ -96,7 +96,14 @@ function SkillRow({ skill }: { skill: SkillProgress }) {
           {skill.answered > 0 ? `, đúng ${skill.correct}/${skill.answered} câu đã làm` : ", chưa làm câu nào"}
         </p>
         {skill.answered > 0 && (
-          <Progress value={percent} aria-label={`Tỉ lệ đúng dạng ${skill.name}`} className="mt-2 max-w-md" />
+          <div className="mt-2 flex max-w-md items-center gap-3">
+            <Progress
+              value={percent}
+              aria-label={`Tỉ lệ đúng dạng ${skill.name}`}
+              indicatorClassName={percent < 50 ? "bg-amber-500" : "bg-emerald-700"}
+            />
+            <span className="text-sm font-semibold tabular-nums text-slate-900">{percent}%</span>
+          </div>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -105,7 +112,7 @@ function SkillRow({ skill }: { skill: SkillProgress }) {
             aria-label={`Chọn đề để luyện dạng ${skill.name}`}
             value={testId}
             onChange={(event) => setTestId(event.target.value)}
-            className="ui-field h-11 w-auto max-w-56"
+            className="ui-field !h-10 w-auto max-w-56 !py-0"
           >
             {skill.tests.map((item) => (
               <option key={item.test_id} value={item.test_id}>
@@ -115,8 +122,8 @@ function SkillRow({ skill }: { skill: SkillProgress }) {
           </select>
         )}
         <Button
-          variant="outline"
-          className="h-11"
+          variant={isWeakSkill(skill) ? "default" : "outline"}
+          size="sm"
           disabled={opening}
           aria-label={`Luyện ${test.count} câu dạng ${skill.name}`}
           onClick={() =>

@@ -1,15 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import Modal from "@/components/ui/modal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import api from "@/lib/axios";
 import { notify } from "@/lib/notify";
@@ -100,43 +94,38 @@ export default function ConversionTableDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open: boolean) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[520px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-gray-900">Bảng quy đổi điểm</DialogTitle>
-          <DialogDescription className="text-slate-600">
-            {testTitle} {version ? `(đang dùng phiên bản ${version})` : "(đang dùng bảng chung của hệ thống)"}
-          </DialogDescription>
-        </DialogHeader>
-        <label className="block text-sm text-gray-700">
-          Mọi đề dùng chung một bảng ước tính. Chỉ sửa ở đây nếu đề này có bảng riêng, ví dụ bảng đi
-          kèm sách. Dán 3 cột từ Excel: số câu đúng, điểm Listening, điểm Reading (đủ 101 dòng, từ 0 đến 100).
+    <Modal
+      title="Bảng quy đổi điểm"
+      description={`${testTitle}, ${version ? `đang dùng phiên bản ${version}` : "đang dùng bảng chung của hệ thống"}`}
+      icon={Calculator}
+      width={560}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button onClick={save} disabled={saving}>
+            {saving ? "Đang lưu..." : "Lưu và áp dụng"}
+          </Button>
+        </>
+      }
+    >
+        <label className="block text-slate-600">
+          Chỉ sửa nếu đề này có bảng riêng, ví dụ bảng đi kèm sách. Dán 3 cột từ Excel: số câu đúng, điểm Listening, điểm Reading (đủ 101 dòng, từ 0 đến 100).
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={12}
             spellCheck={false}
-            className="ui-field mt-2"
+            className="ui-field mt-3 text-slate-900"
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-red-700">
             {error}
           </p>
         ) : null}
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button
-            onClick={save}
-            disabled={saving}
-           
-          >
-            {saving ? "Đang lưu..." : "Lưu và áp dụng"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

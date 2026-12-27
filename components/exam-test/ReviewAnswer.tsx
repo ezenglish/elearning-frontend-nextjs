@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safe-html";
 import { QuestionResponse } from "@/types/exam-test";
 
 interface ReviewAnswerProps {
@@ -40,7 +41,7 @@ export function ReviewAnswer({ question, selectedOptionId }: ReviewAnswerProps) 
             <p className="font-semibold text-gray-700 mb-1">Explanation:</p>
             <div 
               className="text-gray-600 prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: question.explanation }}
+              {...safeHtml(question.explanation)}
             />
           </div>
         )}

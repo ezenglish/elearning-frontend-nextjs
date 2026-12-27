@@ -1,5 +1,6 @@
 "use client";
 
+import { safeHtml } from "@/lib/safe-html";
 import { useParams, useSearchParams } from "next/navigation";
 import { usePracticeSession } from "@/hooks/practice/usePracticeSession";
 import { useAnswer } from "@/hooks/practice/useAnswer";
@@ -89,7 +90,7 @@ export function ExamSession({ mode }: Props) {
                 {nav.currentGroup.title && (
                   <h3 className="text-base font-semibold">{nav.currentGroup.title}</h3>
                 )}
-                <div dangerouslySetInnerHTML={{ __html: nav.currentGroup.passage }} />
+                <div {...safeHtml(nav.currentGroup.passage)} />
               </CardContent>
             </Card>
           )}

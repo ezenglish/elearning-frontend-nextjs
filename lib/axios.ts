@@ -4,13 +4,16 @@ import { storage } from "./storage";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
-  timeout: 10000,
+  // The API host sleeps when idle and needs up to a minute to wake up.
+  timeout: 60_000,
   withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
   const token = storage.getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Uploads take as long as the connection needs.
+  if (config.data instanceof FormData) config.timeout = 0;
   return config;
 });
 

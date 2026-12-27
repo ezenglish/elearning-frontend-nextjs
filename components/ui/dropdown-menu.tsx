@@ -315,7 +315,7 @@ function DropdownMenuContent({
         onPointerLeave?.(event);
         onHoverLeave();
       }}
-      className={`fixed z-[120] min-w-[8rem] rounded-md border border-slate-200 bg-white p-1 text-slate-900 shadow-lg ${className}`}
+      className={`fixed z-[120] min-w-48 rounded-xl border border-border bg-white p-1.5 text-slate-900 shadow-lg ${className}`}
     >
       {children}
     </div>,
@@ -346,7 +346,7 @@ function DropdownMenuItem({
   ...props
 }: DropdownMenuItemProps) {
   const { setOpen } = useDropdownMenu();
-  const classes = `relative flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+  const classes = `relative flex w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium outline-none transition-colors hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
     disabled ? "pointer-events-none opacity-50" : ""
   } ${className}`;
 
@@ -411,7 +411,7 @@ function DropdownMenuSeparator({
   return (
     <div
       role="separator"
-      className={`-mx-1 my-1 h-px bg-gray-200 ${className}`}
+      className={`-mx-1.5 my-1.5 h-px bg-border ${className}`}
       {...props}
     />
   );

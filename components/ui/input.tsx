@@ -7,7 +7,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <input
         type={type}
-        className={`ui-field h-10 ${className}`}
+        className={`ui-field h-12 ${className}`}
         ref={ref}
         {...props}
       />

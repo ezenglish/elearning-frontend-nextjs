@@ -1,10 +1,12 @@
+import AccountFrame from "@/components/profile/AccountFrame";
 import ChangePassword from "@/components/profile/ChangePassword";
 
 export default function ChangePasswordPage() {
   return (
-    <div className="section-container max-w-3xl py-8 sm:py-12">
-      <h1 className="sr-only">Đổi mật khẩu</h1>
-      <ChangePassword />
-    </div>
+    <AccountFrame title="Đổi mật khẩu" subtitle="Dùng mật khẩu bạn không dùng ở nơi khác.">
+      <div className="max-w-[560px]">
+        <ChangePassword />
+      </div>
+    </AccountFrame>
   );
 }

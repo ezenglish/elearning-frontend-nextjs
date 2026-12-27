@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Volume2 } from "lucide-react";
+import { ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Volume2 } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,16 +95,9 @@ export default function StudySetDetailPage({ params }: PageProps) {
       roleLabel="Học viên"
       title={studySet?.title ?? "Bộ thẻ"}
       subtitle={studySet?.description || undefined}
+      back={{ label: "Tất cả bộ thẻ", href: "/dashboard/student/flashcards" }}
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
-      <Link
-        href="/dashboard/student/flashcards"
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Tất cả bộ thẻ
-      </Link>
-
       {isLoading ? (
         <div role="status" className="space-y-4">
           <span className="sr-only">Đang tải bộ thẻ...</span>
@@ -128,7 +121,7 @@ export default function StudySetDetailPage({ params }: PageProps) {
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-slate-600">{label}</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">{value}</dd>
+                    <dd className="text-[1.375rem] font-bold leading-8 text-slate-900">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -137,7 +130,7 @@ export default function StudySetDetailPage({ params }: PageProps) {
                 <span className="text-sm font-semibold tabular-nums text-slate-900">{meta.progress}%</span>
               </div>
             </div>
-            <Link href={`/dashboard/student/flashcards/${setId}/study`} className="ui-btn ui-btn-primary ui-btn-lg">
+            <Link href={`/dashboard/student/flashcards/${setId}/study`} className="ui-btn ui-btn-primary w-full lg:w-auto">
               <Layers className="h-5 w-5" aria-hidden="true" />
               Học bằng flashcard
             </Link>
@@ -169,11 +162,11 @@ export default function StudySetDetailPage({ params }: PageProps) {
               <ul className="mt-2 divide-y divide-border">
                 {terms.map((term) => (
                   <li key={term.term_id} className="grid gap-x-6 gap-y-1 py-3 md:grid-cols-[minmax(0,18rem)_1fr] md:items-center">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-4">
                       <button
                         type="button"
                         onClick={() => playPronunciation(term)}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-primary-light hover:text-primary-hover"
+                        className="ui-btn ui-btn-outline ui-btn-icon shrink-0"
                         aria-label={`Nghe phát âm ${term.term}`}
                       >
                         <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -188,7 +181,7 @@ export default function StudySetDetailPage({ params }: PageProps) {
                         ) : null}
                       </div>
                     </div>
-                    <p className="pl-12 text-slate-700 md:pl-0">{term.definition}</p>
+                    <p className="pl-14 text-slate-900 md:pl-0">{term.definition}</p>
                   </li>
                 ))}
               </ul>

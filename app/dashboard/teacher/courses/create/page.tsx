@@ -7,13 +7,12 @@ export const metadata = {
 };
 
 export default function CreateCoursePage() {
-  console.log("CourseCreateForm rendered");
   return (
     <DashboardLayout
       requiredRole="teacher"
       roleLabel="Giảng viên"
-      title="Tạo khóa học mới"
-      subtitle="Điền thông tin khóa học và xuất bản lên hệ thống."
+      title="Tạo khóa học"
+      back={{ label: "Nội dung khóa học", href: "/dashboard/teacher/courses" }}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
       <CourseCreateForm />

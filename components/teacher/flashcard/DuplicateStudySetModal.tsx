@@ -22,7 +22,7 @@ export default function DuplicateStudySetModal({
   originalTitle,
 }: Props) {
   const confirm = useConfirm();
-  const [title, setTitle] = useState(`${originalTitle} Copy`);
+  const [title, setTitle] = useState(`${originalTitle} (bản sao)`);
   const [touched, setTouched] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const isConfirmingCloseRef = useRef(false);
@@ -39,7 +39,7 @@ export default function DuplicateStudySetModal({
 
   useEffect(() => {
     if (isOpen) {
-      setTitle(`${originalTitle} Copy`);
+      setTitle(`${originalTitle} (bản sao)`);
       setTouched(false);
     } else {
       setIsClosing(false);
@@ -47,7 +47,7 @@ export default function DuplicateStudySetModal({
     }
   }, [isOpen, originalTitle]);
 
-  const initialTitle = `${originalTitle} Copy`;
+  const initialTitle = `${originalTitle} (bản sao)`;
   const hasUnsavedChanges = title.trim() !== initialTitle.trim();
 
   const closeWithAnimation = useCallback(() => {
@@ -73,7 +73,7 @@ export default function DuplicateStudySetModal({
       const confirmed = await confirm({
         title: "Bỏ thay đổi chưa lưu?",
         description:
-          "Bạn đã nhập tiêu đề mới cho study set. Nếu đóng bây giờ, nội dung sẽ bị mất.",
+          "Bạn đã nhập tiêu đề mới cho bộ thẻ. Nếu đóng bây giờ, nội dung sẽ bị mất.",
         confirmLabel: "Đóng và bỏ thay đổi",
         cancelLabel: "Tiếp tục chỉnh sửa",
         variant: "warning",
@@ -89,7 +89,7 @@ export default function DuplicateStudySetModal({
   useFullscreenModal({ open: isOpen, onRequestClose: requestClose });
 
   const error =
-    touched && !title.trim() ? "Vui lòng nhập tiêu đề cho study set mới." : "";
+    touched && !title.trim() ? "Vui lòng nhập tiêu đề cho bộ thẻ mới." : "";
 
   const handleConfirm = () => {
     setTouched(true);
@@ -102,7 +102,7 @@ export default function DuplicateStudySetModal({
   return (
     <FullscreenModal
       title="Nhân bản bộ thẻ"
-      subtitle={originalTitle || undefined}
+      subtitle={originalTitle ? `Sao chép tất cả từ của “${originalTitle}” sang một bộ mới.` : undefined}
       icon={<Copy className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -116,12 +116,12 @@ export default function DuplicateStudySetModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="newTitle"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Tên bộ thẻ mới <span className="text-red-700">*</span>
                 </label>
@@ -137,15 +137,15 @@ export default function DuplicateStudySetModal({
                   autoFocus
                 />
                 {error ? (
-                  <p className="mt-1 text-xs text-red-700">{error}</p>
+                  <p className="mt-1 text-sm text-red-700">{error}</p>
                 ) : null}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

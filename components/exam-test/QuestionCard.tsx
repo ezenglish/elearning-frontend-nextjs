@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safe-html";
 import { QuestionResponse } from "@/types/exam-test";
 import { CheckCircle2, XCircle, Star, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -100,7 +101,7 @@ export function QuestionCard({ question, mode, selectedOptionId, onSelectOption 
           
           {showExplanation && (
             <div className="mt-3 p-4 bg-purple-50/50 border border-purple-100 rounded-lg text-sm text-gray-800 shadow-sm">
-              <div dangerouslySetInnerHTML={{ __html: question.explanation }} className="prose prose-sm prose-purple max-w-none" />
+              <div {...safeHtml(question.explanation)} className="prose prose-sm prose-purple max-w-none" />
             </div>
           )}
         </div>

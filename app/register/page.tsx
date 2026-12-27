@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import AuthCard from "@/components/auth/AuthCard";
+import { useRouter } from "next/navigation";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthCentered from "@/components/auth/AuthCentered";
 import SocialLogin from "@/components/auth/SocialLogin";
 import { notify } from "@/lib/notify";
+import { afterLoginUrl } from "@/lib/login-redirect";
+import { storage } from "@/lib/storage";
+import { authService } from "@/services/auth.service";
 import { useHydrated } from "@/hooks/useHydrated";
+import FormError from "@/components/auth/FormError";
 import { getApiErrorMessage } from "@/lib/api-error";
 
 type RegisterForm = {
@@ -19,7 +23,9 @@ type RegisterForm = {
 };
 
 export default function RegisterPage() {
+  const router = useRouter();
   const hydrated = useHydrated();
+  const [formError, setFormError] = useState("");
   const [form, setForm] = useState<RegisterForm>({
     fullName: "",
     email: "",
@@ -59,25 +65,38 @@ export default function RegisterPage() {
     });
     if (Object.keys(errors).length > 0) return;
 
+    setFormError("");
     setIsSubmitting(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      notify.success(
-        "Đăng ký demo thành công. Vui lòng xác minh email để tiếp tục."
-      );
+      const data = await authService.register({
+        full_name: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+      storage.setToken(data.access_token);
+      storage.setUser(data.user);
+      notify.success("Đã tạo tài khoản.");
+      router.replace(afterLoginUrl());
     } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể tạo tài khoản. Vui lòng thử lại.")
-      );
+      setFormError(getApiErrorMessage(error, "Không thể tạo tài khoản. Vui lòng thử lại."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <AuthCentered title="Tạo tài khoản" subtitle="Bắt đầu học tiếng Anh ngay hôm nay.">
-      <AuthCard>
-        <form method="post" className="space-y-1" onSubmit={onSubmit} noValidate>
+    <AuthCentered title="Tạo tài khoản" subtitle="Bắt đầu học tiếng Anh ngay hôm nay."
+      footer={
+        <>
+          Đã có tài khoản?{" "}
+          <Link href="/login" className="font-bold text-primary-hover hover:underline">
+            Đăng nhập
+          </Link>
+        </>
+      }
+    >
+        <form method="post" className="space-y-5" onSubmit={onSubmit} noValidate>
+          <FormError message={formError} />
           <AuthInput
             id="fullName"
             name="fullName"
@@ -141,7 +160,7 @@ export default function RegisterPage() {
             required
           />
 
-          <div className="pt-1">
+          <div>
             <label className="inline-flex cursor-pointer items-start gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
@@ -152,19 +171,19 @@ export default function RegisterPage() {
                 onBlur={() =>
                   setTouched((prev) => ({ ...prev, acceptedTerms: true }))
                 }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-300"
+                className="h-5 w-5 accent-primary"
               />
               Tôi đồng ý điều khoản sử dụng
             </label>
-            <p className="mt-1.5 min-h-5 text-xs text-red-500">
-              {touched.acceptedTerms ? errors.acceptedTerms : ""}
-            </p>
+            {touched.acceptedTerms && errors.acceptedTerms ? (
+              <p className="mt-1.5 text-sm text-red-700">{errors.acceptedTerms}</p>
+            ) : null}
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting || !hydrated}
-            className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
+            className="ui-btn ui-btn-primary w-full"
           >
             {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
           </button>
@@ -172,16 +191,6 @@ export default function RegisterPage() {
 
         <SocialLogin />
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Đã có tài khoản?{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-blue-600 transition hover:text-blue-700"
-          >
-            Đăng nhập
-          </Link>
-        </p>
-      </AuthCard>
     </AuthCentered>
   );
 }

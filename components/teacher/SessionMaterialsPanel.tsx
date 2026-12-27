@@ -245,14 +245,15 @@ export default function SessionMaterialsPanel({
 
   return (
     <FullscreenModal
-      title="Quản lý tài liệu khóa học"
+      width={640}
+      title="Tài liệu buổi học"
       subtitle={getSessionLabel(session)}
       icon={<FolderOpen className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="px-6 pb-6 pt-1">
           <div
             onDragEnter={(e) => {
               e.preventDefault();
@@ -264,25 +265,22 @@ export default function SessionMaterialsPanel({
               setDragActive(false);
             }}
             onDrop={handleDrop}
-            className={`rounded-2xl border-2 border-dashed p-6 text-center transition ${
+            className={`rounded-2xl border-2 border-dashed p-7 text-center ${
               dragActive
-                ? "border-blue-500 bg-blue-50"
-                : "border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/50"
+                ? "border-primary bg-primary-light"
+                : "border-slate-300"
             }`}
           >
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="font-bold text-slate-900">
               Kéo thả nhiều file vào đây
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              hoặc chọn file từ máy tính
             </p>
             <button
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="ui-btn ui-btn-primary mt-4"
+              className="ui-btn ui-btn-outline ui-btn-sm mt-3"
             >
-              {isUploading ? "Đang tải lên..." : "+ Thêm tài liệu"}
+              {isUploading ? "Đang tải lên..." : "Chọn file từ máy"}
             </button>
             <input
               ref={fileInputRef}
@@ -298,7 +296,7 @@ export default function SessionMaterialsPanel({
           ) : null}
 
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="font-semibold text-slate-900">
               Danh sách tài liệu ({materials.length})
             </h3>
 
@@ -309,15 +307,15 @@ export default function SessionMaterialsPanel({
                 ))}
               </div>
             ) : materials.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
+              <p className="mt-4 py-6 text-center text-sm text-slate-600">
                 Chưa có tài liệu. Kéo thả file để thêm.
               </p>
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-1 divide-y divide-border">
                 {materials.map((material) => (
                   <li
                     key={material.id}
-                    className="rounded-xl border border-slate-200 bg-white p-4"
+                    className="py-3.5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0 flex-1">
@@ -340,7 +338,7 @@ export default function SessionMaterialsPanel({
                                 onClick={() => saveName(material.id)}
                                 className="ui-btn ui-btn-primary ui-btn-sm"
                               >
-                                {savingId === material.id ? "Lưu..." : "Lưu"}
+                                {savingId === material.id ? "Đang lưu..." : "Lưu"}
                               </button>
                               <button
                                 type="button"
@@ -355,16 +353,16 @@ export default function SessionMaterialsPanel({
                               </button>
                             </div>
                             {nameError ? (
-                              <p className="mt-1 text-xs text-red-700">{nameError}</p>
+                              <p className="mt-1 text-sm text-red-700">{nameError}</p>
                             ) : null}
                           </div>
                         ) : (
                           <>
-                            <p className="truncate text-sm font-semibold text-slate-900">
+                            <p className="truncate font-semibold text-slate-900">
                               {material.name}
                             </p>
                             {material.file_size ? (
-                              <p className="mt-0.5 text-xs text-slate-500">
+                              <p className="mt-0.5 text-sm text-slate-600">
                                 {formatFileSize(material.file_size)}
                               </p>
                             ) : null}
@@ -379,14 +377,14 @@ export default function SessionMaterialsPanel({
                             onClick={() => startEditing(material)}
                             className="ui-btn ui-btn-outline ui-btn-sm"
                           >
-                            Cập nhật tên
+                            Đổi tên
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDownload(material)}
                             className="ui-btn ui-btn-outline ui-btn-sm"
                           >
-                            Download
+                            Tải xuống
                           </button>
                           <button
                             type="button"
@@ -394,7 +392,7 @@ export default function SessionMaterialsPanel({
                             onClick={() => handleDelete(material)}
                             className="ui-btn ui-btn-outline ui-btn-sm text-red-700"
                           >
-                            {deletingId === material.id ? "Đang xóa..." : "Delete"}
+                            {deletingId === material.id ? "Đang xóa..." : "Xóa"}
                           </button>
                         </div>
                       ) : null}

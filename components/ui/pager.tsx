@@ -15,7 +15,7 @@ export function Pager({
   if (totalPages <= 1) return null;
   return (
     <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between gap-3">
-      <Button variant="outline" className="h-11" disabled={disabled || page <= 1} onClick={() => onChange(page - 1)}>
+      <Button variant="outline" size="sm" disabled={disabled || page <= 1} onClick={() => onChange(page - 1)}>
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         Trước
       </Button>
@@ -24,7 +24,7 @@ export function Pager({
       </span>
       <Button
         variant="outline"
-        className="h-11"
+        size="sm"
         disabled={disabled || page >= totalPages}
         onClick={() => onChange(page + 1)}
       >

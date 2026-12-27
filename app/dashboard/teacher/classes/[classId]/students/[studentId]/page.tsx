@@ -1,7 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 import DataState from "@/components/dashboard/DataState";
@@ -29,15 +27,9 @@ export default function StudentProfilePage() {
       roleLabel="Giảng viên"
       title={data?.fullName ?? "Hồ sơ học viên"}
       subtitle={data ? `${data.email}, lớp ${data.className}${data.active ? "" : " (đã rời lớp)"}` : undefined}
+      back={{ label: "Về lớp học", href: TEACHER_ROUTES.CLASS(classId) }}
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
-      <Link
-        href={TEACHER_ROUTES.CLASS(classId)}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Về lớp học
-      </Link>
       {data ? (
         <Profile data={data} />
       ) : (
@@ -70,12 +62,11 @@ function Profile({ data }: { data: StudentReport }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
         <StatCard
           label="Chuyên cần"
           value={summary.markedSessions ? `${summary.attendedSessions}/${summary.markedSessions}` : "–"}
           hint={summary.markedSessions ? "Số buổi có mặt / đã điểm danh" : "Chưa có buổi nào được điểm danh"}
-          accent="emerald"
         />
         <StatCard
           label="Bài tập đã nộp"
@@ -87,7 +78,6 @@ function Profile({ data }: { data: StudentReport }) {
                 ? `${summary.homeworkLate} bài nộp trễ`
                 : undefined
           }
-          accent="amber"
         />
         <StatCard
           label="Điểm bài tập trung bình"
@@ -100,22 +90,22 @@ function Profile({ data }: { data: StudentReport }) {
           hint={
             summary.bestExamScore !== null
               ? `Cao nhất ${summary.bestExamScore}, đã thi ${summary.examCount} lần`
-              : "Chưa thi thử đủ 7 part"
+              : "Chưa thi thử đủ 7 Part"
           }
-          accent="violet"
         />
       </div>
 
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       <Section title="Buổi học và nhận xét" empty="Chưa có buổi học nào được điểm danh." count={data.sessions.length}>
         {data.sessions.map((session) => (
           <li key={session.sessionId} className="py-3">
             <div className="flex items-start justify-between gap-4">
               <span className="min-w-0">
-                <span className="block font-medium text-slate-900">{session.lessonTitle ?? "Buổi học"}</span>
+                <span className="block font-semibold text-slate-900">{session.lessonTitle ?? "Buổi học"}</span>
                 <span className="block text-sm tabular-nums text-slate-600">{formatDay(session.date)}</span>
               </span>
               <span
-                className={`shrink-0 text-sm font-semibold ${session.attended ? "text-emerald-700" : "text-red-700"}`}
+                className={`ui-badge shrink-0 ${session.attended ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
               >
                 {session.attended ? "Có mặt" : "Vắng"}
               </span>
@@ -133,7 +123,7 @@ function Profile({ data }: { data: StudentReport }) {
         {data.homework.map((item) => (
           <li key={item.assignmentId} className="flex items-start justify-between gap-4 py-3">
             <span className="min-w-0">
-              <span className="block font-medium text-slate-900">{item.title}</span>
+              <span className="block font-semibold text-slate-900">{item.title}</span>
               <span className="block text-sm text-slate-600">
                 {item.lessonTitle}
                 {item.dueDate ? `, hạn ${formatDay(item.dueDate)}` : ""}
@@ -157,6 +147,7 @@ function Profile({ data }: { data: StudentReport }) {
           </li>
         ))}
       </Section>
+      </div>
 
       <section className="soft-card p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-900">Điểm thi thử</h2>
@@ -166,7 +157,7 @@ function Profile({ data }: { data: StudentReport }) {
             {data.exams.map((exam) => (
               <li key={exam.attemptId} className="flex items-start justify-between gap-4 py-3">
                 <span className="min-w-0">
-                  <span className="block font-medium text-slate-900">{exam.testTitle}</span>
+                  <span className="block font-semibold text-slate-900">{exam.testTitle}</span>
                   <span className="block text-sm text-slate-600">
                     {exam.submittedAt ? formatDateTime(exam.submittedAt) : ""}
                   </span>
@@ -181,7 +172,7 @@ function Profile({ data }: { data: StudentReport }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-slate-600">Học viên chưa thi thử đủ 7 part lần nào.</p>
+          <p className="mt-3 text-slate-600">Học viên chưa thi thử đủ 7 Part lần nào.</p>
         )}
       </section>
     </div>

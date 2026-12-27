@@ -1,92 +1,37 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Calculator, GripVertical, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import DataState from "@/components/dashboard/DataState";
 import ErrorState from "@/components/dashboard/ErrorState";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import ConversionTableDialog from "@/components/teacher/ConversionTableDialog";
+import BookFormDialog from "@/components/teacher/exam/BookFormDialog";
+import ExamFrame from "@/components/teacher/exam/ExamFrame";
+import MoreMenu from "@/components/teacher/exam/MoreMenu";
+import {
+  AddTestDialog,
+  ChangeExamDialog,
+  ImportZipDialog,
+  type ExamOption,
+} from "@/components/teacher/exam/TestDialogs";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { getApiErrorMessage } from "@/lib/api-error";
-import { notify } from "@/lib/notify";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import EditBookDialog from "@/components/teacher/EditBookDialog";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Progress } from "@/components/ui/progress";
-import {
-  Calculator,
-  ArrowLeft,
-  Edit,
-  Plus,
-  MoreHorizontal,
-  GripVertical,
-  Trash2,
-  RefreshCw,
-  Globe,
-  GlobeLock,
-  BookOpen,
-  Calendar,
-  FileText,
-  Clock,
-  Upload,
-  FileArchive,
-  X,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
-import Link from "next/link";
+import { getApiErrorMessage } from "@/lib/api-error";
 import api from "@/lib/axios";
-import ConversionTableDialog from "@/components/teacher/ConversionTableDialog";
+import { notify } from "@/lib/notify";
 
 type ExamBook = {
   book_id: string;
   title: string;
-  publisher?: string;
-  year?: number;
-  description?: string;
+  publisher?: string | null;
+  year?: number | null;
+  description?: string | null;
   is_published: boolean;
-};
-
-type ExamAssignment = {
-  assignment_id: string;
-  title: string;
-  total_questions?: number;
 };
 
 type ExamTest = {
@@ -96,486 +41,86 @@ type ExamTest = {
   assignment_id: string;
   assignment_title?: string;
   duration_minutes?: number;
-  total_questions?: number;
+  question_count: number;
 };
 
-// ponytail: unwrap {data:{…}} or plain payload from axios
-function unwrap<T>(res: { data: unknown }): T {
-  const d = res.data;
-  if (d && typeof d === "object" && "data" in d) return (d as { data: T }).data;
-  return d as T;
-}
+const unwrap = <T,>({ data }: { data: { data?: T } | T }): T =>
+  data && typeof data === "object" && "data" in data ? (data.data as T) : (data as T);
 
-/* ── Create Test Dialog ─────────────────────────────── */
-function CreateTestDialog({
-  open,
-  onOpenChange,
-  book,
-  assignments,
-  onCreated,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  book: ExamBook | null;
-  assignments: ExamAssignment[];
-  onCreated: () => void;
-}) {
-  const [assignmentId, setAssignmentId] = useState("");
-  const [testNo, setTestNo] = useState("");
-  const [duration, setDuration] = useState("");
-  const [title, setTitle] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  // reset form when dialog opens
-  useEffect(() => {
-    if (open) {
-      setAssignmentId("");
-      setTestNo("");
-      setDuration("");
-      setTitle("");
-    }
-  }, [open]);
-
-  async function handleCreate() {
-    if (!book || !assignmentId) return;
-    setSaving(true);
-    try {
-      await api.post("/teacher/exam-tests", {
-        book_id: book.book_id,
-        assignment_id: assignmentId,
-        test_no: testNo ? Number(testNo) : undefined,
-        title: title || undefined,
-        duration_minutes: duration ? Number(duration) : undefined,
-      });
-      onOpenChange(false);
-      onCreated();
-      notify.success("Đã thêm test mới.");
-    } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể thêm test. Vui lòng thử lại.")
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Thêm Test</DialogTitle>
-          <DialogDescription className="text-slate-600">
-            Thêm test mới vào {book?.title ?? "bộ đề này"}. Chọn một đề thi để liên kết.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-5 py-2">
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Liên kết Đề thi</Label>
-            <Select value={assignmentId} onValueChange={setAssignmentId}>
-              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
-                <SelectValue placeholder="Chọn đề thi..." />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {assignments.map((a) => (
-                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                    {a.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Số thứ tự Test</Label>
-              <Input type="number" placeholder="5" value={testNo} onChange={(e) => setTestNo(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
-            </div>
-            <div className="space-y-2">
-              <Label className="font-medium text-gray-700">Thời gian (phút)</Label>
-              <Input type="number" placeholder="120" value={duration} onChange={(e) => setDuration(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Tiêu đề</Label>
-            <Input placeholder="VD: Test 5" value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border-gray-200 focus-visible:ring-primary" />
-          </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Hủy
-          </Button>
-          <Button onClick={handleCreate} disabled={saving || !assignmentId}>
-            {saving ? "Đang thêm..." : "Thêm Test"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ── Change Assignment Dialog ───────────────────────── */
-function ChangeAssignmentDialog({
-  open,
-  onOpenChange,
-  testId,
-  testTitle,
-  currentAssignmentId,
-  assignments,
-  onSaved,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  testId: string;
-  testTitle: string;
-  currentAssignmentId: string;
-  assignments: ExamAssignment[];
-  onSaved: () => void;
-}) {
-  const [assignmentId, setAssignmentId] = useState(currentAssignmentId);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (open) setAssignmentId(currentAssignmentId);
-  }, [open, currentAssignmentId]);
-
-  async function handleSave() {
-    setSaving(true);
-    try {
-      await api.patch(`/teacher/exam-tests/${testId}/assignment`, { assignment_id: assignmentId });
-      onOpenChange(false);
-      onSaved();
-      notify.success("Đã thay đổi đề thi cho test.");
-    } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể thay đổi đề thi. Vui lòng thử lại.")
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Thay đổi Đề thi</DialogTitle>
-          <DialogDescription className="text-slate-600">
-            Thay đổi đề thi cho &ldquo;{testTitle}&rdquo;.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 py-2">
-          <div className="space-y-2">
-            <Label className="font-medium text-gray-700">Đề thi</Label>
-            <Select value={assignmentId} onValueChange={setAssignmentId}>
-              <SelectTrigger className="rounded-xl border-gray-200 focus:ring-primary">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-gray-100 shadow-lg">
-                {assignments.map((a) => (
-                  <SelectItem key={a.assignment_id} value={a.assignment_id} className="rounded-lg focus:bg-blue-50 focus:text-primary">
-                    {a.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter className="mt-6 gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Hủy
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Đang lưu..." : "Lưu"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ── Import Test ZIP Dialog ─────────────────────────── */
-function ImportTestDialog({
-  open,
-  onOpenChange,
-  bookId,
-  onImported,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  bookId: string;
-  onImported: () => void;
-}) {
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const [dragOver, setDragOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      setFile(null);
-      setUploading(false);
-      setProgress(0);
-      setResult(null);
-    }
-  }, [open]);
-
-  function handleFiles(files: FileList | null) {
-    if (!files?.length) return;
-    const f = files[0];
-    if (!f.name.toLowerCase().endsWith(".zip")) {
-      setResult({ ok: false, message: "Chỉ hỗ trợ file .zip" });
-      return;
-    }
-    setFile(f);
-    setResult(null);
-  }
-
-  async function handleUpload() {
-    if (!file) return;
-    setUploading(true);
-    setProgress(10);
-    try {
-      const form = new FormData();
-      form.append("zipFile", file);
-      setProgress(30);
-      const res = await api.post(`/teacher/exam-books/${bookId}/import`, form, {
-        headers: { "Content-Type": "multipart/form-data" },
-        onUploadProgress: (e) => {
-          if (e.total) setProgress(Math.round((e.loaded / e.total) * 60) + 30);
-        },
-      });
-      setProgress(100);
-      const msg =
-        typeof res.data === "object" && res.data?.message
-          ? res.data.message
-          : "Import thành công!";
-      setResult({ ok: true, message: msg });
-      onImported();
-    } catch (err: unknown) {
-      setResult({
-        ok: false,
-        message: getApiErrorMessage(err, "Import thất bại. Vui lòng thử lại."),
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-2">
-          <DialogTitle className="text-xl font-bold text-gray-900">Nhập đề từ file ZIP</DialogTitle>
-          <DialogDescription className="text-slate-600">
-            Tải lên file ZIP gồm Excel, audio và hình ảnh để tự động tạo test.
-          </DialogDescription>
-        </DialogHeader>
-
-        {/* Dropzone */}
-        {!result && (
-          <div
-            className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-colors cursor-pointer ${
-              dragOver
-                ? "border-primary bg-blue-50/50"
-                : file
-                  ? "border-green-300 bg-green-50/30"
-                  : "border-gray-200 hover:border-gray-300 bg-gray-50/50"
-            }`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              handleFiles(e.dataTransfer.files);
-            }}
-            onClick={() => inputRef.current?.click()}
-          >
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".zip"
-              className="hidden"
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-            {file ? (
-              <div className="flex items-center justify-center gap-3">
-                <FileArchive className="h-8 w-8 text-green-700" />
-                <div className="text-left">
-                  <p className="font-medium text-gray-900 text-sm">{file.name}</p>
-                  <p className="text-xs text-slate-600">{(file.size / 1024 / 1024).toFixed(1)} MB</p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  aria-label="Bỏ tệp đã chọn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setFile(null);
-                  }}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            ) : (
-              <>
-                <Upload className="mx-auto h-10 w-10 text-slate-500 mb-3" />
-                <p className="text-sm font-medium text-gray-700">Kéo thả file ZIP vào đây</p>
-                <p className="text-xs text-slate-600 mt-1">hoặc nhấn để chọn file</p>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Progress */}
-        {uploading && (
-          <div className="space-y-2 mt-2">
-            <Progress value={progress} className="h-2 rounded-full" />
-            <p className="text-xs text-slate-600 text-center">
-              {progress < 90 ? "Đang upload và xử lý..." : "Đang import dữ liệu..."}
-            </p>
-          </div>
-        )}
-
-        {/* Result */}
-        {result && (
-          <div
-            className={`flex items-start gap-3 p-4 rounded-2xl mt-2 ${
-              result.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"
-            }`}
-          >
-            {result.ok ? (
-              <CheckCircle2 className="h-5 w-5 mt-0.5 shrink-0 text-green-700" />
-            ) : (
-              <AlertCircle className="h-5 w-5 mt-0.5 shrink-0 text-red-700" />
-            )}
-            <p className="text-sm">{result.message}</p>
-          </div>
-        )}
-
-        <DialogFooter className="mt-4 gap-2 sm:gap-0">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-           
-          >
-            {result ? "Đóng" : "Hủy"}
-          </Button>
-          {!result && (
-            <Button
-              onClick={handleUpload}
-              disabled={!file || uploading}
-             
-            >
-              {uploading ? "Đang xử lý..." : "Import"}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ── Main Page ──────────────────────────────────────── */
-export default function BookDetailPage({
-  params: paramsPromise,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const params = use(paramsPromise);
+export default function BookDetailPage() {
+  const { id } = useParams<{ id: string }>();
   const confirm = useConfirm();
-  const [createTestOpen, setCreateTestOpen] = useState(false);
-  const [editBookOpen, setEditBookOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [changeTarget, setChangeTarget] = useState<{ testId: string; testTitle: string; assignmentId: string } | null>(null);
   const [book, setBook] = useState<ExamBook | null>(null);
-  const [assignments, setAssignments] = useState<ExamAssignment[]>([]);
+  const [exams, setExams] = useState<ExamOption[]>([]);
   const [tests, setTests] = useState<ExamTest[]>([]);
-  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [published, setPublished] = useState(false);
+  const [dialog, setDialog] = useState<"test" | "book" | "zip" | null>(null);
+  const [importing, setImporting] = useState<ExamTest | null>(null);
+  const [changing, setChanging] = useState<ExamTest | null>(null);
+  const [converting, setConverting] = useState<ExamTest | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const [bookRes, testsRes, assignmentsRes] = await Promise.all([
-        api.get(`/teacher/exam-books/${params.id}`),
-        api.get(`/teacher/exam-books/${params.id}/tests`),
+  const load = useCallback(
+    () =>
+      Promise.all([
+        api.get(`/teacher/exam-books/${id}`),
+        api.get(`/teacher/exam-books/${id}/tests`),
         api.get("/teacher/exam-assignments"),
-      ]);
-      const nextBook = unwrap<ExamBook>(bookRes);
-      setBook(nextBook);
-      setPublished(nextBook.is_published);
-      setTests(unwrap<ExamTest[]>(testsRes));
-      setAssignments(unwrap<ExamAssignment[]>(assignmentsRes));
-    } catch (error) {
-      setLoadError(
-        getApiErrorMessage(error, "Không thể tải thông tin bộ đề. Vui lòng thử lại.")
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [params.id]);
+      ])
+        .then(([bookRes, testsRes, examsRes]) => {
+          setBook(unwrap<ExamBook>(bookRes));
+          setTests(unwrap<ExamTest[]>(testsRes));
+          setExams(unwrap<ExamOption[]>(examsRes));
+          setLoadError("");
+        })
+        .catch((error) => setLoadError(getApiErrorMessage(error, "Không thể tải bộ đề. Vui lòng thử lại."))),
+    [id]
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  useEffect(() => { loadData(); }, [loadData]);
-
-  // Publish toggle
-  async function handlePublishToggle(val: boolean) {
-    setPublished(val);
+  async function togglePublish(next: boolean) {
+    if (!book) return;
+    setBook({ ...book, is_published: next });
     try {
-      await api.patch(`/teacher/exam-books/${params.id}/publish`, { is_published: val });
-      notify.success(
-        val ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp."
-      );
+      await api.patch(`/teacher/exam-books/${id}/publish`, { is_published: next });
+      notify.success(next ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp.");
     } catch (error) {
-      setPublished(!val); // revert on error
-      notify.error(
-        getApiErrorMessage(error, "Không thể cập nhật trạng thái xuất bản. Vui lòng thử lại.")
-      );
+      setBook({ ...book, is_published: !next });
+      notify.error(getApiErrorMessage(error, "Không thể đổi trạng thái xuất bản. Vui lòng thử lại."));
     }
   }
 
-  // Delete test
-  async function handleDeleteTest(testId: string) {
+  async function removeTest(test: ExamTest) {
     const confirmed = await confirm({
-      title: "Xóa test?",
-      description:
-        "Bạn có chắc chắn muốn xóa test này? Thao tác này không thể hoàn tác.",
+      title: `Xóa ${test.title}?`,
+      description: "Test sẽ bị gỡ khỏi bộ đề. Thao tác này không thể hoàn tác.",
       confirmLabel: "Xóa test",
       cancelLabel: "Hủy",
       variant: "danger",
     });
     if (!confirmed) return;
     try {
-      await api.delete(`/teacher/exam-tests/${testId}`);
+      await api.delete(`/teacher/exam-tests/${test.test_id}`);
       notify.success("Đã xóa test.");
-      await loadData();
+      await load();
     } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể xóa test. Vui lòng thử lại.")
-      );
+      notify.error(getApiErrorMessage(error, "Không thể xóa test. Vui lòng thử lại."));
     }
   }
 
-  // Drag reorder: shown at once, then saved
-  const [conversionTarget, setConversionTarget] = useState<ExamTest | null>(null);
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-  async function handleDrop(idx: number) {
-    if (dragIdx === null || dragIdx === idx) return;
+  // Shown at once, then saved.
+  async function move(from: number, to: number) {
+    setDragIndex(null);
+    if (from === to || to < 0 || to >= tests.length) return;
     const next = [...tests];
-    const [moved] = next.splice(dragIdx, 1);
-    next.splice(idx, 0, moved);
-    setTests(next.map((test, i) => ({ ...test, test_no: i + 1 })));
-    setDragIdx(null);
+    next.splice(to, 0, ...next.splice(from, 1));
+    setTests(next.map((test, index) => ({ ...test, test_no: index + 1 })));
     try {
       await api.patch(
-        `/teacher/exam-books/${params.id}/reorder`,
-        next.map((test, i) => ({ test_id: test.test_id, order_index: i + 1 }))
+        `/teacher/exam-books/${id}/reorder`,
+        next.map((test, index) => ({ test_id: test.test_id, order_index: index + 1 }))
       );
     } catch (error) {
       setTests(tests);
@@ -583,219 +128,170 @@ export default function BookDetailPage({
     }
   }
 
+  const subtitle = book
+    ? [book.publisher, book.year && `xuất bản năm ${book.year}`].filter(Boolean).join(", ")
+    : undefined;
+
   return (
-    <div className="space-y-6">
-      {/* Load error */}
-      {loadError ? (
-        <ErrorState message={loadError} onRetry={() => loadData()} />
-      ) : null}
-
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4">
-        <Button variant="ghost" size="icon" asChild className="h-10 w-10 shrink-0">
-          <Link href="/dashboard/teacher/exam-management/books" aria-label="Về danh sách bộ đề">
-            <ArrowLeft className="h-5 w-5 text-gray-600" />
-          </Link>
+    <ExamFrame
+      title={book?.title ?? "Chi tiết bộ đề"}
+      subtitle={subtitle}
+      back={{ label: "Về danh sách bộ đề", href: "/dashboard/teacher/exam-management/books" }}
+      actions={
+        <Button onClick={() => setDialog("test")} disabled={!book}>
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Thêm test
         </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3 mb-1">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900">
-              {book?.title ?? "Chi tiết bộ đề"}
-            </h2>
-            {published ? (
-              <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
-                <Globe className="mr-1.5 h-3.5 w-3.5" />
-                Đã xuất bản
-              </Badge>
-            ) : (
-              <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100 border-0 font-medium px-2.5 py-0.5 rounded-full">
-                <GlobeLock className="mr-1.5 h-3.5 w-3.5" />
-                Bản nháp
-              </Badge>
-            )}
-          </div>
-          <p className="text-slate-600 text-sm sm:text-base">
-            {[book?.publisher, book?.year].filter(Boolean).join(", ")}
-          </p>
+      }
+    >
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={load} />
+      ) : !book ? (
+        <div role="status" className="space-y-6">
+          <span className="sr-only">Đang tải bộ đề...</span>
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <div className="flex items-center gap-2 text-sm text-gray-600 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
-            <span className="font-medium">Xuất bản</span>
-            <Switch aria-label="Xuất bản bộ đề" checked={published} onCheckedChange={handlePublishToggle} className="data-[state=checked]:bg-primary" />
+      ) : (
+        <div className="space-y-6">
+          <div className="soft-card flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <Switch aria-label="Xuất bản bộ đề" checked={book.is_published} onCheckedChange={togglePublish} />
+              <div>
+                <p className="font-bold text-slate-900">{book.is_published ? "Đã xuất bản" : "Bản nháp"}</p>
+                <p className="text-sm text-slate-600">
+                  {book.is_published
+                    ? "Học viên thấy bộ đề này trong Luyện đề."
+                    : "Học viên chưa thấy bộ đề này."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="outline" size="sm" onClick={() => setDialog("zip")}>
+                <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
+                Nhập từ ZIP
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setDialog("book")}>
+                <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
+                Sửa bộ đề
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" onClick={() => setEditBookOpen(true)} className="flex-1 sm:flex-none">
-            <Edit className="mr-2 h-4 w-4" />
-            Sửa bộ đề
-          </Button>
-          <Button variant="outline" onClick={() => setImportOpen(true)} className="flex-1 sm:flex-none">
-            <Upload className="mr-2 h-4 w-4" />
-            Nhập từ ZIP
-          </Button>
-          <Button onClick={() => setCreateTestOpen(true)} className="flex-1 sm:flex-none">
-            <Plus className="mr-2 h-4 w-4" />
-            Thêm Test
-          </Button>
-        </div>
-      </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="overflow-hidden">
-          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
-            <div className="p-2.5 bg-primary-light rounded-2xl">
-              <FileText className="h-6 w-6 text-primary-hover" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-600">Tổng số Test</p>
-              <div className="text-2xl font-bold text-gray-900 mt-0.5">{tests.length}</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="overflow-hidden">
-          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 rounded-2xl">
-              <BookOpen className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-600">Nhà xuất bản</p>
-              <div className="text-lg font-bold text-gray-900 mt-1 truncate">{book?.publisher ?? "-"}</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="overflow-hidden">
-          <CardContent className="p-4 pt-4 sm:p-5 sm:pt-5 flex items-center gap-3">
-            <div className="p-2.5 bg-primary-light rounded-2xl">
-              <Calendar className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-600">Năm xuất bản</p>
-              <div className="text-2xl font-bold text-gray-900 mt-0.5">{book?.year ?? "-"}</div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tests Table */}
-      <Card className="overflow-hidden">
-        <CardHeader className="px-6 py-6 border-b border-gray-50 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-lg font-bold text-gray-900">Danh sách Test</CardTitle>
-            <CardDescription className="text-slate-600 text-sm mt-1">
-              Kéo thả các hàng để sắp xếp. Thứ tự sẽ được lưu tự động.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-slate-50/50">
-                <TableRow className="border-b-0 hover:bg-transparent">
-                  <TableHead className="w-[40px] pl-6 h-12"></TableHead>
-                  <TableHead className="w-[80px] font-semibold text-gray-500 h-12">Số</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Tiêu đề</TableHead>
-                  <TableHead className="font-semibold text-gray-500 h-12">Đề thi</TableHead>
-                  <TableHead className="text-center font-semibold text-gray-500 h-12">Thời gian</TableHead>
-                  <TableHead className="text-right font-semibold text-gray-500 pr-6 h-12">Hành động</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-slate-600">Đang tải...</TableCell>
-                  </TableRow>
-                ) : tests.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="px-6 py-6 text-sm text-slate-600">Chưa có test nào.</TableCell>
-                  </TableRow>
-                ) : tests.map((test, idx) => (
-                  <TableRow
-                    key={test.test_id}
-                    draggable
-                    onDragStart={() => setDragIdx(idx)}
-                    onDragOver={(e: React.DragEvent<HTMLTableRowElement>) => e.preventDefault()}
-                    onDrop={() => handleDrop(idx)}
-                    className={`border-b border-gray-50 hover:bg-blue-50/30 transition-colors ${dragIdx === idx ? "opacity-50 bg-gray-50" : ""}`}
-                  >
-                    <TableCell className="pl-6 py-4">
-                      <GripVertical className="h-4 w-4 text-slate-500 cursor-grab hover:text-gray-600 active:cursor-grabbing" />
-                    </TableCell>
-                    <TableCell className="tabular-nums text-slate-600 py-4">#{test.test_no}</TableCell>
-                    <TableCell className="font-bold text-gray-900 py-4">{test.title}</TableCell>
-                    <TableCell className="py-4">
-                      <Badge className="bg-primary-light text-primary-hover hover:bg-primary-light border-0 font-medium px-2.5 py-0.5 rounded-md">
-                        {test.assignment_title ?? "-"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-4">
-                      <div className="flex items-center justify-center gap-1.5 text-slate-600">
-                        <Clock className="h-4 w-4" />
-                        <span>{test.duration_minutes ?? "-"} phút</span>
+          <section>
+            <h2 className="text-lg font-bold text-slate-900">Danh sách test</h2>
+            <p className="text-sm text-slate-600">Kéo hàng để sắp xếp, thứ tự được lưu tự động.</p>
+            <div className="soft-card mt-4 overflow-hidden">
+              {tests.length === 0 ? (
+                <div className="p-6">
+                  <DataState
+                    loading={false}
+                    error=""
+                    empty="Bộ đề chưa có test nào"
+                    hint="Thêm test mới hoặc nhập cả đề từ file ZIP."
+                  />
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {tests.map((test, index) => (
+                    <li
+                      key={test.test_id}
+                      draggable
+                      onDragStart={() => setDragIndex(index)}
+                      onDragEnd={() => setDragIndex(null)}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={() => dragIndex !== null && move(dragIndex, index)}
+                      className={`flex items-center gap-3 px-4 py-3 sm:px-6 ${dragIndex === index ? "opacity-50" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`Đổi vị trí ${test.title}, dùng phím mũi tên lên hoặc xuống`}
+                        onKeyDown={(event) => {
+                          const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+                          if (!step) return;
+                          event.preventDefault();
+                          void move(index, index + step);
+                        }}
+                        className="focus-ring -ml-2 cursor-grab rounded-lg p-2 text-slate-500 active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[1fr_1fr_7rem] sm:items-center sm:gap-4">
+                        <p className="break-words font-bold text-slate-900">{test.title}</p>
+                        <div className="text-sm text-slate-600">
+                          <Link
+                            href={`/dashboard/teacher/exam-management/assignments/${test.assignment_id}`}
+                            className="focus-ring break-words rounded font-semibold text-primary-hover hover:underline"
+                          >
+                            {test.assignment_title ?? "Xem đề"}
+                          </Link>
+                          <p>{test.question_count > 0 ? `${test.question_count} câu hỏi` : "Chưa có câu hỏi, học viên chưa thấy"}</p>
+                        </div>
+                        <p className="text-sm text-slate-600">{test.duration_minutes ?? 120} phút</p>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-right pr-6 py-4">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label="Mở thao tác">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-lg border-gray-100 p-1.5">
-                          <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
-                            onClick={() => setConversionTarget(test)}
-                          >
-                            <Calculator className="mr-2 h-4 w-4" />
-                            Bảng quy đổi điểm
+                      <MoreMenu label={test.title}>
+                        {test.question_count === 0 && (
+                          <DropdownMenuItem onClick={() => setImporting(test)}>
+                            <Upload className="h-5 w-5" aria-hidden="true" />
+                            Nhập câu hỏi từ ZIP
                           </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
-                            onClick={() => setChangeTarget({ testId: test.test_id, testTitle: test.title, assignmentId: test.assignment_id })}
-                          >
-                            <RefreshCw className="mr-2 h-4 w-4" />
-                            Đổi đề thi
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                          <DropdownMenuItem
-                            className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700"
-                            onClick={() => handleDeleteTest(test.test_id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Xóa
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                        )}
+                        <DropdownMenuItem onClick={() => setConverting(test)}>
+                          <Calculator className="h-5 w-5" aria-hidden="true" />
+                          Bảng quy đổi điểm
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setChanging(test)}>
+                          <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                          Đổi đề thi
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-700" onClick={() => removeTest(test)}>
+                          <Trash2 className="h-5 w-5" aria-hidden="true" />
+                          Xóa
+                        </DropdownMenuItem>
+                      </MoreMenu>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
-      <CreateTestDialog open={createTestOpen} onOpenChange={setCreateTestOpen} book={book} assignments={assignments} onCreated={loadData} />
-      {editBookOpen && book && (
-        <EditBookDialog book={book} onClose={() => setEditBookOpen(false)} onSaved={() => void loadData()} />
+      {book && dialog === "test" && (
+        <AddTestDialog
+          bookId={id}
+          bookTitle={book.title}
+          nextNo={Math.max(0, ...tests.map((test) => test.test_no)) + 1}
+          onClose={() => setDialog(null)}
+          onSaved={load}
+        />
       )}
-      <ImportTestDialog open={importOpen} onOpenChange={setImportOpen} bookId={params.id} onImported={loadData} />
-      {conversionTarget && (
+      {book && dialog === "book" && (
+        <BookFormDialog book={book} onClose={() => setDialog(null)} onSaved={setBook} />
+      )}
+      {dialog === "zip" && <ImportZipDialog bookId={id} onClose={() => setDialog(null)} onSaved={load} />}
+      {importing && (
+        <ImportZipDialog bookId={id} test={importing} onClose={() => setImporting(null)} onSaved={load} />
+      )}
+      {changing && (
+        <ChangeExamDialog
+          testId={changing.test_id}
+          testTitle={changing.title}
+          examId={changing.assignment_id}
+          exams={exams}
+          onClose={() => setChanging(null)}
+          onSaved={load}
+        />
+      )}
+      {converting && (
         <ConversionTableDialog
-          testId={conversionTarget.test_id}
-          testTitle={conversionTarget.title}
-          onClose={() => setConversionTarget(null)}
+          testId={converting.test_id}
+          testTitle={converting.title}
+          onClose={() => setConverting(null)}
         />
       )}
-      {changeTarget && (
-        <ChangeAssignmentDialog
-          open={!!changeTarget}
-          onOpenChange={(v) => !v && setChangeTarget(null)}
-          testId={changeTarget.testId}
-          testTitle={changeTarget.testTitle}
-          currentAssignmentId={changeTarget.assignmentId}
-          assignments={assignments}
-          onSaved={loadData}
-        />
-      )}
-    </div>
+    </ExamFrame>
   );
 }

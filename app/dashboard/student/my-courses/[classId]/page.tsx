@@ -7,9 +7,9 @@ import { studentService } from "@/services/student.service";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Calendar, ChevronRight, Users, Video } from "lucide-react";
+import { Calendar, Check, ChevronRight, Video } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
-import StatusBadge from "@/components/dashboard/StatusBadge";
+import { statusLabel } from "@/components/dashboard/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -124,13 +124,6 @@ export default function ClassDetailPage() {
 
   const content = (
     <>
-      <Link
-        href="/dashboard/student/my-courses"
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Danh sách lớp học
-      </Link>
       {loading ? (
         <div role="status" className="space-y-4">
           <span className="sr-only">Đang tải lớp học...</span>
@@ -140,151 +133,96 @@ export default function ClassDetailPage() {
       ) : error ? (
         <ErrorState message={error} onRetry={fetchClassDetail} />
       ) : classDetail ? (
-        <div className="space-y-6">
-          {/* Course Info Card */}
-          {classDetail.course && (
-            <div className="soft-card overflow-hidden">
-              <div className="md:flex">
-                {classDetail.course.thumbnailUrl && (
-                  <div className="md:w-1/3">
-                    <img
-                      src={classDetail.course.thumbnailUrl}
-                      alt={classDetail.course.title}
-                      className="w-full h-48 md:h-full object-cover"
-                    />
-                  </div>
-                )}
-                <div className="p-6 flex-1">
-                  <h2 className="text-xl font-bold text-slate-900 mb-2">
-                    {classDetail.course.title}
-                  </h2>
-                  {classDetail.course.shortDescription && (
-                    <p className="text-gray-600 mb-4">{classDetail.course.shortDescription}</p>
-                  )}
-                  
-                  <div className="flex flex-wrap gap-4 mb-4">
-                    {classDetail.course.level && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm">
-                        <BookOpen className="w-4 h-4 mr-1" />
-                        {LEVEL_LABELS[classDetail.course.level] ?? classDetail.course.level}
-                      </span>
-                    )}
-                    {classDetail.course.language && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-800 text-sm">
-                        {classDetail.course.language === "en" ? "Tiếng Anh" : classDetail.course.language}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Teacher info */}
-                  {classDetail.teacher && (
-                    <div className="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100">
-                      {classDetail.teacher.avatarUrl ? (
-                        <img
-                          src={classDetail.teacher.avatarUrl}
-                          alt={classDetail.teacher.fullName || "Teacher"}
-                          className="w-10 h-10 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                          <Users className="w-5 h-5 text-gray-500" />
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-sm text-gray-500">Giảng viên</p>
-                        <p className="font-medium text-gray-900">{classDetail.teacher.fullName}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <section className="soft-card grid gap-5 p-5 sm:p-6 md:grid-cols-[2fr_1fr_1fr_1fr] md:items-center">
-            <div>
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="font-semibold text-slate-900">Tiến độ</h2>
-                <p className="text-sm text-slate-600">
-                  {classDetail.progress.completed}/{classDetail.progress.total} buổi
-                </p>
-              </div>
-              <Progress
-                value={classDetail.progress.percent}
-                aria-label="Tiến độ lớp học"
-                className="mt-3"
-              />
-            </div>
-            <dl className="grid grid-cols-3 gap-4 md:contents">
-              {[
-                ["Mã lớp", classDetail.classCode],
-                ["Học viên", classDetail.totalStudents],
-                ["Loại lớp", classDetail.classType === "GROUP" ? "Nhóm" : "1-1"],
-              ].map(([label, value]) => (
-                <div key={label} className="min-w-0">
-                  <dt className="text-sm text-slate-600">{label}</dt>
-                  <dd className="mt-0.5 break-words font-semibold text-slate-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {/* Sessions List */}
-          <div className="soft-card">
-            <div className="px-4 py-4 border-b border-border sm:px-6">
-              <h2 className="text-lg font-bold text-slate-900">Danh sách buổi học</h2>
-            </div>
-            
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_368px]">
+          <section className="soft-card p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-slate-900">Danh sách buổi học</h2>
             {classDetail.sessions.length === 0 ? (
-              <div className="p-8 text-center text-gray-500">
-                <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Chưa có buổi học nào được lên lịch</p>
+              <div className="py-10 text-center text-slate-600">
+                <Calendar className="mx-auto h-10 w-10 text-slate-400" aria-hidden="true" />
+                <p className="mt-3">Chưa có buổi học nào được lên lịch.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="mt-2 divide-y divide-border">
                 {classDetail.sessions.map((session) => {
+                  const status = session.status?.toLowerCase();
+                  const done = status === "completed";
+                  const extras = [
+                    session.materialsCount > 0 ? `${session.materialsCount} tài liệu` : "",
+                    session.homeworkCount > 0 ? `${session.homeworkCount} bài tập` : "",
+                  ].filter(Boolean);
                   return (
-                    <li key={session.sessionId} className="relative flex gap-4 p-4 hover:bg-slate-50 sm:px-6">
-                      <span className="w-8 shrink-0 pt-0.5 text-lg font-bold tabular-nums text-primary-hover">
-                        {session.sessionNumber}
+                    <li key={session.sessionId} className="group relative flex items-center gap-4 py-3.5">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                          done ? "bg-emerald-100 text-emerald-700" : "bg-primary-light text-primary-hover"
+                        }`}
+                      >
+                        {done ? <Check className="h-5 w-5" aria-label="Đã học" /> : session.sessionNumber}
                       </span>
                       <div className="min-w-0 flex-1">
                         <Link
                           href={sessionHref(session.sessionId)}
-                          className="font-semibold text-slate-900 after:absolute after:inset-0 hover:text-primary-hover"
+                          className="font-semibold text-slate-900 after:absolute after:inset-0 group-hover:text-primary-hover"
                         >
                           {session.title}
                         </Link>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="text-sm text-slate-600">
                           {formatDate(session.scheduledDate)}
-                          {session.startTime
-                            ? `, ${formatTime(session.startTime)} - ${formatTime(session.endTime)}`
-                            : ""}
+                          {session.startTime ? `, ${formatTime(session.startTime)}` : ""}
                           {session.room ? `, phòng ${session.room}` : ""}
+                          {status === "cancelled" || status === "in_progress" || status === "rescheduled"
+                            ? `, ${statusLabel(session.status).toLowerCase()}`
+                            : ""}
+                          {extras.length ? `. ${extras.join(", ")}` : ""}
                         </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-                          <StatusBadge status={session.status} />
-                          {session.materialsCount > 0 ? <span>{session.materialsCount} tài liệu</span> : null}
-                          {session.homeworkCount > 0 ? <span>{session.homeworkCount} bài tập</span> : null}
-                        </div>
-                        {session.status === "in_progress" && session.meetingUrl ? (
-                          <button
-                            type="button"
-                            onClick={() => handleJoinClass(session.meetingUrl)}
-                            className="ui-btn ui-btn-primary relative z-10 mt-3"
-                          >
-                            <Video className="h-4 w-4" aria-hidden="true" />
-                            Tham gia
-                          </button>
-                        ) : null}
                       </div>
-                      <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                      {status === "in_progress" && session.meetingUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => handleJoinClass(session.meetingUrl)}
+                          className="ui-btn ui-btn-primary ui-btn-sm relative z-10"
+                        >
+                          <Video className="h-4 w-4" aria-hidden="true" />
+                          Tham gia
+                        </button>
+                      ) : (
+                        <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                      )}
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
+          </section>
+
+          <aside className="space-y-5">
+            <section className="soft-card p-5 sm:p-6">
+              <h2 className="text-lg font-bold text-slate-900">Tiến độ</h2>
+              <p className="mb-3 mt-3 text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">
+                {classDetail.progress.completed}/{classDetail.progress.total} buổi
+              </p>
+              <Progress value={classDetail.progress.percent} aria-label="Tiến độ lớp học" />
+            </section>
+            <section className="soft-card p-5 sm:p-6">
+              <h2 className="text-lg font-bold text-slate-900">Thông tin lớp</h2>
+              <dl className="mt-4 space-y-3">
+                {[
+                  ["Giảng viên", classDetail.teacher?.fullName ?? "Chưa xếp"],
+                  ["Mã lớp", classDetail.classCode],
+                  ["Học viên", classDetail.totalStudents],
+                  ["Loại lớp", classDetail.classType === "GROUP" ? "Nhóm" : "1-1"],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4">
+                    <dt className="text-slate-600">{label}</dt>
+                    <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {classDetail.course?.shortDescription ? (
+                <p className="mt-4 border-t border-border pt-4 text-sm text-slate-600">{classDetail.course.shortDescription}</p>
+              ) : null}
+            </section>
+          </aside>
         </div>
       ) : null}
     </>
@@ -295,9 +233,11 @@ export default function ClassDetailPage() {
       requiredRole="student"
       roleLabel="Học viên"
       title={classDetail?.className || "Chi tiết lớp học"}
-      subtitle={classDetail?.course?.title || undefined}
+      subtitle={
+        [classDetail?.course?.title, LEVEL_LABELS[classDetail?.course?.level ?? ""]].filter(Boolean).join(", ") || undefined
+      }
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
-      layout="focus"
+      back={{ label: "Danh sách lớp học", href: "/dashboard/student/my-courses" }}
     >
       {content}
     </DashboardLayout>

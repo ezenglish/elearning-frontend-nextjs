@@ -1,6 +1,7 @@
 "use client";
 
-import { GripVertical } from "lucide-react";
+import Link from "next/link";
+import { ClipboardList, FolderOpen, GripVertical } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -9,7 +10,6 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DraggableAttributes,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -20,261 +20,104 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import SessionActions from "@/components/teacher/SessionActions";
-import {
-  STATUS_LABELS,
-  STATUS_STYLES,
-  formatDate,
-  formatTimeRange,
-  getSessionLabel,
-} from "@/components/teacher/session-display";
 import type { CourseSession } from "@/types/session.type";
 
-type SortableSessionListProps = {
+type RowProps = {
   courseId: string;
-  sessions: CourseSession[];
-  sortable?: boolean;
-  isSaving?: boolean;
-  onManageMaterials: (session: CourseSession) => void;
-  onManageAssignments: (session: CourseSession) => void;
-  onDeleted: () => void;
-  onEdited: (updated: CourseSession) => void;
-  onReorder: (sessions: CourseSession[]) => void;
-};
-
-type SessionCardProps = {
   session: CourseSession;
-  courseId: string;
-  sortable?: boolean;
-  dragHandleProps?: {
-    attributes: DraggableAttributes;
-    listeners: ReturnType<typeof useSortable>["listeners"];
-  };
-  onManageMaterials: (session: CourseSession) => void;
-  onManageAssignments: (session: CourseSession) => void;
-  onDeleted: () => void;
-  onEdited: (updated: CourseSession) => void;
-};
-
-function SessionCard({
-  session,
-  courseId,
-  sortable = false,
-  dragHandleProps,
-  onManageMaterials,
-  onManageAssignments,
-  onDeleted,
-  onEdited,
-}: SessionCardProps) {
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex min-w-0 flex-1 gap-3">
-        {sortable && dragHandleProps ? (
-          <button
-            type="button"
-            className="mt-1 flex h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-slate-500 transition hover:border-blue-500 hover:text-blue-600 active:cursor-grabbing"
-            aria-label="Kéo để sắp xếp"
-            {...dragHandleProps.attributes}
-            {...dragHandleProps.listeners}
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
-        ) : null}
-
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-            {getSessionLabel(session)}
-          </h3>
-          <p className="mt-2 text-sm text-slate-600">Thứ tự: {session.session_number}</p>
-          <p className="mt-1 text-sm text-slate-600">{session.materials_count} tài liệu</p>
-          {session.content ? (
-            <p className="mt-2 line-clamp-2 text-sm text-slate-500">{session.content}</p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
-            <span>{formatDate(session.scheduled_date)}</span>
-            <span>{formatTimeRange(session.start_time, session.end_time)}</span>
-            <span
-              className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[session.status]}`}
-            >
-              {STATUS_LABELS[session.status]}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onManageMaterials(session)}
-          className="ui-btn ui-btn-outline"
-        >
-          Quản lý tài liệu
-        </button>
-        <SessionActions
-          session={session}
-          onDeleted={onDeleted}
-          onEdited={onEdited}
-          onManageAssignments={() => onManageAssignments(session)}
-          compact
-        />
-      </div>
-    </div>
-  );
-}
-
-function SortableSessionItem({
-  session,
-  courseId,
-  sortable,
-  onManageMaterials,
-  onManageAssignments,
-  onDeleted,
-  onEdited,
-}: {
-  session: CourseSession;
-  courseId: string;
   sortable: boolean;
   onManageMaterials: (session: CourseSession) => void;
-  onManageAssignments: (session: CourseSession) => void;
   onDeleted: () => void;
   onEdited: (updated: CourseSession) => void;
-}) {
+};
+
+function SessionRow({ courseId, session, sortable, onManageMaterials, onDeleted, onEdited }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: session.id,
     disabled: !sortable,
   });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
   return (
-    <div
+    <li
       ref={setNodeRef}
-      style={style}
-      className={`soft-card rounded-2xl border p-5 sm:p-6 ${
-        isDragging
-          ? "z-10 border-blue-400 bg-blue-50/40 shadow-lg"
-          : "border-slate-200 bg-white"
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`flex flex-col gap-3 bg-white px-4 py-4 sm:px-6 lg:flex-row lg:items-center ${
+        isDragging ? "relative z-10 rounded-xl ring-2 ring-primary" : ""
       }`}
     >
-      <SessionCard
-        session={session}
-        courseId={courseId}
-        sortable={sortable}
-        dragHandleProps={{ attributes, listeners }}
-        onManageMaterials={onManageMaterials}
-        onManageAssignments={onManageAssignments}
-        onDeleted={onDeleted}
-        onEdited={onEdited}
-      />
-    </div>
-  );
-}
-
-function StaticSessionItem({
-  session,
-  courseId,
-  onManageMaterials,
-  onManageAssignments,
-  onDeleted,
-  onEdited,
-}: {
-  session: CourseSession;
-  courseId: string;
-  onManageMaterials: (session: CourseSession) => void;
-  onManageAssignments: (session: CourseSession) => void;
-  onDeleted: () => void;
-  onEdited: (updated: CourseSession) => void;
-}) {
-  return (
-    <div className="soft-card rounded-2xl border border-slate-200 p-5 sm:p-6">
-      <SessionCard
-        session={session}
-        courseId={courseId}
-        onManageMaterials={onManageMaterials}
-        onManageAssignments={onManageAssignments}
-        onDeleted={onDeleted}
-        onEdited={onEdited}
-      />
-    </div>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {sortable ? (
+          <button
+            type="button"
+            aria-label={`Đổi vị trí ${session.title}`}
+            className="focus-ring -ml-2 shrink-0 cursor-grab touch-none rounded-lg p-2 text-slate-500 active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : null}
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary-hover">
+          {session.session_number}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words font-bold text-slate-900">{session.title}</h3>
+          <p className="text-sm text-slate-600">
+            {session.materials_count} tài liệu, {session.homework_count} bài tập
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => onManageMaterials(session)}
+          className="ui-btn ui-btn-outline ui-btn-sm flex-1 lg:flex-none"
+        >
+          <FolderOpen className="h-[18px] w-[18px]" aria-hidden="true" />
+          Tài liệu
+        </button>
+        <Link
+          href={`/dashboard/teacher/courses/${courseId}/sessions/${session.id}/assignments`}
+          className="ui-btn ui-btn-outline ui-btn-sm flex-1 lg:flex-none"
+        >
+          <ClipboardList className="h-[18px] w-[18px]" aria-hidden="true" />
+          Bài tập
+        </Link>
+        <SessionActions session={session} onDeleted={onDeleted} onEdited={onEdited} />
+      </div>
+    </li>
   );
 }
 
 export default function SortableSessionList({
-  courseId,
   sessions,
-  sortable = true,
-  isSaving = false,
-  onManageMaterials,
-  onManageAssignments,
-  onDeleted,
-  onEdited,
   onReorder,
-}: SortableSessionListProps) {
+  ...row
+}: Omit<RowProps, "session"> & {
+  sessions: CourseSession[];
+  onReorder: (sessions: CourseSession[]) => void;
+}) {
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-
-    const oldIndex = sessions.findIndex((session) => session.id === active.id);
-    const newIndex = sessions.findIndex((session) => session.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    onReorder(arrayMove(sessions, oldIndex, newIndex));
+    const from = sessions.findIndex((session) => session.id === active.id);
+    const to = sessions.findIndex((session) => session.id === over.id);
+    if (from !== -1 && to !== -1) onReorder(arrayMove(sessions, from, to));
   };
 
-  if (!sortable) {
-    return (
-      <div className="space-y-4">
-        {sessions.map((session) => (
-          <StaticSessionItem
-            key={session.id}
-            session={session}
-            courseId={courseId}
-            onManageMaterials={onManageMaterials}
-            onManageAssignments={onManageAssignments}
-            onDeleted={onDeleted}
-            onEdited={onEdited}
-          />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <span>Kéo tay cầm bên trái để đổi thứ tự buổi học</span>
-        {isSaving ? <span className="font-medium text-blue-600">Đang lưu...</span> : null}
-      </div>
-
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={sessions.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-4">
-            {sessions.map((session) => (
-              <SortableSessionItem
-                key={session.id}
-                session={session}
-                courseId={courseId}
-                sortable={sortable}
-                onManageMaterials={onManageMaterials}
-                onManageAssignments={onManageAssignments}
-                onDeleted={onDeleted}
-                onEdited={onEdited}
-              />
-            ))}
-          </div>
-        </SortableContext>
-      </DndContext>
-    </div>
+    <DndContext id="course-sessions" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={sessions.map((session) => session.id)} strategy={verticalListSortingStrategy}>
+        <ul className="soft-card divide-y divide-border overflow-hidden">
+          {sessions.map((session) => (
+            <SessionRow key={session.id} session={session} {...row} />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
   );
 }

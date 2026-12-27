@@ -160,7 +160,8 @@ export default function ImportExcelModal({
 
   return (
     <FullscreenModal
-      title="Nhập từ Excel"
+      width={640}
+      title="Nhập từ vựng từ Excel"
       subtitle="Thêm nhiều từ cùng lúc vào bộ thẻ"
       icon={<FileSpreadsheet className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
@@ -168,13 +169,13 @@ export default function ImportExcelModal({
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div
-                className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+                className={`rounded-2xl border-2 border-dashed p-8 text-center ${
                   error
                     ? "border-red-300 bg-red-50/40"
-                    : "border-slate-200 bg-slate-50 hover:border-blue-300"
+                    : "border-slate-300"
                 }`}
               >
                 <input
@@ -185,24 +186,24 @@ export default function ImportExcelModal({
                   aria-invalid={Boolean(error) || undefined}
                   className="hidden"
                 />
-                <div className="mx-auto mb-3 flex justify-center text-slate-300">
-                  <FileText className="h-10 w-10" aria-hidden="true" />
-                </div>
+                <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-primary-hover">
+                  <FileText className="h-6 w-6" aria-hidden="true" />
+                </span>
                 {file ? (
-                  <p className="text-sm font-medium text-slate-700">{file.name}</p>
+                  <p className="break-words font-semibold text-slate-900">{file.name}</p>
                 ) : (
                   <>
-                    <p className="mb-1 text-sm text-slate-500">
-                      Chọn file Excel để tải lên
+                    <p className="font-bold text-slate-900">
+                      Chọn file Excel
                     </p>
-                    <p className="text-xs text-slate-500">Hỗ trợ .xlsx, .xls</p>
+                    <p className="text-sm text-slate-600">Hỗ trợ .xlsx, .xls</p>
                   </>
                 )}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="ui-btn ui-btn-outline mt-3"
+                  className="ui-btn ui-btn-outline ui-btn-sm mt-3"
                 >
                   {file ? "Chọn file khác" : "Chọn file"}
                 </button>
@@ -213,46 +214,27 @@ export default function ImportExcelModal({
                 </p>
               )}
 
-              <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
-                <h4 className="mb-2 text-sm font-semibold text-blue-800">
-                  Thứ tự cột trong file:
-                </h4>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-blue-700">
-                    <thead>
-                      <tr className="border-b border-blue-200">
-                        {["A", "B", "C", "D", "E", "F", "G"].map((col) => (
-                          <th key={col} className="py-1 text-left font-medium">
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="py-1">Từ</td>
-                        <td className="py-1">Phiên âm</td>
-                        <td className="py-1">Từ loại</td>
-                        <td className="py-1">Nghĩa</td>
-                        <td className="py-1">Từ đồng nghĩa</td>
-                        <td className="py-1">Ví dụ</td>
-                        <td className="py-1">Dịch ví dụ</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-2 text-xs text-blue-600">
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-slate-900">Thứ tự cột trong file</h4>
+                <ul className="flex flex-wrap gap-2">
+                  {["Từ", "Phiên âm", "Từ loại", "Nghĩa", "Từ đồng nghĩa", "Ví dụ", "Dịch ví dụ"].map((label, index) => (
+                    <li key={label} className="ui-badge bg-primary-light text-primary-hover">
+                      {"ABCDEFG"[index]}: {label}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-slate-600">
                   Cột D (nghĩa) và E (từ đồng nghĩa) sẽ được gộp vào phần nghĩa, ví dụ: &quot;tuân theo
                   (comply with, follow)&quot;.
                 </p>
               </div>
 
               {result && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-                  <p className="text-sm font-medium text-green-700">
+                <div className="rounded-xl bg-emerald-50 p-4">
+                  <p className="font-semibold text-emerald-700">
                     Đã nhập xong
                   </p>
-                  <p className="mt-1 text-sm text-green-700">
+                  <p className="mt-1 text-sm text-slate-900">
                     Đã thêm <strong>{result.imported}</strong> từ
                     {result.skipped > 0 && (
                       <>
@@ -266,8 +248,8 @@ export default function ImportExcelModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

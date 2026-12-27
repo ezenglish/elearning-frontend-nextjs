@@ -61,7 +61,7 @@ export function ExamHistory() {
                     </span>
                     <span className="shrink-0 text-right">
                       {item.score !== null && item.mode === "exam" ? (
-                        <span className="block font-bold tabular-nums text-slate-900">{item.score} điểm</span>
+                        <span className="block font-semibold tabular-nums text-slate-900">{item.score} điểm</span>
                       ) : null}
                       <span className="block text-sm tabular-nums text-slate-600">{item.total_correct ?? 0} câu đúng</span>
                     </span>

@@ -33,24 +33,26 @@ export default function ClassHomework({ classId }: { classId: string }) {
   }, [load]);
 
   return (
-    <section className="soft-card p-5 sm:p-6">
+    <section>
       <h2 className="text-lg font-bold text-slate-900">Bài tập của lớp</h2>
       <p className="text-sm text-slate-600">
         Xem ai chưa nộp, đặt hạn nộp cho riêng lớp này và nhắc học viên qua thông báo.
       </p>
       {items && items.length > 0 ? (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 space-y-4">
           {items.map((item) => (
             <HomeworkRow key={item.assignmentId} classId={classId} item={item} onChanged={load} />
           ))}
         </ul>
       ) : (
-        <DataState
-          loading={!items && !error}
-          error={error}
-          empty="Lớp chưa có bài tập nào."
-          hint="Tạo và xuất bản bài tập trong nội dung khóa học, bài tập sẽ hiện ở đây."
-        />
+        <div className="soft-card mt-4 p-6">
+          <DataState
+            loading={!items && !error}
+            error={error}
+            empty="Lớp chưa có bài tập nào"
+            hint="Tạo và xuất bản bài tập trong nội dung khóa học, bài tập sẽ hiện ở đây."
+          />
+        </div>
       )}
     </section>
   );
@@ -97,15 +99,15 @@ function HomeworkRow({
     }, "Chưa lưu được hạn nộp. Vui lòng thử lại.");
 
   return (
-    <li className="rounded-xl border border-border">
+    <li className="soft-card overflow-hidden">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center gap-3 p-5 text-left sm:px-6"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-slate-900">{item.title}</span>
+          <span className="block break-words font-bold text-slate-900">{item.title}</span>
           <span className="block text-sm text-slate-600">
             {item.lessonTitle}
             {item.sessionDate ? `, học ngày ${formatDay(item.sessionDate)}` : ""}
@@ -128,13 +130,13 @@ function HomeworkRow({
           )}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
       </button>
 
       {open && (
-        <div className="space-y-5 border-t border-border px-4 py-4">
+        <div className="space-y-6 border-t border-border p-5 sm:px-6">
           {!item.hasQuestions && (
             <p className="text-sm text-slate-700">
               Học viên chưa làm được bài này. Hãy thêm câu hỏi trong nội dung khóa học.
@@ -147,31 +149,32 @@ function HomeworkRow({
             }}
             className="flex flex-wrap items-end gap-3"
           >
-            <label className="text-sm font-medium text-slate-700">
-              Hạn nộp (không bắt buộc)
+            <label className="text-sm font-semibold text-slate-900">
+              Hạn nộp
               <input
                 type="date"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
-                className="ui-field mt-1 block h-11 w-44"
+                className="ui-field mt-1.5 block w-56 font-normal"
               />
             </label>
-            <Button type="submit" variant="outline" className="h-11" disabled={busy || dueDate === (item.dueDate ?? "")}>
+            <Button type="submit" variant="outline" disabled={busy || dueDate === (item.dueDate ?? "")}>
               Lưu hạn nộp
             </Button>
             {item.dueDate && (
-              <Button type="button" variant="ghost" className="h-11" disabled={busy} onClick={() => void saveDueDate("")}>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => void saveDueDate("")}>
                 Bỏ hạn nộp
               </Button>
             )}
           </form>
 
+          <div className="grid gap-6 lg:grid-cols-2">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-semibold text-slate-900">Chưa nộp ({item.missing.length})</h3>
+            <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+              <h3 className="font-bold text-slate-900">Chưa nộp ({item.missing.length})</h3>
               {item.assigned && item.missing.length > 0 && (
-                <Button className="h-11" disabled={busy || toRemind.length === 0} onClick={() => void remind()}>
-                  <BellRing className="h-4 w-4" aria-hidden="true" />
+                <Button size="sm" disabled={busy || toRemind.length === 0} onClick={() => void remind()}>
+                  <BellRing className="h-[18px] w-[18px]" aria-hidden="true" />
                   {toRemind.length ? `Nhắc ${toRemind.length} học viên` : "Đã nhắc hôm nay"}
                 </Button>
               )}
@@ -195,7 +198,7 @@ function HomeworkRow({
 
           {item.submitted.length > 0 && (
             <div>
-              <h3 className="font-semibold text-slate-900">Đã nộp ({item.submitted.length})</h3>
+              <h3 className="flex min-h-10 items-center font-bold text-slate-900">Đã nộp ({item.submitted.length})</h3>
               <ul className="mt-2 divide-y divide-border">
                 {item.submitted.map((student) => (
                   <li key={student.studentId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
@@ -209,6 +212,7 @@ function HomeworkRow({
               </ul>
             </div>
           )}
+          </div>
         </div>
       )}
     </li>

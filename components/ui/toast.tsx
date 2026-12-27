@@ -32,23 +32,23 @@ type ToastVariant = {
 const VARIANTS: Record<ToastType, ToastVariant> = {
   success: {
     icon: CheckCircle2,
-    container: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    iconColor: "text-emerald-600",
+    container: "border-l-[#15803D]",
+    iconColor: "text-[#15803D]",
   },
   error: {
     icon: XCircle,
-    container: "border-red-200 bg-red-50 text-red-800",
-    iconColor: "text-red-600",
+    container: "border-l-red-700",
+    iconColor: "text-red-700",
   },
   warning: {
     icon: AlertTriangle,
-    container: "border-amber-200 bg-amber-50 text-amber-800",
-    iconColor: "text-amber-600",
+    container: "border-l-amber-500",
+    iconColor: "text-amber-800",
   },
   info: {
     icon: Info,
-    container: "border-blue-200 bg-blue-50 text-blue-800",
-    iconColor: "text-blue-600",
+    container: "border-l-primary",
+    iconColor: "text-primary-hover",
   },
 };
 
@@ -66,9 +66,9 @@ function ToastCard({ toast }: { toast: ToastItem }) {
     <div
       role={isUrgent ? "alert" : "status"}
       aria-live={isUrgent ? "assertive" : "polite"}
-      className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg animate-fade-in ${variant.container}`}
+      className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-l-4 bg-white px-4 py-3.5 text-sm font-semibold text-slate-900 shadow-lg animate-fade-in ${variant.container}`}
     >
-      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${variant.iconColor}`} aria-hidden="true" />
+      <Icon className={`h-5 w-5 shrink-0 ${variant.iconColor}`} aria-hidden="true" />
       <span className="min-w-0 flex-1 break-words leading-5">{toast.message}</span>
       <button
         type="button"
@@ -104,7 +104,7 @@ export function Toaster() {
   return createPortal(
     <div
       aria-label="Thông báo hệ thống"
-      className="pointer-events-none fixed right-3 top-3 z-[200] flex w-[calc(100vw-1.5rem)] max-w-sm flex-col gap-2.5 sm:right-6 sm:top-6"
+      className="pointer-events-none fixed right-3 top-3 z-[200] flex w-[calc(100vw-1.5rem)] max-w-[420px] flex-col gap-2.5 sm:right-6 sm:top-6"
     >
       {toasts.map((toast) => (
         <ToastCard key={toast.id} toast={toast} />

@@ -124,6 +124,7 @@ export default function CancelSessionModal({
 
   return (
     <FullscreenModal
+      tone="red"
       title="Hủy buổi học"
       subtitle={subtitle}
       icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
@@ -136,16 +137,16 @@ export default function CancelSessionModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
+              <p className="text-slate-600">
                 Học viên trong lớp sẽ nhận được thông báo hủy buổi học.
-              </div>
+              </p>
 
               <div>
                 <label
                   htmlFor="cancel-session-reason"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Lý do
                 </label>
@@ -163,8 +164,8 @@ export default function CancelSessionModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}
@@ -178,7 +179,7 @@ export default function CancelSessionModal({
               disabled={loading}
               className="ui-btn ui-btn-destructive"
             >
-              {loading ? "Đang xử lý..." : "Xác nhận hủy"}
+              {loading ? "Đang xử lý..." : "Hủy buổi học"}
             </button>
           </div>
         </div>

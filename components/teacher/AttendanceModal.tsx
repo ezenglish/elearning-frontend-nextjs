@@ -76,72 +76,73 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
 
   return (
     <FullscreenModal
+      width={820}
       title="Điểm danh"
-      subtitle={`Buổi ${session.orderIndex} - ${new Date(session.sessionDate).toLocaleDateString("vi-VN")}`}
+      subtitle={`Buổi ${session.orderIndex}, ${new Date(session.sessionDate).toLocaleDateString("vi-VN")}${students?.length ? `. Có mặt ${presentCount}/${students.length} học viên` : ""}`}
       icon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
       onClose={onClose}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="px-6 pb-6 pt-1">
           {error ? (
             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {error}
             </p>
           ) : !students ? (
-            <p className="text-center text-sm text-slate-500">Đang tải danh sách học viên...</p>
+            <p className="text-center text-sm text-slate-600">Đang tải danh sách học viên...</p>
           ) : students.length === 0 ? (
-            <p className="text-center text-sm text-slate-500">Lớp chưa có học viên.</p>
+            <p className="text-center text-sm text-slate-600">Lớp chưa có học viên.</p>
           ) : (
             <>
-              <p className="mb-3 text-sm text-slate-600">
-                <span className="font-semibold text-slate-900">
-                  Có mặt {presentCount}/{students.length}.
-                </span>{" "}
-                Mỗi học viên chỉ đọc được nhận xét dành cho mình.
-              </p>
-              <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+              <ul className="divide-y divide-border">
                 {students.map((student) => (
-                  <li key={student.studentId} className="pb-3">
-                    <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(student.attended)}
-                        onChange={(e) => update(student.studentId, { attended: e.target.checked })}
-                        className="h-5 w-5 rounded border-slate-300 text-blue-600"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-slate-900">
-                          {student.fullName}
-                        </span>
-                        <span className="block truncate text-xs text-slate-500">{student.email}</span>
-                      </span>
-                      <span
-                        className={`text-xs font-semibold ${student.attended ? "text-emerald-700" : "text-red-700"}`}
-                      >
-                        {student.attended ? "Có mặt" : "Vắng"}
-                      </span>
-                    </label>
-                    <div className="px-4 sm:pl-12">
-                      <textarea
-                        value={student.comment ?? ""}
-                        onChange={(e) => update(student.studentId, { comment: e.target.value })}
-                        maxLength={1000}
-                        rows={1}
-                        placeholder="Nhận xét (không bắt buộc)"
-                        aria-label={`Nhận xét cho ${student.fullName}`}
-                        className="ui-field [field-sizing:content]"
-                      />
+                  <li key={student.studentId} className="grid gap-3 py-3.5 sm:grid-cols-[180px_auto_minmax(0,1fr)] sm:items-center">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-slate-900">{student.fullName}</p>
+                      <p className="truncate text-sm text-slate-600">{student.email}</p>
                     </div>
+                    <div
+                      role="group"
+                      aria-label={`Điểm danh ${student.fullName}`}
+                      className="flex w-fit gap-1 rounded-xl bg-[#E9EEF5] p-1"
+                    >
+                      {[
+                        { value: true, label: "Có mặt", tone: "text-emerald-700" },
+                        { value: false, label: "Vắng", tone: "text-red-700" },
+                      ].map(({ value, label, tone }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-pressed={Boolean(student.attended) === value}
+                          onClick={() => update(student.studentId, { attended: value })}
+                          className={`focus-ring h-10 rounded-lg px-3 text-sm font-semibold ${
+                            Boolean(student.attended) === value ? `bg-white ${tone}` : "text-slate-600"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      value={student.comment ?? ""}
+                      onChange={(e) => update(student.studentId, { comment: e.target.value })}
+                      maxLength={1000}
+                      rows={1}
+                      placeholder="Nhận xét (không bắt buộc)"
+                      aria-label={`Nhận xét cho ${student.fullName}`}
+                      className="ui-field [field-sizing:content]"
+                    />
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-sm text-slate-600">Mỗi học viên chỉ đọc được nhận xét dành cho mình.</p>
             </>
           )}
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex w-full max-w-2xl justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+      <div className="shrink-0 border-t border-border">
+        <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}

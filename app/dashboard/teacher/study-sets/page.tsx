@@ -1,12 +1,12 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
-import { Input } from "@/components/ui/input";
+import SearchField from "@/components/dashboard/SearchField";
 import { Select } from "@/components/ui/select";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import StudySetCard from "@/components/teacher/flashcard/StudySetCard";
@@ -24,7 +24,7 @@ export default function StudySetsPage() {
   const [loadError, setLoadError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterVisibility, setFilterVisibility] = useState("all"); // 'all' | 'public' | 'private'
-  const [sortBy, setSortBy] = useState("alphabet"); // 'newest' | 'oldest' | 'alphabet'
+  const [sortBy, setSortBy] = useState("newest"); // 'newest' | 'oldest' | 'alphabet'
   
   const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
   const [studySetToDuplicate, setStudySetToDuplicate] = useState<{id: string, title: string} | null>(null);
@@ -52,7 +52,7 @@ export default function StudySetsPage() {
   const handleDelete = async (id: string) => {
     const confirmed = await confirm({
       title: "Xóa bộ thẻ?",
-      description: "Bạn có chắc chắn muốn xóa bộ thẻ này? Thao tác này không thể hoàn tác.",
+      description: "Mọi từ trong bộ và tiến độ học của học viên sẽ mất. Thao tác này không thể hoàn tác.",
       confirmLabel: "Xóa bộ thẻ",
       cancelLabel: "Hủy",
       variant: "danger",
@@ -79,21 +79,8 @@ export default function StudySetsPage() {
   const handleDuplicate = async (newTitle: string) => {
     if (studySetToDuplicate) {
       try {
-        const original = await flashcardService.getStudySetDetails(studySetToDuplicate.id);
-        const newSet = await flashcardService.createStudySet({
-          title: newTitle,
-          description: original.description,
-          visibility: original.visibility ?? "public"
-        });
-        
-        // Refetch or prepend
-        setStudySets(prev => [
-          {
-            ...newSet,
-            created_at: new Date().toISOString()
-          } as StudySet, 
-          ...prev
-        ]);
+        const newSet = await flashcardService.duplicateStudySet(studySetToDuplicate.id, newTitle);
+        setStudySets((prev) => [newSet, ...prev]);
         notify.success("Đã nhân bản bộ thẻ.");
       } catch (error) {
         console.error("Failed to duplicate bộ thẻ", error);
@@ -118,14 +105,8 @@ export default function StudySetsPage() {
       if (sortBy === "alphabet") {
         return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
       }
-      // Mocking sort by date (newest/oldest) using ID for now
-      if (sortBy === "newest") {
-        return b.study_set_id.localeCompare(a.study_set_id);
-      }
-      if (sortBy === "oldest") {
-        return a.study_set_id.localeCompare(b.study_set_id);
-      }
-      return 0;
+      const order = (a.created_at ?? "").localeCompare(b.created_at ?? "");
+      return sortBy === "newest" ? -order : order;
     });
 
   // Calculate stats for dashboard
@@ -139,20 +120,16 @@ export default function StudySetsPage() {
       title="Bộ thẻ từ vựng"
       subtitle="Tạo và quản lý flashcard cho học viên."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
+      actions={
+        <Link href="/dashboard/teacher/study-sets/create" className="ui-btn ui-btn-primary">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Tạo bộ thẻ
+        </Link>
+      }
     >
       <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_180px_160px_auto]">
-          <div className="relative sm:col-span-2 lg:col-span-1">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-5 w-5 text-slate-500" aria-hidden="true" />
-            <Input
-              type="search"
-              aria-label="Tìm bộ thẻ"
-              placeholder="Tìm bộ thẻ"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-11"
-            />
-          </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_180px]">
+          <SearchField label="Tìm bộ thẻ" value={searchQuery} onChange={setSearchQuery} className="sm:col-span-2 lg:col-span-1" />
           <Select aria-label="Lọc theo quyền xem" value={filterVisibility} onValueChange={setFilterVisibility}>
             <option value="all">Mọi quyền xem</option>
             <option value="public">Công khai</option>
@@ -163,10 +140,6 @@ export default function StudySetsPage() {
             <option value="oldest">Cũ nhất</option>
             <option value="alphabet">Tên A-Z</option>
           </Select>
-          <Link href="/dashboard/teacher/study-sets/create" className="ui-btn ui-btn-primary h-11 sm:col-span-2 lg:col-span-1">
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            Tạo bộ thẻ
-          </Link>
         </div>
 
         {isLoading || loadError ? null : (
@@ -185,7 +158,7 @@ export default function StudySetsPage() {
         ) : loadError ? (
           <ErrorState message={loadError} onRetry={() => fetchStudySets()} />
         ) : filteredAndSortedSets.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
             {filteredAndSortedSets.map(set => (
               <StudySetCard
                 key={set.study_set_id}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import AuthInput from "@/components/auth/AuthInput";
 import { notify } from "@/lib/notify";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { authService } from "@/services/auth.service";
@@ -45,7 +46,8 @@ export default function ChangePassword() {
   const fieldError = (field: PasswordField) =>
     touched[field] ? errors[field] ?? "" : "";
 
-  const onUpdatePassword = async () => {
+  const onUpdatePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
     setTouched({
       currentPassword: true,
       newPassword: true,
@@ -75,76 +77,42 @@ export default function ChangePassword() {
   };
 
   return (
-    <section className="soft-card p-5 sm:p-6">
-      <h2 className="text-xl font-bold tracking-tight text-slate-900">Đổi mật khẩu</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Đảm bảo mật khẩu đủ mạnh để bảo vệ tài khoản của bạn.
-      </p>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Mật khẩu hiện tại
-          </span>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            onBlur={() => touch("currentPassword")}
-            aria-invalid={Boolean(fieldError("currentPassword")) || undefined}
-            autoComplete="current-password"
-            className="ui-field h-12"
-          />
-          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
-            {fieldError("currentPassword")}
-          </span>
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Mật khẩu mới
-          </span>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            onBlur={() => touch("newPassword")}
-            aria-invalid={Boolean(fieldError("newPassword")) || undefined}
-            autoComplete="new-password"
-            className="ui-field h-12"
-          />
-          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
-            {fieldError("newPassword")}
-          </span>
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">
-            Xác nhận mật khẩu mới
-          </span>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            onBlur={() => touch("confirmPassword")}
-            aria-invalid={Boolean(fieldError("confirmPassword")) || undefined}
-            autoComplete="new-password"
-            className="ui-field h-12"
-          />
-          <span className="mt-1.5 block min-h-5 text-sm text-red-700">
-            {fieldError("confirmPassword")}
-          </span>
-        </label>
-      </div>
-
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={onUpdatePassword}
-          disabled={isUpdating}
-          className="ui-btn ui-btn-primary ui-btn-lg"
-        >
-          {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
-        </button>
-      </div>
-    </section>
+    <form onSubmit={onUpdatePassword} noValidate className="soft-card space-y-5 p-6">
+      <h2 className="text-lg font-bold text-slate-900">Đổi mật khẩu</h2>
+      <AuthInput
+        id="currentPassword"
+        type="password"
+        label="Mật khẩu hiện tại"
+        value={currentPassword}
+        onChange={(event) => setCurrentPassword(event.target.value)}
+        onBlur={() => touch("currentPassword")}
+        error={fieldError("currentPassword")}
+        autoComplete="current-password"
+      />
+      <AuthInput
+        id="newPassword"
+        type="password"
+        label="Mật khẩu mới"
+        placeholder="Tối thiểu 8 ký tự"
+        value={newPassword}
+        onChange={(event) => setNewPassword(event.target.value)}
+        onBlur={() => touch("newPassword")}
+        error={fieldError("newPassword")}
+        autoComplete="new-password"
+      />
+      <AuthInput
+        id="confirmPassword"
+        type="password"
+        label="Xác nhận mật khẩu mới"
+        value={confirmPassword}
+        onChange={(event) => setConfirmPassword(event.target.value)}
+        onBlur={() => touch("confirmPassword")}
+        error={fieldError("confirmPassword")}
+        autoComplete="new-password"
+      />
+      <button type="submit" disabled={isUpdating} className="ui-btn ui-btn-primary w-full sm:w-auto">
+        {isUpdating ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
+      </button>
+    </form>
   );
 }

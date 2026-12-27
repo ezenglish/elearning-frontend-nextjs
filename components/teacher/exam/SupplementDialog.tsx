@@ -1,16 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import Modal from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -86,24 +79,35 @@ export function SupplementDialog({
       ].filter((item) => item.count > 0)
     : [];
 
-  return (
-    <Dialog open={open} onOpenChange={close}>
-      <DialogContent aria-label="Nhập bổ sung từ Excel" className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Nhập bổ sung từ Excel</DialogTitle>
-          <DialogDescription>
-            Thêm lời giải, bản dịch và dạng câu. Nội dung câu hỏi và đáp án đúng không bị thay đổi.
-          </DialogDescription>
-        </DialogHeader>
+  if (!open) return null;
 
-        <ol className="list-decimal space-y-4 pl-5 text-slate-900">
+  return (
+    <Modal
+      title="Nhập bổ sung từ Excel"
+      description="Thêm lời giải, bản dịch và dạng câu. Câu hỏi và đáp án đúng không bị thay đổi."
+      icon={Upload}
+      width={600}
+      onClose={close}
+      footer={
+        <>
+          <Button variant="outline" onClick={close}>
+            Hủy
+          </Button>
+          <Button disabled={busy || !file || changes.length === 0} onClick={() => file && send(file, false)}>
+            Lưu vào đề
+          </Button>
+        </>
+      }
+    >
+
+        <ol className="list-decimal space-y-5 pl-5 text-slate-900 marker:font-bold">
           <li>
             <p>
               Tải file của đề, điền các cột <code>explanation</code>, <code>explanation_vi</code>,{" "}
               <code>question_text_vi</code>, <code>option_A_vi</code> đến <code>option_D_vi</code>,{" "}
               <code>transcript_vi</code>, <code>skill</code>. Ô để trống thì giữ nội dung đang có.
             </p>
-            <Button variant="outline" className="mt-2" onClick={download}>
+            <Button variant="outline" size="sm" className="mt-3" onClick={download}>
               <Download className="h-4 w-4" aria-hidden="true" />
               Tải file của đề
             </Button>
@@ -127,7 +131,7 @@ export function SupplementDialog({
           </li>
         </ol>
 
-        <div aria-live="polite">
+        <div aria-live="polite" className="mt-5">
           {busy && <p className="text-sm text-slate-600">Đang đọc file...</p>}
           {error && (
             <div className="max-h-56 overflow-y-auto rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -157,15 +161,6 @@ export function SupplementDialog({
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={close}>
-            Hủy
-          </Button>
-          <Button disabled={busy || !file || changes.length === 0} onClick={() => file && send(file, false)}>
-            Lưu vào đề
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

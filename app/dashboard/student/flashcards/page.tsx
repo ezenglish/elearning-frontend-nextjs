@@ -116,41 +116,41 @@ export default function StudentFlashcardsPage() {
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
       <div className="space-y-6">
-        <section className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-          <div className="soft-card p-5 sm:p-6">
-            <h2 className="text-sm text-slate-600">Đang học</h2>
+        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_368px]">
+          <div className="rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7">
+            <h2 className="text-blue-100">Đang học</h2>
             {continueLearning ? (
               <>
-                <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{continueLearning.title}</p>
+                <p className="text-[1.75rem] font-bold leading-9">{continueLearning.title}</p>
                 {continueLearning.description ? (
-                  <p className="mt-1 text-slate-600">{continueLearning.description}</p>
+                  <p className="text-blue-100">{continueLearning.description}</p>
                 ) : null}
                 <div className="mt-5 flex items-center gap-3">
                   <Progress
                     value={getProgress(continueLearning)}
                     aria-label={`Tiến độ ${continueLearning.title}`}
-                    className="max-w-md"
+                    className="bg-white/20"
                   />
-                  <span className="text-sm font-semibold tabular-nums text-slate-900">
+                  <span className="font-semibold tabular-nums">
                     {getProgress(continueLearning)}%
                   </span>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <Link
                     href={`/dashboard/student/flashcards/${continueLearning.study_set_id}`}
-                    className="ui-btn ui-btn-primary ui-btn-lg"
+                    className="ui-btn ui-btn-primary w-full sm:w-auto"
                   >
                     Học tiếp
                   </Link>
                 </div>
               </>
             ) : (
-              <p className="mt-2 text-slate-600">Chọn một bộ thẻ bên dưới để bắt đầu.</p>
+              <p className="mt-2 text-lg">Chọn một bộ thẻ bên dưới để bắt đầu.</p>
             )}
           </div>
 
           <div className="soft-card p-5 sm:p-6">
-            <h2 className="font-bold text-slate-900">Thống kê học tập</h2>
+            <h2 className="text-lg font-bold text-slate-900">Thống kê học tập</h2>
             {statsError ? (
               <div className="mt-4">
                 <ErrorState message={statsError} onRetry={loadStatistics} />
@@ -174,7 +174,7 @@ export default function StudentFlashcardsPage() {
 
         {recentlyStudied.length ? (
           <section className="soft-card p-5 sm:p-6">
-            <h2 className="font-bold text-slate-900">Học gần đây</h2>
+            <h2 className="text-lg font-bold text-slate-900">Học gần đây</h2>
             <ul className="mt-2 divide-y divide-border">
               {recentlyStudied.map((set) => (
                 <li key={set.study_set_id}>

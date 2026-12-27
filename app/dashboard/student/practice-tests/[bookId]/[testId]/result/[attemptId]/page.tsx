@@ -2,11 +2,12 @@
 
 import { use } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useResult } from "@/hooks/practice/useResult";
 import { STUDENT_ROUTES } from "@/constants/routes";
-import { AlertCircle } from "lucide-react";
+import ErrorState from "@/components/dashboard/ErrorState";
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
 import { NoteBox } from "@/components/exam-room/QuestionTools";
 import { Progress } from "@/components/ui/progress";
 import { useExamTest } from "@/hooks/practice/useExamTest";
@@ -28,29 +29,19 @@ export default function ResultPage(props: {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center p-6 bg-gray-50">
-        <div className="w-full max-w-3xl space-y-4">
-          <Skeleton className="h-10 w-1/3 mx-auto" />
-          <div className="grid grid-cols-2 gap-4 mt-8">
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-32 w-full" />
-          </div>
-          <Skeleton className="h-64 w-full mt-4" />
-        </div>
+      <div role="status" className="mx-auto max-w-[1200px] space-y-5 px-4 py-8 sm:px-6">
+        <span className="sr-only">Đang tải kết quả...</span>
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-56 rounded-[20px]" />
+        <Skeleton className="h-72 rounded-2xl" />
       </div>
     );
   }
 
   if (error || !result) {
     return (
-      <div className="flex h-screen items-center justify-center p-6 bg-gray-50">
-        <div className="text-center text-red-700 bg-white p-8 rounded-xl shadow-sm border">
-          <AlertCircle className="w-12 h-12 mx-auto mb-4 text-red-700" />
-          <p className="text-lg font-medium">{error || "Không thể tải kết quả bài thi"}</p>
-          <Button onClick={() => window.location.reload()} variant="outline" className="mt-4">
-            Thử lại
-          </Button>
-        </div>
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <ErrorState message={error || "Không tải được kết quả bài thi."} onRetry={() => window.location.reload()} />
       </div>
     );
   }
@@ -77,142 +68,132 @@ export default function ResultPage(props: {
   ].filter((action) => !!action);
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 sm:px-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <section className="soft-card p-5 sm:p-8">
-          <h1 className="text-2xl font-bold text-slate-900">
+    <div className="min-h-dvh bg-[var(--background)] px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto max-w-[1200px] space-y-5">
+        <div>
+          <Link
+            href={STUDENT_ROUTES.PRACTICE_BOOK(params.bookId)}
+            className="focus-ring mb-2 inline-flex min-h-10 items-center gap-1 rounded-lg text-sm font-semibold text-primary-hover hover:underline"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Danh sách đề
+          </Link>
+          <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">
             {isRetry
               ? "Kết quả làm lại câu sai"
               : result.skill_name
                 ? `Kết quả luyện dạng câu: ${result.skill_name}`
                 : "Kết quả bài thi"}
           </h1>
-          <p className="mt-1 text-slate-600">{meta?.title || "Bài thi TOEIC"}</p>
-          {isShort && (
-            <p className="mt-6 text-lg text-slate-900">
-              Bạn làm đúng <strong>{result.total.correct}</strong>/{result.total.total} câu.{" "}
-              {wrongLeft > 0
-                ? `Đề này còn ${wrongLeft} câu sai cần làm lại.`
-                : "Đề này không còn câu sai nào."}
+          <p className="text-slate-600">{meta?.title || "Bài thi TOEIC"}</p>
+        </div>
+
+        <section className="grid gap-6 rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+          <div className="min-w-0">
+            <p className="text-[2.5rem] font-bold leading-[3rem] tabular-nums">
+              {isShort
+                ? `${result.total.correct}/${result.total.total} câu đúng`
+                : result.score !== null
+                  ? `${result.score}/${result.max_score}`
+                  : "Chưa quy đổi điểm"}
             </p>
-          )}
-
-          {!isShort && (
-          <div className="mt-6 grid gap-6 md:grid-cols-[auto_1fr] md:items-center md:gap-12">
-            <div>
-              <p className="flex items-baseline gap-2">
-                <span className="text-6xl font-bold tracking-tight text-primary">{result.score ?? "–"}</span>
-                <span className="text-lg text-slate-600">
-                  {result.score !== null ? `/ ${result.max_score}` : "Chưa quy đổi"}
-                </span>
-              </p>
-              <p className="mt-2 max-w-xs text-sm text-slate-600">
-                {result.score !== null
-                  ? "Tổng điểm Listening và Reading. Phần làm đủ 100 câu tính theo bảng quy đổi tham khảo, phần làm ít hơn tính 5 điểm mỗi câu đúng."
+            <p className="mt-2 max-w-md text-blue-100">
+              {isShort
+                ? wrongLeft > 0
+                  ? `Đề này còn ${wrongLeft} câu sai cần làm lại.`
+                  : "Đề này không còn câu sai nào."
+                : result.score !== null
+                  ? "Tổng điểm Listening và Reading. Phần đủ 100 câu tính theo bảng quy đổi tham khảo, phần ít hơn tính 5 điểm mỗi câu đúng."
                   : "Bài này không có điểm quy đổi."}
-              </p>
+            </p>
+            {/* One primary button: the next useful step. */}
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {actions.map((action, index) => (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={action.onClick}
+                  disabled={opening}
+                  className={`ui-btn ${index === 0 ? "ui-btn-primary" : "bg-white text-slate-900 hover:bg-blue-50"}`}
+                >
+                  {action.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+          {isShort ? null : (
+            <div className="grid gap-3 sm:grid-cols-2">
               {[
                 { name: "Listening", data: result.listening },
                 { name: "Reading", data: result.reading },
               ].map(({ name, data }) => (
-                <div key={name}>
-                  <p className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold text-slate-900">{name}</span>
-                    {data.score !== null ? (
-                      <span>
-                        <span className="text-2xl font-bold text-slate-900">{data.score}</span>
-                        <span className="text-sm text-slate-600"> / {data.max_score}</span>
-                      </span>
-                    ) : (
-                      <span className="text-sm text-slate-600">{data.total ? "Chưa quy đổi" : "Không làm phần này"}</span>
-                    )}
+                <div key={name} className="rounded-xl bg-white/10 p-4">
+                  <p className="text-sm text-blue-100">{name}</p>
+                  <p className="text-[1.375rem] font-bold leading-8 tabular-nums">
+                    {data.total === 0
+                      ? "Không làm"
+                      : data.score !== null
+                        ? `${data.score}/${data.max_score}`
+                        : "Chưa quy đổi"}
                   </p>
-                  <Progress
-                    className="mt-2"
-                    aria-label={`${name}: số câu đúng`}
-                    value={data.total ? (data.correct / data.total) * 100 : 0}
-                  />
-                  {data.total > 0 && (
-                    <p className="mt-1.5 text-sm text-slate-600">
+                  {data.total > 0 ? (
+                    <p className="text-sm text-blue-100">
                       Đúng {data.correct}/{data.total} câu
                     </p>
-                  )}
+                  ) : null}
                 </div>
               ))}
             </div>
-          </div>
           )}
-
-          <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 sm:grid-cols-4">
-            {[
-              ["Độ chính xác", `${result.total.accuracy}%`],
-              ["Đúng", result.total.correct],
-              ["Sai", result.total.wrong],
-              ["Bỏ qua", result.total.skipped],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-slate-600">{label}</dt>
-                <dd className="text-xl font-bold text-slate-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* One primary button: the next useful step. */}
-          <div className="mt-6 flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:flex-wrap">
-            {actions.map((action, index) => (
-              <Button
-                key={action.label}
-                variant={index === 0 ? "default" : "outline"}
-                className="h-12 text-base"
-                onClick={action.onClick}
-                disabled={opening}
-              >
-                {action.label}
-              </Button>
-            ))}
-            <Button
-              variant="ghost"
-              className="h-12 text-base sm:ml-auto"
-              onClick={() => router.push(STUDENT_ROUTES.PRACTICE_BOOK(params.bookId))}
-            >
-              Về danh sách đề
-            </Button>
-          </div>
         </section>
 
-        <section className="soft-card p-5 sm:p-8">
-          <h2 className="text-lg font-bold text-slate-900">Kết quả theo từng part</h2>
-          <ul className="mt-3 divide-y divide-border">
-            {result.parts.map((part) => (
-              <li
-                key={part.part}
-                className="grid grid-cols-[4rem_1fr_auto] items-center gap-3 py-3 sm:grid-cols-[4rem_6rem_1fr_5rem_3.5rem] sm:gap-4"
-              >
-                <span className="font-semibold text-slate-900">Part {part.part}</span>
-                <span className="hidden text-sm capitalize text-slate-600 sm:block">{part.section}</span>
-                <Progress value={part.accuracy} aria-label={`Tỉ lệ đúng Part ${part.part}`} />
-                <span className="hidden text-right text-sm tabular-nums text-slate-600 sm:block">
-                  {part.correct}/{part.total} câu
-                </span>
-                <span className="text-right font-bold tabular-nums text-slate-900">{part.accuracy}%</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {marks && (
-          <section className="soft-card p-5 sm:p-8">
-            <NoteBox
-              label="Ghi chú cho đề này"
-              value={marks.test_note}
-              onSave={(content) => reviewService.saveTestNote(params.testId, content)}
-            />
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_368px]">
+          <section className="soft-card p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-slate-900">Kết quả theo từng Part</h2>
+            <ul className="mt-2 divide-y divide-border">
+              {result.parts.map((part) => (
+                <li key={part.part} className="flex items-center gap-3 py-3.5 sm:gap-4">
+                  <span className="w-14 shrink-0 font-semibold text-slate-900">Part {part.part}</span>
+                  <Progress value={part.accuracy} aria-label={`Tỉ lệ đúng Part ${part.part}`} />
+                  <span className="w-20 shrink-0 text-right text-sm tabular-nums text-slate-600">
+                    {part.correct}/{part.total} câu
+                  </span>
+                  <span className="w-12 shrink-0 text-right font-semibold tabular-nums text-slate-900">{Math.round(part.accuracy)}%</span>
+                </li>
+              ))}
+            </ul>
           </section>
-        )}
-      </div>
+
+          <div className="space-y-5">
+            <section className="soft-card p-5 sm:p-6">
+              <h2 className="text-lg font-bold text-slate-900">Tổng quan</h2>
+              <dl className="mt-4 space-y-3">
+                {[
+                  ["Độ chính xác", `${result.total.accuracy}%`],
+                  ["Đúng", result.total.correct],
+                  ["Sai", result.total.wrong],
+                  ["Bỏ qua", result.total.skipped],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4">
+                    <dt className="text-slate-600">{label}</dt>
+                    <dd className="font-semibold tabular-nums text-slate-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {marks ? (
+              <section className="soft-card p-5 sm:p-6">
+                <NoteBox
+                  label="Ghi chú cho đề này"
+                  value={marks.test_note}
+                  onSave={(content) => reviewService.saveTestNote(params.testId, content)}
+                />
+              </section>
+            ) : null}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

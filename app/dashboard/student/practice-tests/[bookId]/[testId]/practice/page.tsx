@@ -1,9 +1,10 @@
 "use client";
 
+import DashboardLayout from "@/components/dashboard/Layout";
+import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+
 import { use } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
@@ -64,46 +65,36 @@ export default function PracticeIntroPage(props: {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-14">
-      <Link
-        href={STUDENT_ROUTES.PRACTICE_BOOK(params.bookId)}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Danh sách bài test
-      </Link>
-      <div className="soft-card space-y-6 p-6 sm:p-10">
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{meta.title} - Luyện tập</h1>
-        
-        <p className="text-gray-600">
-          Chế độ luyện tập cho phép bạn làm từng phần, không giới hạn thời gian.
-        </p>
-
-        <div className="pt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Button 
-            size="lg" 
-            onClick={() => handleStart()} 
-            disabled={starting}
-            className="w-full text-lg h-16"
-          >
-            {starting ? "Đang chuẩn bị..." : "Bắt đầu từ Part 1"}
-          </Button>
-          
-          <div className="grid grid-cols-3 gap-2">
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title={`${meta.title}, luyện tập`}
+      subtitle="Làm từng phần, không giới hạn thời gian."
+      back={{ label: "Danh sách bài test", href: STUDENT_ROUTES.PRACTICE_BOOK(params.bookId) }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
+      <div className="soft-card max-w-[720px] space-y-5 p-5 sm:p-6">
+        <div>
+          <h2 className="mb-3 text-lg font-bold text-slate-900">Bắt đầu từ Part</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {meta.parts.map((p) => (
-              <Button
+              <button
                 key={p.part_no}
-                variant="outline"
+                type="button"
                 onClick={() => handleStart(p.part_no)}
                 disabled={starting}
-                className="h-16"
+                className="focus-ring rounded-xl bg-slate-50 p-4 text-left font-semibold text-slate-900 hover:bg-primary-light disabled:opacity-60"
               >
                 Part {p.part_no}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
+        <Button onClick={() => handleStart()} disabled={starting} className="w-full sm:w-auto">
+          {starting ? "Đang chuẩn bị..." : "Bắt đầu từ Part 1"}
+        </Button>
+        <p className="text-sm text-slate-600">Đáp án và lời giải hiện ngay sau mỗi câu.</p>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

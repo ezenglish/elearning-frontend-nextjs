@@ -31,7 +31,7 @@ export function ExamRoomFooter({
         <div className="flex items-center gap-4">
           <Button variant="ghost" className="h-11" onClick={onOpenList}>
             <Grid className="h-4 w-4" aria-hidden="true" />
-            Danh sách câu{position ? ` · ${position}` : ""}
+            Danh sách câu{position ? `, ${position}` : ""}
           </Button>
           <p className="hidden items-center gap-1.5 text-sm text-slate-600 lg:flex">
             {optionKeys.length > 0 && (
@@ -44,9 +44,7 @@ export function ExamRoomFooter({
                 chọn đáp án,
               </>
             )}
-            <kbd className={key}>←</kbd>
-            <kbd className={key}>→</kbd>
-            chuyển câu
+            phím mũi tên để chuyển câu
           </p>
         </div>
         <Button variant="outline" className="h-11" onClick={onNext} disabled={!hasNext}>

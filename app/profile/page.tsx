@@ -1,106 +1,30 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import ProfileSummary from "@/components/profile/ProfileSummary";
-import ProfileForm from "@/components/profile/ProfileForm";
+import AccountFrame, { resolveRole } from "@/components/profile/AccountFrame";
 import ChangePassword from "@/components/profile/ChangePassword";
-import { loginUrl } from "@/lib/login-redirect";
-import { storage } from "@/lib/storage";
+import ProfileForm from "@/components/profile/ProfileForm";
+import ProfileSummary from "@/components/profile/ProfileSummary";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 
-type UserRole = "student" | "teacher" | "admin";
-
-type ProfileUser = {
-  full_name?: string;
-  name?: string;
-  email?: string;
-  user_id?: string;
-  roles?: unknown[];
-  role?: unknown;
-};
-
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
-function resolveRole(user: ProfileUser | null): UserRole {
-  const fromRoles = Array.isArray(user?.roles)
-    ? user.roles.map((item) => normalizeRole(item)).filter(Boolean)
-    : [];
-  const fallbackRole = normalizeRole(user?.role);
-  const allRoles = fromRoles.length ? fromRoles : fallbackRole ? [fallbackRole] : [];
-
-  if (allRoles.includes("admin")) return "admin";
-  if (allRoles.includes("teacher")) return "teacher";
-  return "student";
-}
+type ProfileUser = { full_name?: string; name?: string; email?: string; roles?: unknown[]; role?: unknown };
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const auth = useAuthSnapshot();
-
-  useEffect(() => {
-    // The snapshot is still empty right after a page load, so ask storage.
-    if (!storage.getToken()) router.replace(loginUrl());
-  }, [auth.token, router]);
-
-  const user = auth.user as ProfileUser | null;
-  const profile = useMemo(() => {
-    const resolvedName =
-      user?.full_name?.trim() || user?.name?.trim() || user?.email || "Người dùng";
-    const resolvedEmail = user?.email || "Chưa cập nhật";
-    const resolvedRole = resolveRole(user);
-    const resolvedId = user?.user_id || "Chưa cập nhật";
-    return {
-      name: resolvedName,
-      email: resolvedEmail,
-      role: resolvedRole,
-      accountId: resolvedId,
-    };
-  }, [user]);
-
-  if (!auth.token) {
-    return (
-      <div className="bg-slate-50">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
-          <div className="h-28 animate-pulse rounded-2xl bg-slate-200" />
-          <div className="mt-6 grid gap-6 lg:grid-cols-3">
-            <div className="h-80 animate-pulse rounded-2xl bg-slate-200" />
-            <div className="h-80 animate-pulse rounded-2xl bg-slate-200 lg:col-span-2" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const user = useAuthSnapshot().user as ProfileUser | null;
+  const email = user?.email || "Chưa cập nhật";
 
   return (
-    <div className="bg-slate-50">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Thông tin cá nhân
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base">
-            Quản lý hồ sơ và cập nhật thông tin tài khoản của bạn.
-          </p>
-        </header>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-1">
-            <ProfileSummary
-              name={profile.name}
-              email={profile.email}
-              role={profile.role}
-              accountId={profile.accountId}
-            />
-          </div>
-          <div className="space-y-6 lg:col-span-2">
-            <ProfileForm email={profile.email} />
-            <ChangePassword />
-          </div>
+    <AccountFrame title="Thông tin cá nhân" subtitle="Quản lý hồ sơ và mật khẩu.">
+      <div className="grid items-start gap-6 lg:grid-cols-[18.75rem_1fr]">
+        <ProfileSummary
+          name={user?.full_name?.trim() || user?.name?.trim() || user?.email || "Người dùng"}
+          email={email}
+          role={resolveRole(user)}
+        />
+        <div className="space-y-6">
+          <ProfileForm email={email} />
+          <ChangePassword />
         </div>
       </div>
-    </div>
+    </AccountFrame>
   );
 }

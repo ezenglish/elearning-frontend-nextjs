@@ -1,404 +1,180 @@
 "use client";
 
-import ErrorState from "@/components/dashboard/ErrorState";
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import EditBookDialog from "@/components/teacher/EditBookDialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import {
-  Eye,
-  Edit,
-  Trash2,
-  MoreHorizontal,
-  BookOpen,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import api from "@/lib/axios";
-import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
-import { notify } from "@/lib/notify";
+import { Library, Pencil, Plus, Trash2 } from "lucide-react";
+import DataState from "@/components/dashboard/DataState";
+import ErrorState from "@/components/dashboard/ErrorState";
+import BookFormDialog from "@/components/teacher/exam/BookFormDialog";
+import ExamFrame from "@/components/teacher/exam/ExamFrame";
+import MoreMenu from "@/components/teacher/exam/MoreMenu";
+import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { getApiErrorMessage } from "@/lib/api-error";
+import api from "@/lib/axios";
+import { notify } from "@/lib/notify";
 
 type ExamBook = {
   book_id: string;
   title: string;
-  publisher: string;
-  year?: number;
-  description?: string;
+  publisher?: string | null;
+  year?: number | null;
+  description?: string | null;
+  thumbnail_url?: string | null;
   total_tests: number;
   is_published: boolean;
-  created_at: string;
 };
-
-function CreateBookDialog({
-  open,
-  onOpenChange,
-  onCreated,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onCreated: (book: ExamBook) => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [publisher, setPublisher] = useState("");
-  const [year, setYear] = useState("");
-  const [description, setDescription] = useState("");
-  const [thumbnail, setThumbnail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const clearError = (field: string) =>
-    setErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const nextErrors: Record<string, string> = {};
-    if (!title.trim()) nextErrors.title = "Vui lòng nhập tiêu đề bộ đề.";
-    if (year.trim() && !/^\d{4}$/.test(year.trim())) {
-      nextErrors.year = "Năm xuất bản phải là 4 chữ số.";
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    setSubmitting(true);
-    try {
-      const res = await api.post("/teacher/exam-books", {
-        title,
-        publisher,
-        year: year ? parseInt(year, 10) : undefined,
-        description,
-        thumbnail_url: thumbnail,
-      });
-      const data = ((res.data as any)?.data ?? res.data) as ExamBook;
-      onCreated(data);
-      notify.success("Tạo bộ đề thành công.");
-      onOpenChange(false);
-      setTitle("");
-      setPublisher("");
-      setYear("");
-      setDescription("");
-      setThumbnail("");
-      setErrors({});
-    } catch (error) {
-      const fieldErrors = getApiFieldErrors(error);
-      const mapped: Record<string, string> = {};
-      if (fieldErrors.title) mapped.title = fieldErrors.title;
-      if (fieldErrors.publisher) mapped.publisher = fieldErrors.publisher;
-      if (fieldErrors.year) mapped.year = fieldErrors.year;
-      if (fieldErrors.description) mapped.description = fieldErrors.description;
-      if (fieldErrors.thumbnail_url || fieldErrors.thumbnail) {
-        mapped.thumbnail = fieldErrors.thumbnail_url || fieldErrors.thumbnail;
-      }
-      if (Object.keys(mapped).length > 0) {
-        setErrors(mapped);
-      } else {
-        notify.error(
-          getApiErrorMessage(error, "Không thể tạo bộ đề. Vui lòng thử lại.")
-        );
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-2xl p-6 border-0 shadow-lg">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold text-gray-900">Tạo bộ đề</DialogTitle>
-          <DialogDescription className="text-slate-600">
-            Thêm một bộ đề thi mới. Bạn có thể thêm các bài test sau khi tạo bộ đề.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} noValidate className="space-y-5 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="title" className="font-medium text-gray-700">Tiêu đề</Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                clearError("title");
-              }}
-              required
-              aria-invalid={!!errors.title}
-              placeholder="VD: ETS 2024"
-              className={`rounded-xl focus-visible:ring-primary ${errors.title ? "border-red-500" : "border-gray-200"}`}
-            />
-            {errors.title && <p className="text-xs text-red-700">{errors.title}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="publisher" className="font-medium text-gray-700">Nhà xuất bản</Label>
-              <Input
-                id="publisher"
-                value={publisher}
-                onChange={(e) => {
-                  setPublisher(e.target.value);
-                  clearError("publisher");
-                }}
-                aria-invalid={!!errors.publisher}
-                placeholder="VD: ETS"
-                className={`rounded-xl focus-visible:ring-primary ${errors.publisher ? "border-red-500" : "border-gray-200"}`}
-              />
-              {errors.publisher && <p className="text-xs text-red-700">{errors.publisher}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="year" className="font-medium text-gray-700">Năm xuất bản</Label>
-              <Input
-                id="year"
-                type="number"
-                value={year}
-                onChange={(e) => {
-                  setYear(e.target.value);
-                  clearError("year");
-                }}
-                aria-invalid={!!errors.year}
-                placeholder="2024"
-                className={`rounded-xl focus-visible:ring-primary ${errors.year ? "border-red-500" : "border-gray-200"}`}
-              />
-              {errors.year && <p className="text-xs text-red-700">{errors.year}</p>}
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description" className="font-medium text-gray-700">Mô tả</Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                clearError("description");
-              }}
-              aria-invalid={!!errors.description}
-              placeholder="Nhập mô tả (không bắt buộc)"
-              rows={3}
-              className={`rounded-xl focus-visible:ring-primary resize-none ${errors.description ? "border-red-500" : "border-gray-200"}`}
-            />
-            {errors.description && <p className="text-xs text-red-700">{errors.description}</p>}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="thumbnail" className="font-medium text-gray-700">Ảnh bìa (URL)</Label>
-            <Input
-              id="thumbnail"
-              value={thumbnail}
-              onChange={(e) => {
-                setThumbnail(e.target.value);
-                clearError("thumbnail");
-              }}
-              aria-invalid={!!errors.thumbnail}
-              placeholder="https://..."
-              className={`rounded-xl focus-visible:ring-primary ${errors.thumbnail ? "border-red-500" : "border-gray-200"}`}
-            />
-            {errors.thumbnail && <p className="text-xs text-red-700">{errors.thumbnail}</p>}
-          </div>
-          <DialogFooter className="mt-6 gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Hủy
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? "Đang tạo..." : "Tạo bộ đề"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default function ExamBooksPage() {
   const confirm = useConfirm();
   const [books, setBooks] = useState<ExamBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [retryKey, setRetryKey] = useState(0);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ExamBook | null>(null);
 
+  const load = useCallback(
+    () =>
+      api
+        .get("/teacher/exam-books")
+        .then(({ data }) => {
+          setBooks(data?.data ?? data);
+          setLoadError("");
+        })
+        .catch((error) =>
+          setLoadError(getApiErrorMessage(error, "Không thể tải danh sách bộ đề. Vui lòng thử lại."))
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
   useEffect(() => {
-    let cancelled = false;
-    async function loadBooks() {
-      try {
-        setLoading(true);
-        setLoadError("");
-        const res = await api.get("/teacher/exam-books");
-        if (!cancelled) {
-          const raw = ((res.data as any)?.data ?? res.data) as ExamBook[];
-          setBooks(raw);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setLoadError(
-            getApiErrorMessage(error, "Không thể tải danh sách bộ đề. Vui lòng thử lại.")
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    loadBooks();
-    return () => { cancelled = true; };
-  }, [retryKey]);
+    void load();
+  }, [load]);
 
-  async function deleteBook(id: string, title: string) {
+  const patch = (id: string, changes: Partial<ExamBook>) =>
+    setBooks((items) => items.map((item) => (item.book_id === id ? { ...item, ...changes } : item)));
+
+  async function remove(book: ExamBook) {
     const confirmed = await confirm({
-      title: "Xóa bộ đề thi",
-      description: `Bạn có chắc chắn muốn xóa vĩnh viễn "${title}" cùng tất cả các bài test bên trong? Hành động này không thể hoàn tác.`,
+      title: "Xóa bộ đề?",
+      description: `Bạn sẽ xóa “${book.title}” cùng tất cả bài test bên trong. Thao tác này không thể hoàn tác.`,
       confirmLabel: "Xóa bộ đề",
       cancelLabel: "Hủy",
       variant: "danger",
     });
     if (!confirmed) return;
     try {
-      await api.delete(`/teacher/exam-books/${id}`);
-      setBooks(items => items.filter(b => b.book_id !== id));
-      notify.success("Đã xóa bộ đề thi.");
+      await api.delete(`/teacher/exam-books/${book.book_id}`);
+      setBooks((items) => items.filter((item) => item.book_id !== book.book_id));
+      notify.success("Đã xóa bộ đề.");
     } catch (error) {
-      notify.error(
-        getApiErrorMessage(error, "Không thể xóa bộ đề. Vui lòng thử lại.")
-      );
+      notify.error(getApiErrorMessage(error, "Không thể xóa bộ đề. Vui lòng thử lại."));
     }
   }
 
-  async function togglePublish(id: string, currentStatus: boolean) {
-    const nextStatus = !currentStatus;
-    setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: nextStatus } : b));
+  async function togglePublish(book: ExamBook) {
+    const next = !book.is_published;
+    patch(book.book_id, { is_published: next });
     try {
-      await api.patch(`/teacher/exam-books/${id}/publish`, { is_published: nextStatus });
-      const message = nextStatus ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp.";
-      notify.success(message);
+      await api.patch(`/teacher/exam-books/${book.book_id}/publish`, { is_published: next });
+      notify.success(next ? "Đã xuất bản bộ đề." : "Đã chuyển bộ đề về bản nháp.");
     } catch (error) {
-      setBooks(items => items.map(b => b.book_id === id ? { ...b, is_published: currentStatus } : b));
-      notify.error(
-        getApiErrorMessage(error, "Không thể cập nhật trạng thái xuất bản. Vui lòng thử lại.")
-      );
+      patch(book.book_id, { is_published: book.is_published });
+      notify.error(getApiErrorMessage(error, "Không thể đổi trạng thái xuất bản. Vui lòng thử lại."));
     }
   }
 
   return (
-    <div className="space-y-6 bg-slate-50 min-h-full p-2 sm:p-4 md:p-6">
-      {/* Header Card */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">Bộ đề thi</h2>
-          <p className="text-slate-600 text-sm">Quản lý các bộ đề thi TOEIC và bài test bên trong.</p>
+    <ExamFrame
+      title="Bộ đề thi"
+      subtitle="Mỗi bộ gồm nhiều bài test, học viên thấy khi được xuất bản."
+      actions={
+        <Button onClick={() => setCreating(true)}>
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Tạo bộ đề
+        </Button>
+      }
+    >
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={load} />
+      ) : books.length === 0 ? (
+        <div className="soft-card p-6">
+          <DataState
+            loading={loading}
+            error=""
+            empty="Chưa có bộ đề nào"
+            hint="Tạo bộ đề, sau đó thêm bài test hoặc nhập từ file ZIP."
+          />
         </div>
-      </div>
-
-      {/* Main Content Card */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">Tất cả bộ đề</h2>
-            <p className="text-slate-600 text-sm mt-1">Mỗi bộ đề bao gồm nhiều bài test được liên kết với ngân hàng câu hỏi.</p>
-          </div>
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto h-11 px-6">
-            + Tạo bộ đề
-          </Button>
-        </div>
-
-        {loading ? (
-          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">Đang tải bộ đề...</div>
-        ) : loadError ? (
-          <ErrorState message={loadError} onRetry={() => setRetryKey((key) => key + 1)} />
-        ) : books.length === 0 ? (
-          <div className="rounded-2xl border border-gray-100 p-6 text-sm text-slate-600">Chưa có bộ đề nào.</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {books.map((book) => (
-              <div key={book.book_id} className="border border-gray-100 rounded-2xl p-5 hover:border-blue-100 transition-all bg-white flex flex-col">
-                <div className="flex justify-between items-start mb-1">
-                  <h3 className="font-bold text-gray-900 text-lg">{book.title}</h3>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="-mr-2 -mt-1" aria-label="Mở thao tác">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-gray-100 p-1.5">
-                      <DropdownMenuItem asChild className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary">
-                        <Link href={`/dashboard/teacher/exam-management/books/${book.book_id}`}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          Xem chi tiết
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="rounded-lg cursor-pointer text-gray-700 focus:bg-blue-50 focus:text-primary"
-                        onClick={() => setEditing(book)}
-                      >
-                        <Edit className="mr-2 h-4 w-4" />
-                        Chỉnh sửa
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator className="bg-gray-100 my-1" />
-                      <DropdownMenuItem
-                        className="rounded-lg cursor-pointer text-red-700 focus:bg-red-50 focus:text-red-700"
-                        onClick={() => deleteBook(book.book_id, book.title)}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Xóa
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+      ) : (
+        <ul className="grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {books.map((book) => (
+            <li key={book.book_id} className="soft-card flex flex-col gap-4 p-6">
+              <div className="flex h-28 items-center justify-center overflow-hidden rounded-xl bg-primary-light text-primary">
+                {book.thumbnail_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- the cover can be on any host
+                  <img src={book.thumbnail_url} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Library className="h-7 w-7" aria-hidden="true" />
+                )}
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="break-words text-lg font-bold text-slate-900">{book.title}</h2>
+                  <p className="text-sm text-slate-600">
+                    {[book.publisher, book.year, `${book.total_tests} đề`].filter(Boolean).join(", ")}
+                  </p>
                 </div>
-                <p className="text-slate-600 text-sm mb-4">
-                  {[book.publisher, book.year].filter(Boolean).join(", ")}
-                </p>
-                
-                <div className="flex items-center gap-4 text-sm text-slate-600 mb-6">
-                  <div className="flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4" /> {book.total_tests} đề
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
-                  <Button variant="outline" asChild>
-                    <Link href={`/dashboard/teacher/exam-management/books/${book.book_id}`}>Quản lý</Link>
-                  </Button>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-500">{book.is_published ? "Đã xuất bản" : "Bản nháp"}</span>
-                    <Switch
-                      aria-label={`Xuất bản ${book.title}`}
-                      checked={book.is_published}
-                      onCheckedChange={() => togglePublish(book.book_id, book.is_published)}
-                      className="data-[state=checked]:bg-primary"
-                    />
-                  </div>
+                <div className="-mr-2 -mt-1.5 shrink-0">
+                  <MoreMenu label={book.title}>
+                    <DropdownMenuItem onClick={() => setEditing(book)}>
+                      <Pencil className="h-5 w-5" aria-hidden="true" />
+                      Sửa bộ đề
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-red-700" onClick={() => remove(book)}>
+                      <Trash2 className="h-5 w-5" aria-hidden="true" />
+                      Xóa
+                    </DropdownMenuItem>
+                  </MoreMenu>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Switch
+                    aria-label={`Xuất bản ${book.title}`}
+                    checked={book.is_published}
+                    onCheckedChange={() => togglePublish(book)}
+                  />
+                  {book.is_published ? "Đã xuất bản" : "Bản nháp"}
+                </span>
+                <Link
+                  href={`/dashboard/teacher/exam-management/books/${book.book_id}`}
+                  className="ui-btn ui-btn-outline ui-btn-sm"
+                >
+                  Quản lý
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <CreateBookDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={b => setBooks(items => [b, ...items])} />
-      {editing && (
-        <EditBookDialog
-          book={editing}
-          onClose={() => setEditing(null)}
-          onSaved={changes => setBooks(items => items.map(b => b.book_id === editing.book_id ? { ...b, ...changes } : b))}
+      {creating && (
+        <BookFormDialog<ExamBook>
+          onClose={() => setCreating(false)}
+          onSaved={(book) => setBooks((items) => [book, ...items])}
         />
       )}
-    </div>
+      {editing && (
+        <BookFormDialog
+          book={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(book) => patch(book.book_id, book)}
+        />
+      )}
+    </ExamFrame>
   );
 }

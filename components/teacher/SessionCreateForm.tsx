@@ -203,7 +203,7 @@ export default function SessionCreateForm({
   return (
     <FullscreenModal
       title="Thêm buổi học"
-      subtitle="Điền thông tin buổi học mới cho khóa học này."
+      subtitle="Buổi mới nằm trong lộ trình của khóa."
       icon={<BookPlus className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -214,14 +214,14 @@ export default function SessionCreateForm({
         noValidate
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="session-title"
-                  className="block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Tiêu đề buổi học
+                  Tên buổi học
                 </label>
                 <Input
                   id="session-title"
@@ -230,20 +230,20 @@ export default function SessionCreateForm({
                   onChange={(e) => updateField("title", e.target.value)}
                   onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
                   aria-invalid={Boolean(fieldError("title")) || undefined}
-                  placeholder="Buổi 1 TOEIC Vocabulary"
+                  placeholder="Ví dụ: Từ vựng văn phòng"
                   disabled={isSubmitting}
                 />
                 {fieldError("title") ? (
-                  <p className="mt-1 text-xs text-red-700">{fieldError("title")}</p>
+                  <p className="mt-1 text-sm text-red-700">{fieldError("title")}</p>
                 ) : null}
               </div>
 
               <div>
                 <label
                   htmlFor="session-description"
-                  className="block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Mô tả / nội dung
+                  Nội dung
                 </label>
                 <textarea
                   id="session-description"
@@ -255,11 +255,11 @@ export default function SessionCreateForm({
                     setTouched((prev) => ({ ...prev, description: true }))
                   }
                   aria-invalid={Boolean(fieldError("description")) || undefined}
-                  placeholder="100 từ vựng chủ đề Office"
+                  placeholder="100 từ vựng chủ đề văn phòng"
                   disabled={isSubmitting}
                 />
                 {fieldError("description") ? (
-                  <p className="mt-1 text-xs text-red-700">
+                  <p className="mt-1 text-sm text-red-700">
                     {fieldError("description")}
                   </p>
                 ) : null}
@@ -268,7 +268,7 @@ export default function SessionCreateForm({
               <div className="sm:max-w-[50%]">
                 <label
                   htmlFor="order-index"
-                  className="block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Thứ tự
                 </label>
@@ -288,7 +288,7 @@ export default function SessionCreateForm({
                   disabled={isSubmitting}
                 />
                 {fieldError("order_index") ? (
-                  <p className="mt-1 text-xs text-red-700">
+                  <p className="mt-1 text-sm text-red-700">
                     {fieldError("order_index")}
                   </p>
                 ) : null}
@@ -297,21 +297,19 @@ export default function SessionCreateForm({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
               onClick={requestClose}
               disabled={isSubmitting}
-              className="border border-slate-300 px-6 py-2.5 text-sm font-semibold transition disabled:opacity-50"
             >
               Hủy
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-blue-600 px-6 py-2.5 text-sm font-semibold shadow-lg transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Đang tạo..." : "Tạo buổi học"}
             </Button>

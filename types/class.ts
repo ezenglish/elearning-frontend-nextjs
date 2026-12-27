@@ -16,6 +16,17 @@ export interface ClassItem {
   };
 }
 
+/** GET /teachers/me/classes */
+export interface TeacherClass {
+  classId: string;
+  className: string;
+  status: string;
+  course?: string;
+  students: number;
+  totalSessions?: number;
+  completedSessions?: number;
+}
+
 /** GET /classes/:id */
 export interface ClassDetails {
   className: string;

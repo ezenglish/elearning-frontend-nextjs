@@ -1,14 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import Modal from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TOEIC_PARTS } from "@/constants/exam-duration";
@@ -59,19 +54,27 @@ export function SkillsDialog({
     if (saved) setName("");
   };
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent aria-label="Danh sách dạng câu" className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Danh sách dạng câu</DialogTitle>
-          <DialogDescription>Dùng chung cho mọi đề. Tên này cũng là giá trị của cột skill trong Excel.</DialogDescription>
-        </DialogHeader>
+    <Modal
+      title="Danh sách dạng câu"
+      description="Dùng chung cho mọi đề. Tên này cũng là giá trị của cột skill trong Excel."
+      icon={Tags}
+      width={560}
+      onClose={onClose}
+      footer={
+        <Button variant="outline" onClick={onClose}>
+          Đóng
+        </Button>
+      }
+    >
 
         <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border px-4">
           {skills.map((skill) => (
             <li key={skill.skill_id} className="flex min-h-12 items-center justify-between gap-3 py-1.5">
               <span className="min-w-0">
-                <span className="block font-medium text-slate-900">{skill.name}</span>
+                <span className="block font-semibold text-slate-900">{skill.name}</span>
                 <span className="block text-sm text-slate-600">
                   Part {skill.parts.join(", ")}, {skill.question_count} câu
                 </span>
@@ -98,25 +101,30 @@ export function SkillsDialog({
           ))}
         </ul>
 
-        <form onSubmit={add} className="space-y-3 border-t border-border pt-4">
+        <form onSubmit={add} className="mt-5 space-y-4 border-t border-border pt-5">
           <div className="space-y-1.5">
-            <Label htmlFor="skill-name">Thêm dạng câu</Label>
+            <Label htmlFor="skill-name">Tên dạng câu mới</Label>
             <Input id="skill-name" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />
           </div>
           <fieldset>
-            <legend className="text-sm font-medium text-slate-900">Dùng cho Part</legend>
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            <legend className="text-sm font-semibold text-slate-900">Dùng cho Part</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
               {TOEIC_PARTS.map(({ id }) => (
-                <label key={id} className="flex min-h-9 items-center gap-1.5 text-sm text-slate-900">
+                <label
+                  key={id}
+                  className={`focus-within:ring-2 focus-within:ring-primary flex min-h-10 cursor-pointer items-center rounded-lg border px-3 text-sm font-semibold ${
+                    parts.includes(id) ? "border-primary bg-primary-light text-primary-hover" : "border-border text-slate-700"
+                  }`}
+                >
                   <input
                     type="checkbox"
-                    className="h-[18px] w-[18px] accent-primary"
+                    className="sr-only"
                     checked={parts.includes(id)}
                     onChange={() =>
                       setParts(parts.includes(id) ? parts.filter((part) => part !== id) : [...parts, id])
                     }
                   />
-                  {id}
+                  Part {id}
                 </label>
               ))}
             </div>
@@ -131,10 +139,9 @@ export function SkillsDialog({
             Là chủ điểm ngữ pháp
           </label>
           <Button type="submit" disabled={busy || !name.trim() || parts.length === 0}>
-            Thêm
+            Thêm dạng câu
           </Button>
         </form>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

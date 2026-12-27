@@ -1,3 +1,4 @@
+import { safeHtml } from "@/lib/safe-html";
 import { QuestionGroupResponse } from "@/types/exam-test";
 import { QuestionCard } from "./QuestionCard";
 import { useState } from "react";
@@ -63,7 +64,7 @@ export function QuestionGroup({ group, mode, answers, onSelectOption }: Question
                     {showTranscript && (
                       <div 
                         className="p-4 text-sm text-gray-700 whitespace-pre-wrap bg-white border-t border-blue-100"
-                        dangerouslySetInnerHTML={{ __html: group.transcript }}
+                        {...safeHtml(group.transcript)}
                       />
                     )}
                   </div>
@@ -93,7 +94,7 @@ export function QuestionGroup({ group, mode, answers, onSelectOption }: Question
                 {group.passage_text && (
                   <div 
                     className="p-5 prose prose-blue prose-sm max-w-none text-gray-700 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: group.passage_text }}
+                    {...safeHtml(group.passage_text)}
                   />
                 )}
               </div>

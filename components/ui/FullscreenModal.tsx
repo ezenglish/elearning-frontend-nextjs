@@ -12,14 +12,15 @@ type FullscreenModalProps = {
   icon?: ReactNode;
   onClose: () => void;
   closing?: boolean;
+  tone?: "blue" | "red";
+  /** Widest size in px; narrower screens use the full width. */
+  width?: number;
   children: ReactNode;
 };
 
 /**
- * Shared full-screen modal shell rendered through a portal:
- * dimmed overlay + elevated full-viewport panel + fixed header with a
- * labelled close button. Content below the header is provided by the caller
- * and is responsible for its own independent scrolling.
+ * Dialog shell for the longer forms: header, then the caller's own scrolling
+ * body and footer. Pairs with `useFullscreenModal` (Escape, browser Back).
  */
 export default function FullscreenModal({
   title,
@@ -27,6 +28,8 @@ export default function FullscreenModal({
   icon,
   onClose,
   closing = false,
+  tone = "blue",
+  width = 560,
   children,
 }: FullscreenModalProps) {
   const titleId = useId();
@@ -37,7 +40,7 @@ export default function FullscreenModal({
     <div
       className={`${
         closing ? "animate-modal-overlay-out pointer-events-none" : "animate-modal-overlay"
-      } fixed inset-0 z-50 flex h-screen w-screen items-stretch justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:p-3 lg:p-4`}
+      } fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4`}
     >
       <div
         role="dialog"
@@ -45,42 +48,33 @@ export default function FullscreenModal({
         aria-labelledby={titleId}
         className={`${
           closing ? "animate-modal-panel-out" : "animate-modal-panel"
-        } flex h-full w-full max-w-[1600px] flex-col overflow-hidden bg-slate-50 shadow-2xl ring-1 ring-slate-900/10 sm:rounded-2xl`}
+        } flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl`}
+        style={{ maxWidth: width }}
       >
-        {/* Header — stays visible while body content scrolls */}
-        <header className="shrink-0 border-b border-slate-200 bg-white">
-          <div className="mx-auto flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:gap-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              {icon ? (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary-hover">
-                  {icon}
-                </span>
-              ) : null}
-              <div className="min-w-0">
-                <h2
-                  id={titleId}
-                  className="truncate text-base font-bold text-slate-900 sm:text-lg"
-                >
-                  {title}
-                </h2>
-                {subtitle ? (
-                  <p className="mt-0.5 truncate text-xs text-slate-500 sm:text-sm">
-                    {subtitle}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+        <header className="relative flex shrink-0 items-start gap-3.5 px-6 pb-4 pr-16 pt-6">
+          {icon ? (
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                tone === "red" ? "bg-red-100 text-red-700" : "bg-primary-light text-primary-hover"
+              }`}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
-              <span>Đóng</span>
-            </button>
+              {icon}
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-bold leading-snug text-slate-900">
+              {title}
+            </h2>
+            {subtitle ? <p className="mt-1 break-words text-sm text-slate-600">{subtitle}</p> : null}
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="focus-ring absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
         </header>
 
         {children}

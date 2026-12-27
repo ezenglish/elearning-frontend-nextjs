@@ -1,194 +1,93 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronDown, Home, LogOut, Menu, Settings, User } from "lucide-react";
-import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
-import { logout } from "@/lib/logout";
+import { ArrowLeft, Menu } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
+import AccountMenu from "@/components/dashboard/AccountMenu";
 import NotificationBell from "@/components/notifications/NotificationBell";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
-function getDisplayName(user: unknown): string {
-  if (!user || typeof user !== "object") return "";
-  const u = user as { full_name?: unknown; name?: unknown; email?: unknown };
-  const fullName = typeof u.full_name === "string" ? u.full_name : "";
-  const name = typeof u.name === "string" ? u.name : "";
-  const email = typeof u.email === "string" ? u.email : "";
-  return fullName || name || email;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-function formatDateTime(date: Date): { date: string; time: string } {
-  const days = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
-  const d = days[date.getDay()];
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const yyyy = date.getFullYear();
-  const hh = String(date.getHours()).padStart(2, "0");
-  const min = String(date.getMinutes()).padStart(2, "0");
-  return {
-    date: `${d}, ${dd}/${mm}/${yyyy}`,
-    time: `${hh}:${min}`,
-  };
-}
 
 type DashboardHeaderProps = {
   title: string;
   subtitle?: string;
+  roleLabel?: string;
+  /** Link above the title that leads to the parent page. */
+  back?: { label: string; href: string } | { label: string; onClick: () => void };
+  /** Main buttons of the page, to the right of the title. */
+  actions?: ReactNode;
   onOpenMobileMenu?: () => void;
-  /** Retain compact account menu only when Sidebar is absent (focus layout) */
-  showAccountMenu?: boolean;
-  dashboardHref?: string;
+  dashboardHref: string;
 };
 
+/**
+ * Phones: a white bar (logo, bell, menu) above the title.
+ * From `lg`: title, page actions, bell and account on one row.
+ */
 export default function DashboardHeader({
   title,
   subtitle,
+  roleLabel,
+  back,
+  actions,
   onOpenMobileMenu,
-  showAccountMenu = false,
   dashboardHref,
 }: DashboardHeaderProps) {
-  const router = useRouter();
-  const auth = useAuthSnapshot();
-  const [now, setNow] = useState(() => new Date());
-
-  // Live clock
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const displayName = getDisplayName(auth.user);
-  const initials = getInitials(displayName || "U");
-  const { date, time } = formatDateTime(now);
-
-  const onLogout = () => {
-    logout();
-    router.replace("/login");
-  };
-
   return (
-    <header className="mb-6 flex items-start justify-between gap-3">
-      {/* Left: mobile menu trigger + greeting + title */}
-      <div className="flex min-w-0 items-start gap-3">
-        {onOpenMobileMenu ? (
-          <button
-            type="button"
-            onClick={onOpenMobileMenu}
-            aria-label="Mở menu điều hướng"
-            className="focus-ring -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] lg:hidden"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        ) : null}
-
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-[var(--color-heading)] sm:text-[1.75rem]">
-            {title}
-          </h1>
-          {subtitle ? (
-            <p className="mt-1 text-sm text-[var(--color-body)] sm:text-base">{subtitle}</p>
+    <header className="mb-6 flex flex-wrap items-start gap-x-4 gap-y-4">
+      <div className="order-1 -mx-4 -mt-4 flex h-16 w-[calc(100%+2rem)] items-center justify-between bg-white px-4 sm:-mx-6 sm:-mt-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-3 lg:m-0 lg:h-auto lg:w-auto lg:gap-4 lg:bg-transparent lg:p-0">
+        <Link href="/" className="focus-ring rounded-lg lg:hidden">
+          <BrandLogo className="h-12" />
+        </Link>
+        <div className="flex items-center gap-1 lg:gap-4">
+          <NotificationBell />
+          <div className="hidden lg:block">
+            <AccountMenu
+              roleLabel={roleLabel}
+              homeHref={dashboardHref}
+              coursesHref={
+                dashboardHref === "/dashboard/student" ? "/dashboard/student/my-courses" : undefined
+              }
+            />
+          </div>
+          {onOpenMobileMenu ? (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Mở menu điều hướng"
+              className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
           ) : null}
         </div>
       </div>
 
-      {/* Right: Notification Center + live clock/date + optional account menu */}
-      <div className="flex shrink-0 items-center gap-3">
-        <NotificationBell />
-
-        <p suppressHydrationWarning className="hidden text-sm tabular-nums text-[var(--color-body)] md:block">
-          {date}, {time}
-        </p>
-
-        {showAccountMenu ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Menu tài khoản"
-              className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm font-semibold text-[var(--color-heading)] transition hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-subtle)]"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-xs font-bold text-white">
-                {initials}
-              </span>
-              <span className="hidden max-w-[140px] truncate md:inline">
-                {displayName || "Tài khoản"}
-              </span>
-              <ChevronDown className="h-4 w-4 text-[var(--color-muted)]" />
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent
-              align="end"
-              className="w-56 rounded-2xl border-[var(--color-border)] bg-[var(--color-card)] p-1.5 text-[var(--color-heading)] shadow-[var(--shadow-card-hover)]"
-            >
-              {displayName ? (
-                <div className="border-b border-[var(--color-border-subtle)] px-3 py-2">
-                  <p className="truncate text-sm font-bold text-[var(--color-heading)]">
-                    {displayName}
-                  </p>
-                </div>
-              ) : null}
-
-              <div className="py-1">
-                {dashboardHref ? (
-                  <DropdownMenuItem
-                    asChild
-                    className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
-                  >
-                    <Link href={dashboardHref}>
-                      <Home className="h-4 w-4 text-[var(--color-muted)]" />
-                      <span>Tổng quan</span>
-                    </Link>
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
-                >
-                  <Link href="/profile">
-                    <User className="h-4 w-4 text-[var(--color-muted)]" />
-                    <span>Thông tin cá nhân</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-xl px-3 py-2.5 font-medium text-[var(--color-body)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--color-heading)] focus:bg-[var(--nav-hover-bg)]"
-                >
-                  <Link href="/change-password">
-                    <Settings className="h-4 w-4 text-[var(--color-muted)]" />
-                    <span>Đổi mật khẩu</span>
-                  </Link>
-                </DropdownMenuItem>
-              </div>
-
-              <DropdownMenuSeparator className="border-[var(--color-border-subtle)] bg-[var(--color-border-subtle)]" />
-              <div className="pt-1">
-                <DropdownMenuItem
-                  onClick={onLogout}
-                  className="w-full rounded-xl px-3 py-2.5 font-semibold text-red-600 hover:bg-red-50 focus:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span>Đăng xuất</span>
-                </DropdownMenuItem>
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <div className="order-2 w-full min-w-0 lg:order-1 lg:w-auto lg:flex-1">
+        {back && "onClick" in back ? (
+          <button
+            type="button"
+            onClick={back.onClick}
+            className="focus-ring mb-2 inline-flex items-center gap-2 rounded text-sm font-semibold text-slate-600 hover:text-primary-hover"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+            {back.label}
+          </button>
+        ) : back ? (
+          <Link
+            href={back.href}
+            className="focus-ring mb-2 inline-flex items-center gap-2 rounded text-sm font-semibold text-slate-600 hover:text-primary-hover"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+            {back.label}
+          </Link>
         ) : null}
+        <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">{title}</h1>
+        {subtitle ? <p className="text-sm text-slate-600 lg:text-base">{subtitle}</p> : null}
       </div>
+
+      {actions ? (
+        <div className="order-3 flex w-full flex-wrap gap-3 lg:order-2 lg:w-auto">{actions}</div>
+      ) : null}
     </header>
   );
 }

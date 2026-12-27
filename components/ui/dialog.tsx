@@ -71,6 +71,10 @@ function DialogTrigger({
   )
 }
 
+/** Open dialogs, last one on top. Escape closes only the top one. */
+const openDialogs: symbol[] = []
+export const hasOpenDialog = () => openDialogs.length > 0
+
 interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
@@ -82,11 +86,14 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
   React.useEffect(() => {
     if (!open) return
 
+    const id = Symbol("dialog")
+    openDialogs.push(id)
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return
+      if (openDialogs[openDialogs.length - 1] !== id) return
       event.preventDefault()
       onOpenChange(false)
     }
@@ -97,6 +104,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
     })
 
     return () => {
+      openDialogs.splice(openDialogs.indexOf(id), 1)
       window.cancelAnimationFrame(frame)
       document.body.style.overflow = previousOverflow
       document.removeEventListener("keydown", handleKeyDown)
@@ -117,17 +125,17 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-2xl border bg-white p-5 shadow-2xl outline-none sm:p-6 ${className}`}
+        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl outline-none sm:p-6 ${className}`}
         {...props}
       >
         {children}
         <button
           type="button"
           aria-label="Đóng"
-          className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           onClick={() => onOpenChange(false)}
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
       </div>
     </div>,
@@ -136,11 +144,11 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
 }
 
 function DialogHeader({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`flex flex-col space-y-1.5 text-center sm:text-left ${className}`} {...props} />
+  return <div className={`flex flex-col space-y-1 text-left ${className}`} {...props} />
 }
 
 function DialogFooter({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`flex flex-col-reverse gap-2 sm:flex-row sm:justify-end ${className}`} {...props} />
+  return <div className={`-mx-5 mt-2 flex flex-col-reverse gap-3 border-t border-border px-5 pt-4 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 ${className}`} {...props} />
 }
 
 function DialogTitle({ className = "", ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
@@ -148,7 +156,7 @@ function DialogTitle({ className = "", ...props }: React.HTMLAttributes<HTMLHead
 }
 
 function DialogDescription({ className = "", ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={`text-sm text-gray-500 ${className}`} {...props} />
+  return <p className={`text-sm text-slate-600 ${className}`} {...props} />
 }
 
 export {

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { StudyFinish } from "@/components/flashcards/StudyParts";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
@@ -80,7 +81,6 @@ export default function MatchModePage({ params }: PageProps) {
   const currentElapsedSeconds = (completedAt ? completedAt - startedAt : elapsedMs) / 1000;
   const accuracy = completedCount + wrongAttempts > 0 ? Math.round((completedCount / (completedCount + wrongAttempts)) * 100) : 100;
   const bestTimeKey = useMemo(() => `match-best-time:${setId}:${difficulty}`, [setId, difficulty]);
-  const title = studySet?.title?.trim() || "Bộ thẻ";
 
   const startRound = (pairs: MatchPair[], selectedDifficulty = difficulty) => {
     const limit = DIFFICULTY_OPTIONS.find((option) => option.value === selectedDifficulty)?.limit ?? 8;
@@ -275,7 +275,14 @@ export default function MatchModePage({ params }: PageProps) {
   };
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Ghép cặp" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title="Ghép cặp"
+      subtitle="Chọn một từ rồi chọn nghĩa phù hợp."
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
         <div role="status" className="mx-auto max-w-4xl space-y-4">
           <span className="sr-only">Đang tải...</span>
@@ -283,38 +290,20 @@ export default function MatchModePage({ params }: PageProps) {
           <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div>
-            <Link
-              href={`/dashboard/student/flashcards/${setId}`}
-              className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Về bộ thẻ
-            </Link>
-            <div className="soft-card p-5 sm:p-6">
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{title}</h2>
-                  <p className="mt-1 max-w-xl text-slate-600">
-                    Chọn một từ rồi chọn nghĩa phù hợp. Cặp đúng sẽ biến mất, cặp sai sẽ báo đỏ để bạn thử lại.
-                  </p>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <dl className="flex flex-wrap gap-x-8 gap-y-3">
+              {[
+                ["Thời gian", formatTime(currentElapsedSeconds)],
+                ["Đã ghép", `${completedCount}/${totalPairs}`],
+                ["Kỷ lục", bestTime ? formatTime(bestTime) : "Chưa có"],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-slate-600">{label}</dt>
+                  <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
                 </div>
-                <dl className="flex gap-8">
-                  {[
-                    ["Thời gian", formatTime(currentElapsedSeconds)],
-                    ["Đã ghép", `${completedCount}/${totalPairs}`],
-                    ["Kỷ lục", bestTime ? formatTime(bestTime) : "Chưa có"],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-sm text-slate-600">{label}</dt>
-                      <dd className="text-xl font-bold tabular-nums text-slate-900">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <Progress value={progressPercent} aria-label="Số cặp đã ghép" className="mt-5" />
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              ))}
+            </dl>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Độ khó">
                   {DIFFICULTY_OPTIONS.map((option) => (
                     <button
@@ -322,65 +311,33 @@ export default function MatchModePage({ params }: PageProps) {
                       type="button"
                       aria-pressed={difficulty === option.value}
                       onClick={() => changeDifficulty(option.value)}
-                      className={`ui-btn ${difficulty === option.value ? "ui-btn-secondary" : "ui-btn-outline"}`}
+                      className={`ui-btn ui-btn-sm ${difficulty === option.value ? "ui-btn-secondary" : "ui-btn-outline"}`}
                     >
                       {option.label} ({Math.min(option.limit, allPairs.length || SAMPLE_PAIRS.length)} cặp)
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={handleShuffle} disabled={Boolean(completedAt)} className="ui-btn ui-btn-outline">
-                  <Shuffle className="h-4 w-4" aria-hidden="true" />
-                  Xáo trộn
-                </button>
-              </div>
-            </div>
           </div>
+          <Progress value={progressPercent} aria-label="Số cặp đã ghép" />
 
           {completedAt ? (
-            <section className="soft-card p-8 text-center ">
-              <p className="mt-5 text-sm font-bold text-emerald-700">Hoàn thành</p>
-              <h2 className="mt-2 text-4xl font-bold text-slate-900">Đã ghép hết các cặp</h2>
-
-              <div className="mx-auto mt-6 grid max-w-2xl gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-bold text-slate-500">Thời gian</p>
-                  <p className="mt-2 text-3xl font-bold text-blue-700">{formatTime(currentElapsedSeconds)}</p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-bold text-slate-500">Tỉ lệ đúng</p>
-                  <p className="mt-2 text-3xl font-bold text-emerald-700">{accuracy}%</p>
-                </div>
-                <div className="rounded-2xl bg-slate-50 p-5">
-                  <p className="text-xs font-bold text-slate-500">Kỷ lục</p>
-                  <p className="mt-2 text-3xl font-bold text-blue-700">{bestTime ? formatTime(bestTime) : "Chưa có"}</p>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={restart}
-                  className="ui-btn ui-btn-primary ui-btn-lg"
-                >
-                  Chơi lại
-                </button>
-                <Link
-                  href={`/dashboard/student/flashcards/${setId}`}
-                  className="ui-btn ui-btn-outline ui-btn-lg"
-                >
-                  Về bộ thẻ
-                </Link>
-              </div>
-            </section>
+            <StudyFinish
+              title={`Đã ghép hết ${totalPairs} cặp`}
+              facts={[
+                ["Thời gian", formatTime(currentElapsedSeconds)],
+                ["Tỉ lệ đúng", `${accuracy}%`],
+                ["Kỷ lục", bestTime ? formatTime(bestTime) : "Chưa có"],
+              ]}
+            >
+              <button type="button" onClick={restart} className="ui-btn ui-btn-primary">
+                Chơi lại
+              </button>
+              <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline">
+            Về bộ thẻ
+          </Link>
+            </StudyFinish>
           ) : (
-            <section className="soft-card p-4  sm:p-6">
-              <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">{totalPairs} cặp từ</h2>
-                  <p className="text-sm font-semibold text-slate-500">Thẻ được xáo trộn ở mỗi lượt chơi.</p>
-                </div>
-              </div>
-
+            <section aria-label="Các thẻ cần ghép" className="space-y-5">
               <div className="grid grid-cols-2 gap-3 md:gap-5">
                 <div className="space-y-3">
                   {termCards.map((card) => (
@@ -388,7 +345,7 @@ export default function MatchModePage({ params }: PageProps) {
                       key={`term-${card.term_id}`}
                       type="button"
                       onClick={() => handleCardClick(card)}
-                      className={`min-h-[64px] w-full cursor-pointer rounded-2xl border px-3 py-3 text-left text-sm font-semibold sm:px-5 sm:py-4 sm:text-base shadow-sm transition duration-300 ${cardClassName(card)}`}
+                      className={`focus-ring min-h-[72px] w-full cursor-pointer break-words rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition duration-300 sm:px-5 sm:text-base ${cardClassName(card)}`}
                     >
                       {card.term}
                     </button>
@@ -401,13 +358,17 @@ export default function MatchModePage({ params }: PageProps) {
                       key={`definition-${card.term_id}`}
                       type="button"
                       onClick={() => handleCardClick(card)}
-                      className={`min-h-[64px] w-full cursor-pointer rounded-2xl border px-3 py-3 text-left text-sm font-semibold sm:px-5 sm:py-4 sm:text-base shadow-sm transition duration-300 ${cardClassName(card)}`}
+                      className={`focus-ring min-h-[72px] w-full cursor-pointer break-words rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition duration-300 sm:px-5 sm:text-base ${cardClassName(card)}`}
                     >
                       {card.definition}
                     </button>
                   ))}
                 </div>
               </div>
+              <button type="button" onClick={handleShuffle} className="ui-btn ui-btn-outline">
+                <Shuffle className="h-5 w-5" aria-hidden="true" />
+                Xáo trộn
+              </button>
             </section>
           )}
         </div>

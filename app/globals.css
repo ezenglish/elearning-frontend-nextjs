@@ -31,7 +31,7 @@
 
   /* Semantic */
   --color-success: #15803D;
-  --color-danger: #DC2626;
+  --color-danger: #B91C1C;
   --color-warning: #F59E0B;
 
   /* Radii: controls 10px, cards 16px, dialogs 20px, pills full */
@@ -43,8 +43,9 @@
   --radius-3xl: 1.25rem;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 2px 12px -4px rgba(15, 23, 42, 0.08);
+  /* Cards are flat: a border separates them. Only floating layers cast a shadow. */
+  --shadow-sm: 0 0 #0000;
+  --shadow-card: 0 0 #0000;
   --shadow-card-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
   --shadow-shell: 0 8px 30px -12px rgba(15, 23, 42, 0.12);
 
@@ -82,7 +83,7 @@
   --color-muted-foreground: var(--color-secondary);
   --color-destructive: var(--color-danger);
   --color-destructive-foreground: #FFFFFF;
-  --font-sans: var(--font-inter), var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
+  --font-sans: var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -91,6 +92,10 @@
  * follows it, and `gray` equals `slate`, so there is one blue and one neutral.
  */
 @theme {
+  --shadow-sm: 0 0 #0000;
+  /* Smallest text in the app is 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
   --color-blue-50: #EBF1FE;
   --color-blue-100: #D9E5FD;
   --color-blue-200: #B8CFFB;
@@ -160,7 +165,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
+  font-family: var(--font-be-vietnam-pro), "Arial", "Helvetica", sans-serif;
 }
 
 @layer components {
@@ -170,29 +175,29 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: 2.5rem;
-    padding: 0 1rem;
+    height: 3rem;
+    padding: 0 1.375rem;
     border: 1px solid transparent;
     border-radius: var(--radius-lg);
-    font-size: 0.875rem;
+    font-size: 1rem;
     font-weight: 600;
     white-space: nowrap;
     transition: color 0.15s, background-color 0.15s, border-color 0.15s;
   }
   .ui-btn:disabled { pointer-events: none; opacity: 0.55; }
-  .ui-btn-sm { height: 2.25rem; padding: 0 0.75rem; }
+  .ui-btn-sm { height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; }
   .ui-btn-lg { height: 3rem; padding: 0 1.5rem; font-size: 1rem; }
-  .ui-btn-icon { width: 2.5rem; padding: 0; }
+  .ui-btn-icon { width: 2.5rem; height: 2.5rem; padding: 0; }
   .ui-btn-primary { background: var(--color-primary); color: #fff; }
   .ui-btn-primary:hover { background: var(--color-primary-hover); }
   .ui-btn-secondary { background: var(--color-primary-light); color: var(--color-primary-hover); }
   .ui-btn-secondary:hover { background: #D9E5FD; }
-  .ui-btn-outline { border-color: #CBD5E1; background: var(--color-surface); color: var(--color-heading); }
+  .ui-btn-outline { border-color: var(--color-border); background: var(--color-surface); color: var(--color-heading); }
   .ui-btn-outline:hover { border-color: var(--color-primary); color: var(--color-primary-hover); }
   .ui-btn-ghost { color: var(--color-body); }
   .ui-btn-ghost:hover { background: var(--color-secondary-light); color: var(--color-heading); }
   .ui-btn-destructive { background: var(--color-danger); color: #fff; }
-  .ui-btn-destructive:hover { background: #B91C1C; }
+  .ui-btn-destructive:hover { background: #991B1B; }
   .ui-btn-link { height: auto; padding: 0; color: var(--color-primary-hover); }
   .ui-btn-link:hover { text-decoration: underline; }
 
@@ -201,9 +206,10 @@ body {
     align-items: center;
     gap: 0.25rem;
     border: 1px solid transparent;
-    border-radius: 9999px;
-    padding: 0.125rem 0.625rem;
-    font-size: 0.75rem;
+    border-radius: 0.5rem;
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -225,8 +231,9 @@ body {
     border: 1px solid #CBD5E1;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
     color: var(--color-heading);
     transition: border-color 0.15s, box-shadow 0.15s;
   }
@@ -239,18 +246,7 @@ body {
   .ui-field[aria-invalid="true"] { border-color: var(--color-danger); }
   .ui-field:disabled { cursor: not-allowed; background: var(--color-secondary-light); }
 
-  /* ── Button primitives ── */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors duration-150 hover:border-primary/50 hover:text-primary;
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-transparent px-4 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-800;
-  }
+  
 }
 
 @layer utilities {
@@ -300,11 +296,11 @@ body {
   }
 
   .nav-item-base {
-    @apply flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1;
+    @apply flex items-center gap-3 rounded-lg px-3.5 py-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1;
   }
 
   .nav-item-active {
-    @apply bg-[var(--nav-active-bg)] text-[var(--nav-active-text)];
+    @apply bg-[var(--nav-active-bg)] font-semibold text-[var(--nav-active-text)];
   }
 
   .nav-item-inactive {

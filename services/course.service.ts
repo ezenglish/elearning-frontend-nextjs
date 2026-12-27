@@ -53,7 +53,7 @@ function normalizeCourseList(data: unknown): Course[] {
 
 export const courseService = {
   list: async (): Promise<Course[]> => {
-    const res = await api.get("/courses");
+    const res = await api.get("/courses", { params: { limit: 100 } });
     return normalizeCourseList(res.data);
   },
 

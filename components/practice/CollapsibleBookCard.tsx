@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { TestItem } from "@/components/practice/TestItem";
 import { Badge } from "@/components/ui/badge";
 import type { ExamBookWithTests } from "@/types/practice";
@@ -21,49 +21,30 @@ export function CollapsibleBookCard({ book, defaultExpanded = false }: Collapsib
         type="button"
         aria-expanded={isExpanded}
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-5 hover:bg-gray-50/50 transition-colors text-left"
+        className="focus-ring flex w-full items-center justify-between gap-4 rounded-2xl p-5 text-left hover:bg-slate-50 sm:px-6"
       >
-        <div className="flex items-center gap-4">
-          <div className={`h-11 w-11 rounded-xl flex items-center justify-center transition-colors ${
-            isExpanded 
-              ? "bg-primary text-white" 
-              : "bg-primary-light text-primary-hover"
-          }`}>
-            {isExpanded ? (
-              <ChevronDown className="h-5 w-5" />
-            ) : (
-              <ChevronRight className="h-5 w-5" />
-            )}
-          </div>
-          <div>
-            <h3 className="font-semibold text-lg text-gray-800">{book.title}</h3>
-            {book.publisher && (
-              <p className="text-sm text-slate-500">{book.publisher}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge>
-            {book.totalTests} đề
-          </Badge>
-        </div>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold text-slate-900">{book.title}</span>
+          {book.publisher ? <span className="block text-sm text-slate-600">{book.publisher}</span> : null}
+        </span>
+        <span className="flex shrink-0 items-center gap-2 text-slate-600">
+          <Badge variant="secondary">{book.totalTests} đề</Badge>
+          {isExpanded ? (
+            <ChevronDown className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          )}
+        </span>
       </button>
 
       {/* Content - Tests List */}
       {isExpanded && (
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-          <div className="space-y-3">
-            {book.tests.length === 0 ? (
-              <div className="text-center text-slate-500 py-8">
-                <BookOpen className="h-10 w-10 mx-auto mb-3 text-gray-200" />
-                <p>Bộ đề này chưa có bài test nào.</p>
-              </div>
-            ) : (
-              book.tests.map((test) => (
-                <TestItem key={test.id} test={test} bookId={book.id} />
-              ))
-            )}
-          </div>
+        <div className="divide-y divide-border px-5 pb-2 sm:px-6">
+          {book.tests.length === 0 ? (
+            <p className="py-6 text-slate-600">Bộ đề này chưa có bài test nào.</p>
+          ) : (
+            book.tests.map((test) => <TestItem key={test.id} test={test} bookId={book.id} />)
+          )}
         </div>
       )}
     </div>

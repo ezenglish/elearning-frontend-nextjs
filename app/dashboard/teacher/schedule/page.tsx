@@ -5,10 +5,10 @@ import { useEffect, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/Layout";
 import CalendarToolbar from "@/components/schedule/CalendarToolbar";
-import CourseLegend from "@/components/schedule/CourseLegend";
 import TeacherCalendar from "@/components/schedule/TeacherCalendar";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { formatMonthYear } from "@/mock/schedule";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { teacherService } from "@/services/teacher.service";
 import { ScheduleSession } from "@/types/session.type";
@@ -51,29 +51,6 @@ export default function TeacherScheduleOverviewPage() {
     [scheduleData]
   );
 
-  const colors = ["blue", "violet", "amber", "emerald", "rose"];
-  const getCourseColor = (courseTitle: string) => {
-    const idx = [...new Set(scheduleData.map(c => c.class_info.course_title))].indexOf(courseTitle);
-    return colors[idx % colors.length] as "blue" | "violet" | "amber" | "emerald" | "rose";
-  };
-
-  const legendItems = useMemo(
-    () => {
-      const uniqueClasses = new Map();
-      scheduleData.forEach((s) => {
-        const key = `${s.class_info.class_name} — ${s.class_info.course_title}`;
-        if (!uniqueClasses.has(key)) {
-          uniqueClasses.set(key, {
-            course: key,
-            color: getCourseColor(s.class_info.course_title),
-          });
-        }
-      });
-      return Array.from(uniqueClasses.values());
-    },
-    [scheduleData]
-  );
-
   const filteredEvents = useMemo(() => {
     return scheduleData
       .map(s => {
@@ -99,7 +76,6 @@ export default function TeacherScheduleOverviewPage() {
           type: s.session_type === "NORMAL" ? "Chính thức" : "Bổ trợ",
           className: s.class_info.class_name,
           course: s.class_info.course_title,
-          color: getCourseColor(s.class_info.course_title),
           lessonNumber: s.lesson_plan?.title || 1, // display lesson title
           studentCount: s.attendances?.length || 0,
           meetingUrl: s.meeting_url || undefined,
@@ -125,11 +101,10 @@ export default function TeacherScheduleOverviewPage() {
       requiredRole="teacher"
       roleLabel="Giảng viên"
       title="Lịch giảng dạy"
-      subtitle="Quản lý toàn bộ các buổi dạy trong tháng của bạn."
+      subtitle="Các buổi dạy trong tháng của bạn."
       sidebarItems={TEACHER_SIDEBAR_ITEMS}
     >
       <CalendarToolbar
-        showHeader={false}
         monthLabel={formatMonthYear(currentDate)}
         search={search}
         onSearchChange={setSearch}
@@ -140,22 +115,15 @@ export default function TeacherScheduleOverviewPage() {
         onNextMonth={() =>
           goToMonth(currentDate.getFullYear(), currentDate.getMonth() + 1)
         }
-        onMonthChange={(month) => goToMonth(currentDate.getFullYear(), month)}
-        onYearChange={(year) => goToMonth(year, currentDate.getMonth())}
-        currentMonth={currentDate.getMonth()}
-        currentYear={currentDate.getFullYear()}
         courseFilter={courseFilter}
         onCourseFilterChange={setCourseFilter}
         courses={courses}
       />
 
-      <div className="mb-4">
-        <CourseLegend items={legendItems} />
-      </div>
-
       {isLoading ? (
-        <div className="flex h-64 items-center justify-center text-slate-500">
-          Đang tải lịch giảng dạy...
+        <div role="status">
+          <span className="sr-only">Đang tải lịch giảng dạy...</span>
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       ) : loadError ? (
         <ErrorState message={loadError} onRetry={fetchSchedule} />

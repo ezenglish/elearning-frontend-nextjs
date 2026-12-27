@@ -30,6 +30,12 @@ export const flashcardService = {
     return response.data;
   },
 
+  /** A copy with the same words. */
+  duplicateStudySet: async (studySetId: string, title: string) => {
+    const response = await api.post<StudySet>(`/study-sets/my/${studySetId}/duplicate`, { title });
+    return response.data;
+  },
+
   getMyStudySets: async () => {
     const response = await api.get<StudySet[]>(`/study-sets/my`);
     return response.data;
@@ -60,6 +66,10 @@ export const flashcardService = {
   getFlashcards: async (studySetId: string) => {
     const response = await api.get<Flashcard[]>(`/study-sets/${studySetId}/terms`);
     return response.data;
+  },
+
+  reorderFlashcards: async (studySetId: string, termIds: string[]) => {
+    await api.put(`/study-sets/${studySetId}/terms/order`, { termIds });
   },
 
   getStudyFlashcards: async (studySetId: string) => {

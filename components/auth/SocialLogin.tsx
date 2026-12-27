@@ -43,21 +43,13 @@ export default function SocialLogin() {
 
   return (
     <div className="mt-5">
-
-      <div className="relative py-3">
-
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-slate-200" />
-        </div>
-
-        <p className="relative mx-auto w-fit bg-white px-3 text-xs font-medium text-slate-500">
-          Hoặc tiếp tục với
-        </p>
-
+      <div className="flex items-center gap-3">
+        <span className="flex-1 border-t border-border" />
+        <span className="text-sm text-slate-600">Hoặc tiếp tục với</span>
+        <span className="flex-1 border-t border-border" />
       </div>
 
-
-      <div className="mt-3 flex justify-center">
+      <div className="mt-5 flex justify-center">
 
         <GoogleLogin
           onSuccess={handleGoogleSuccess}

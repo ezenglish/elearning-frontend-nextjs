@@ -28,7 +28,7 @@ export function PracticeByPart({ books }: { books: ExamBookWithTests[] }) {
   return (
     <div className="space-y-6">
       <section>
-        <h2 className="mb-3 text-lg font-bold text-slate-900">1. Chọn Part</h2>
+        <h2 className="mb-3 text-lg font-bold text-slate-900">Chọn Part</h2>
         <div role="group" aria-label="Chọn Part" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {TOEIC_PARTS.map((part) => (
             <button
@@ -36,24 +36,25 @@ export function PracticeByPart({ books }: { books: ExamBookWithTests[] }) {
               type="button"
               aria-pressed={partNo === part.id}
               onClick={() => setPartNo(part.id)}
-              className={`rounded-xl border bg-surface p-4 text-left ${
-                partNo === part.id ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary"
+              className={`focus-ring rounded-2xl border p-4 text-left ${
+                partNo === part.id ? "border-primary bg-primary-light" : "border-border bg-surface hover:border-primary"
               }`}
             >
-              <span className="block font-bold text-slate-900">Part {part.id}</span>
-              <span className="block text-sm text-slate-600">{PART_NAMES[part.id]}</span>
-              <span className="mt-1 block text-sm text-slate-600">{part.count} câu mỗi đề</span>
+              <span className="block font-semibold text-slate-900">Part {part.id}</span>
+              <span className="block text-sm text-slate-600">
+                {PART_NAMES[part.id]}, {part.count} câu
+              </span>
             </button>
           ))}
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-bold text-slate-900">2. Chọn đề để luyện Part {partNo}</h2>
+      <section className="soft-card p-5 sm:p-6">
+        <h2 className="mb-1 text-lg font-bold text-slate-900">Chọn đề để luyện Part {partNo}</h2>
         {tests.length === 0 ? (
           <DataState loading={false} error="" empty="Chưa có đề nào có câu hỏi." />
         ) : (
-          <ul className="soft-card divide-y divide-border px-4 sm:px-5">
+          <ul className="divide-y divide-border">
             {tests.map((test) => {
               const resumable = test.activeAttempts?.some(
                 (attempt) =>
@@ -65,17 +66,18 @@ export function PracticeByPart({ books }: { books: ExamBookWithTests[] }) {
                 <li key={test.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">{test.title || `Test ${test.testNo}`}</p>
-                    <p className="text-sm text-slate-600">{test.book.title}</p>
+                    <p className="text-sm text-slate-600">{test.book.title}, không giới hạn thời gian</p>
                   </div>
                   <Button
                     variant="outline"
-                    className="h-11"
+                    size="sm"
+                    aria-label={`${resumable ? "Làm tiếp" : "Luyện"} Part ${partNo}, ${test.title || `Test ${test.testNo}`}`}
                     disabled={opening}
                     onClick={() =>
                       open({ bookId: test.book.id, testId: test.id }, { mode: "practice", selectedParts: [partNo] })
                     }
                   >
-                    {resumable ? "Làm tiếp" : "Luyện"} Part {partNo}
+                    {resumable ? "Làm tiếp" : "Luyện"}
                   </Button>
                 </li>
               );

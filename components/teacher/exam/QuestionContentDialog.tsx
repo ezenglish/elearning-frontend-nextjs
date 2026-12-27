@@ -1,15 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import Modal from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -74,17 +68,27 @@ export function QuestionContentDialog({
   );
 
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent aria-label={`Lời giải và bản dịch câu ${question.question_no}`} className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            Câu {question.question_no}, Part {question.part_no}
-          </DialogTitle>
-          <DialogDescription>Học viên chỉ thấy lời giải và bản dịch sau khi trả lời.</DialogDescription>
-        </DialogHeader>
+    <Modal
+      title={`Câu ${question.question_no}, Part ${question.part_no}`}
+      description="Học viên chỉ thấy lời giải và bản dịch sau khi trả lời."
+      icon={Languages}
+      width={680}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button onClick={save} disabled={saving}>
+            {saving ? "Đang lưu..." : "Lưu"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
 
         <div className="rounded-xl bg-slate-50 p-4 text-slate-900">
-          {question.question_text && <p className="font-medium">{question.question_text}</p>}
+          {question.question_text && <p className="font-semibold">{question.question_text}</p>}
           <ul className="mt-1 space-y-0.5 text-sm">
             {question.options.map((option) => (
               <li key={option.option_id} className={option.is_correct ? "font-semibold text-green-800" : ""}>
@@ -99,7 +103,7 @@ export function QuestionContentDialog({
         {field("explanation_vi", "Lời giải tiếng Việt", 3, "Điền khi lời giải ở trên viết bằng tiếng Anh.")}
         {field("question_text_vi", "Bản dịch câu hỏi", 2)}
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-slate-900">Bản dịch đáp án</legend>
+          <legend className="text-sm font-semibold text-slate-900">Bản dịch đáp án</legend>
           {question.options.map((option) => (
             <div key={option.option_id} className="flex items-center gap-2">
               <Label htmlFor={option.option_id} className="w-8 shrink-0">
@@ -122,15 +126,7 @@ export function QuestionContentDialog({
             groupSize > 1 ? `Dùng chung cho ${groupSize} câu trong nhóm này.` : undefined
           )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? "Đang lưu..." : "Lưu"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </Modal>
   );
 }

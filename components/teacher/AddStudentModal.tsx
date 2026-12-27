@@ -141,7 +141,6 @@ export default function AddStudentModal({
   return (
     <FullscreenModal
       title="Thêm học viên"
-      subtitle="Mời học viên vào lớp bằng địa chỉ email"
       icon={<UserPlus className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -152,12 +151,12 @@ export default function AddStudentModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div>
               <div>
                 <label
                   htmlFor="add-student-email"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Email học viên <span className="text-red-700">*</span>
                 </label>
@@ -170,7 +169,7 @@ export default function AddStudentModal({
                     setServerError("");
                   }}
                   onBlur={() => setTouched(true)}
-                  placeholder="nhapemail@example.com"
+                  placeholder="hocvien@example.com"
                   aria-invalid={Boolean(error) || undefined}
                   className="ui-field"
                   disabled={loading}
@@ -178,16 +177,16 @@ export default function AddStudentModal({
                 {error ? (
                   <p className="mt-1.5 text-sm text-red-700">{error}</p>
                 ) : null}
-                <p className="mt-2 text-xs text-slate-500">
-                  Học viên cần có tài khoản với email này để được thêm vào lớp.
+                <p className="mt-2 text-sm text-slate-600">
+                  Học viên cần có tài khoản với email này.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

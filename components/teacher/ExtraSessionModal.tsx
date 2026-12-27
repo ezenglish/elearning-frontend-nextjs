@@ -184,8 +184,9 @@ export default function ExtraSessionModal({
 
   return (
     <FullscreenModal
-      title="Buổi bổ sung"
-      subtitle="Thêm buổi học ngoài lộ trình vào lịch lớp"
+      width={680}
+      title="Thêm buổi bổ sung"
+      subtitle="Buổi học ngoài lộ trình của khóa."
       icon={<CalendarPlus className="h-5 w-5" aria-hidden="true" />}
       onClose={requestClose}
       closing={isClosing}
@@ -196,12 +197,12 @@ export default function ExtraSessionModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="soft-card space-y-5 rounded-2xl border border-slate-200 p-6">
+          <div className="px-6 pb-6 pt-1">
+            <div className="space-y-5">
               <div>
                 <label
                   htmlFor="extra-session-title"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Tên buổi học
                 </label>
@@ -210,7 +211,7 @@ export default function ExtraSessionModal({
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ví dụ: Review Grammar"
+                  placeholder="Ví dụ: Ôn ngữ pháp"
                   className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
                   disabled={loading}
                 />
@@ -219,15 +220,15 @@ export default function ExtraSessionModal({
               <div>
                 <label
                   htmlFor="extra-session-description"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Mô tả
+                  Nội dung
                 </label>
                 <textarea
                   id="extra-session-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nội dung buổi học..."
+                  placeholder="Buổi này học gì?"
                   rows={3}
                   className={`${BASE_INPUT_CLASS} ${NORMAL_INPUT_CLASS}`}
                   disabled={loading}
@@ -238,7 +239,7 @@ export default function ExtraSessionModal({
                 <div>
                   <label
                     htmlFor="extra-session-date"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Ngày <span className="text-red-700">*</span>
                   </label>
@@ -252,7 +253,7 @@ export default function ExtraSessionModal({
                     className={inputClass("date")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("date")}
                   </p>
                 </div>
@@ -260,7 +261,7 @@ export default function ExtraSessionModal({
                 <div>
                   <label
                     htmlFor="extra-session-time"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                    className="mb-2 block text-sm font-semibold text-slate-900"
                   >
                     Giờ <span className="text-red-700">*</span>
                   </label>
@@ -274,7 +275,7 @@ export default function ExtraSessionModal({
                     className={inputClass("time")}
                     disabled={loading}
                   />
-                  <p className="mt-1 min-h-4 text-xs text-red-700">
+                  <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                     {fieldError("time")}
                   </p>
                 </div>
@@ -283,9 +284,9 @@ export default function ExtraSessionModal({
               <div>
                 <label
                   htmlFor="extra-session-meeting-url"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
-                  Meeting Link
+                  Link học trực tuyến
                 </label>
                 <input
                   id="extra-session-meeting-url"
@@ -293,12 +294,12 @@ export default function ExtraSessionModal({
                   value={meetingUrl}
                   onChange={(e) => setMeetingUrl(e.target.value)}
                   onBlur={() => touch("meetingUrl")}
-                  placeholder="https://meet.google.com/..."
+                  placeholder="https://meet.google.com/"
                   aria-invalid={Boolean(fieldError("meetingUrl")) || undefined}
                   className={inputClass("meetingUrl")}
                   disabled={loading}
                 />
-                <p className="mt-1 min-h-4 text-xs text-red-700">
+                <p className="mt-1.5 text-sm text-red-700 empty:hidden">
                   {fieldError("meetingUrl")}
                 </p>
               </div>
@@ -306,7 +307,7 @@ export default function ExtraSessionModal({
               <div>
                 <label
                   htmlFor="extra-session-room"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-2 block text-sm font-semibold text-slate-900"
                 >
                   Phòng
                 </label>
@@ -324,8 +325,8 @@ export default function ExtraSessionModal({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl flex-wrap-reverse items-center justify-end gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="shrink-0 border-t border-border">
+          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}
@@ -339,7 +340,7 @@ export default function ExtraSessionModal({
               disabled={loading}
               className="ui-btn ui-btn-primary"
             >
-              {loading ? "Đang xử lý..." : "Lưu"}
+              {loading ? "Đang xử lý..." : "Thêm buổi"}
             </button>
           </div>
         </div>

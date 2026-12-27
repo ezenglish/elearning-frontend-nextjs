@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import AuthCard from "@/components/auth/AuthCard";
 import AuthInput from "@/components/auth/AuthInput";
 import SocialLogin from "@/components/auth/SocialLogin";
 import AuthCentered from "@/components/auth/AuthCentered";
 import { authService } from "@/services/auth.service"; 
+import FormError from "@/components/auth/FormError";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { afterLoginUrl } from "@/lib/login-redirect";
@@ -35,6 +35,7 @@ export default function LoginPage() {
     remember: false,
   });
 
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
@@ -56,6 +57,7 @@ export default function LoginPage() {
     event.preventDefault();
 
     setTouched({ email: true, password: true });
+    setFormError("");
 
     if (Object.keys(errors).length > 0) return;
 
@@ -74,9 +76,7 @@ export default function LoginPage() {
 
       router.replace(afterLoginUrl());
     } catch (error: unknown) {
-      notify.error(
-        getApiErrorMessage(error, "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.")
-      );
+      setFormError(getApiErrorMessage(error, "Đăng nhập thất bại. Kiểm tra lại email và mật khẩu."));
     } finally {
       setIsSubmitting(false);
     }
@@ -86,9 +86,17 @@ export default function LoginPage() {
     <AuthCentered
       title="Đăng nhập"
       subtitle="Tiếp tục hành trình học tiếng Anh của bạn."
+      footer={
+        <>
+          Chưa có tài khoản?{" "}
+          <Link href="/register" className="font-bold text-primary-hover hover:underline">
+            Đăng ký ngay
+          </Link>
+        </>
+      }
     >
-      <AuthCard>
-        <form method="post" className="space-y-1" onSubmit={onSubmit} noValidate>
+        <form method="post" className="space-y-5" onSubmit={onSubmit} noValidate>
+          <FormError message={formError} />
           <AuthInput
             id="email"
             name="email"
@@ -137,7 +145,7 @@ export default function LoginPage() {
             required
           />
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
@@ -148,14 +156,14 @@ export default function LoginPage() {
                     remember: e.target.checked,
                   }))
                 }
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-300"
+                className="h-5 w-5 accent-primary"
               />
               Ghi nhớ đăng nhập
             </label>
 
             <Link
               href="/forgot-password"
-              className="text-sm font-semibold text-primary hover:text-primary-hover"
+              className="text-sm font-semibold text-primary-hover hover:underline"
             >
               Quên mật khẩu?
             </Link>
@@ -164,7 +172,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting || !hydrated}
-            className="ui-btn ui-btn-primary ui-btn-lg mt-3 w-full"
+            className="ui-btn ui-btn-primary w-full"
           >
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
@@ -172,16 +180,6 @@ export default function LoginPage() {
 
         <SocialLogin />
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Chưa có tài khoản?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-primary hover:text-primary-hover"
-          >
-            Đăng ký ngay
-          </Link>
-        </p>
-      </AuthCard>
     </AuthCentered>
   );
 }

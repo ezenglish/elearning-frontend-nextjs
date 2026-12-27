@@ -1,14 +1,10 @@
 "use client";
 
-import { EllipsisVertical, Globe, Lock } from "lucide-react";
+import { Copy, Globe, Lock, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+import MoreMenu from "@/components/teacher/exam/MoreMenu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { StudySet } from "@/types/flashcard";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 type Props = {
   studySet: StudySet;
@@ -16,81 +12,48 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-const itemClass =
-  "w-full rounded-md px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:bg-slate-50";
-
 export default function StudySetCard({ studySet, onDuplicate, onDelete }: Props) {
+  const href = `/dashboard/teacher/study-sets/${studySet.study_set_id}`;
+  const isPublic = studySet.visibility === "public";
+  const Icon = isPublic ? Globe : Lock;
+
   return (
-    <div className="soft-card transition-shadow group relative">
-      <div className="p-5">
-        <div className="flex justify-between items-start mb-3">
-          <div>
-            <Link href={`/dashboard/teacher/study-sets/${studySet.study_set_id}`}>
-              <h3 className="font-semibold text-lg text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                {studySet.title}
-              </h3>
-            </Link>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 mt-1">
-              {studySet.total_terms} từ
-            </span>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Mở thao tác bộ thẻ"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-slate-600 hover:text-slate-600 rounded-md hover:bg-slate-100"
-            >
-              <EllipsisVertical className="h-4 w-4" aria-hidden="true" />
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end" className="w-36 overflow-hidden p-0">
-              <div className="py-1">
-                <DropdownMenuItem asChild className={itemClass}>
-                  <Link href={`/dashboard/teacher/study-sets/${studySet.study_set_id}`}>
-                    Sửa từ vựng
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className={itemClass}
-                  onClick={() =>
-                    onDuplicate(studySet.study_set_id, studySet.title)
-                  }
-                >
-                  Nhân bản
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="w-full rounded-md px-4 py-2 text-sm text-red-700 hover:bg-red-50 focus:bg-red-50"
-                  onClick={() => onDelete(studySet.study_set_id)}
-                >
-                  Xóa
-                </DropdownMenuItem>
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <div className="soft-card flex flex-col p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
+          <Link href={href} className="hover:text-primary-hover hover:underline">
+            {studySet.title}
+          </Link>
+        </h2>
+        <div className="-mr-2 -mt-1.5 shrink-0">
+          <MoreMenu label={studySet.title}>
+            <DropdownMenuItem asChild>
+              <Link href={href}>
+                <Pencil className="h-5 w-5" aria-hidden="true" />
+                Sửa từ vựng
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onDuplicate(studySet.study_set_id, studySet.title)}>
+              <Copy className="h-5 w-5" aria-hidden="true" />
+              Nhân bản
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-red-700" onClick={() => onDelete(studySet.study_set_id)}>
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+              Xóa
+            </DropdownMenuItem>
+          </MoreMenu>
         </div>
-
-        <p className="text-sm text-slate-500 line-clamp-2 min-h-[40px]">
-          {studySet.description}
-        </p>
-
-        <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            {studySet.visibility === "public" ? (
-              <>
-                <Globe className="h-4 w-4" aria-hidden="true" />
-                Công khai
-              </>
-            ) : (
-              <>
-                <Lock className="h-4 w-4" aria-hidden="true" />
-                Riêng tư
-              </>
-            )}
-          </div>
-          <span className="text-xs text-slate-500">
-            {studySet.created_at ? new Date(studySet.created_at).toLocaleDateString("vi-VN") : "Vừa tạo"}
-          </span>
-        </div>
+      </div>
+      {studySet.description ? (
+        <p className="mt-1 line-clamp-2 text-slate-600">{studySet.description}</p>
+      ) : null}
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+        <span className="text-sm text-slate-600">{studySet.total_terms} từ</span>
+        <span className={`ui-badge ${isPublic ? "bg-primary-light text-primary-hover" : "bg-slate-100 text-slate-700"}`}>
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          {isPublic ? "Công khai" : "Riêng tư"}
+        </span>
       </div>
     </div>
   );

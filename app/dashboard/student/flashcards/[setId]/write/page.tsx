@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { FormEvent, use, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Volume2 } from "lucide-react";
+import { Lightbulb, Volume2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { StudyFinish, StudyProgress } from "@/components/flashcards/StudyParts";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
@@ -300,7 +301,14 @@ export default function WriteModePage({ params }: PageProps) {
   };
 
   return (
-    <DashboardLayout requiredRole="student" roleLabel="Học viên" title="Viết" sidebarItems={STUDENT_SIDEBAR_ITEMS}>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title="Viết từ theo nghĩa"
+      subtitle={studySet?.title || "Đọc nghĩa và gõ đúng từ tiếng Anh."}
+      back={{ label: "Về bộ thẻ", href: `/dashboard/student/flashcards/${setId}` }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
       {isLoading ? (
         <div role="status" className="mx-auto max-w-4xl space-y-4">
           <span className="sr-only">Đang tải...</span>
@@ -308,36 +316,21 @@ export default function WriteModePage({ params }: PageProps) {
           <Skeleton className="h-80 rounded-2xl" />
         </div>
       ) : isCompleted ? (
-        <div className="mx-auto max-w-3xl">
-          <section className="soft-card p-10 text-center ">
-            <h2 className="mt-4 text-4xl font-bold text-slate-900">Đã viết xong</h2>
-            <p className="mt-2 text-sm text-slate-500">Bạn đã viết hết các từ trong bộ thẻ này.</p>
-
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl bg-blue-50 p-5">
-                <p className="text-xs font-bold text-blue-700">Tỉ lệ đúng</p>
-                <p className="mt-2 text-3xl font-bold text-blue-700">{accuracy}%</p>
-              </div>
-              <div className="rounded-2xl bg-emerald-50 p-5">
-                <p className="text-xs font-bold text-emerald-700">Đúng</p>
-                <p className="mt-2 text-3xl font-bold text-emerald-700">{correctCount}</p>
-              </div>
-              <div className="rounded-2xl bg-red-50 p-5">
-                <p className="text-xs font-bold text-red-700">Sai</p>
-                <p className="mt-2 text-3xl font-bold text-red-700">{incorrectCount}</p>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <button type="button" onClick={restart} className="ui-btn ui-btn-primary ui-btn-lg">
-                Viết lại từ đầu
-              </button>
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline ui-btn-lg">
-                Về bộ thẻ
-              </Link>
-            </div>
-          </section>
-        </div>
+        <StudyFinish
+          title="Đã viết xong"
+          facts={[
+            ["Tỉ lệ đúng", `${accuracy}%`],
+            ["Đúng", correctCount],
+            ["Sai", incorrectCount],
+          ]}
+        >
+          <button type="button" onClick={restart} className="ui-btn ui-btn-primary">
+            Viết lại từ đầu
+          </button>
+          <Link href={`/dashboard/student/flashcards/${setId}`} className="ui-btn ui-btn-outline">
+            Về bộ thẻ
+          </Link>
+        </StudyFinish>
       ) : !question ? (
         <div className="soft-card p-10 text-center">
           <h2 className="text-xl font-bold text-slate-900">Bộ thẻ này chưa có từ để viết</h2>
@@ -346,169 +339,115 @@ export default function WriteModePage({ params }: PageProps) {
           </Link>
         </div>
       ) : (
-        <div className="mx-auto max-w-5xl space-y-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <Link href={`/dashboard/student/flashcards/${setId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover">
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Về bộ thẻ
-                </Link>
-              <p className="mt-3 text-sm font-bold text-blue-700">{studySet?.title || "Bộ thẻ"}</p>
-              <h2 className="mt-1 text-3xl font-bold text-slate-900">Viết từ theo nghĩa</h2>
-              <p className="mt-1 text-sm text-slate-500">Đọc nghĩa và gõ đúng từ tiếng Anh.</p>
-            </div>
+        <div className="mx-auto max-w-[760px] space-y-4">
+          <StudyProgress label={`Câu ${currentQuestionNumber}/${totalQuestions}`} value={progressPercent} />
 
-            <div className="grid grid-cols-3 gap-2 soft-card p-3 text-center ">
-              <div className="rounded-2xl bg-emerald-50 px-4 py-3">
-                <p className="text-xs font-bold text-emerald-700">Đúng</p>
-                <p className="text-xl font-bold text-emerald-700">{correctCount}</p>
-              </div>
-              <div className="rounded-2xl bg-red-50 px-4 py-3">
-                <p className="text-xs font-bold text-red-700">Sai</p>
-                <p className="text-xl font-bold text-red-700">{incorrectCount}</p>
-              </div>
-              <div className="rounded-2xl bg-blue-50 px-4 py-3">
-                <p className="text-xs font-bold text-blue-700">Tỉ lệ đúng</p>
-                <p className="text-xl font-bold text-blue-700">{accuracy}%</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="soft-card p-5 ">
-            <div className="flex items-center justify-between text-sm font-bold text-slate-700">
-              <span>
-                Câu {currentQuestionNumber} / {totalQuestions}
-              </span>
-              <span>{progressPercent}%</span>
-            </div>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progressPercent}%` }} />
-            </div>
-          </div>
-
-          <section className={`soft-card p-6  transition ${result ? (isCorrect ? "ring-emerald-200" : "ring-red-200") : ""}`}>
-            <div className="rounded-2xl bg-slate-50 p-5">
-              <p className="mt-4 text-sm font-bold text-slate-500">Nghĩa</p>
-              <h2 className="mt-2 text-2xl font-bold leading-tight text-slate-900">{definition || "Chưa có nghĩa"}</h2>
-            </div>
+          <section className="soft-card p-5 sm:p-6">
+            <p className="text-sm text-slate-600">Nghĩa</p>
+            <h2 className="mt-1 break-words text-[1.75rem] font-bold leading-9 text-slate-900">{definition || "Chưa có nghĩa"}</h2>
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-sm font-bold text-slate-700" htmlFor="write-answer">
-                    Câu trả lời
-                  </label>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">{correctTerm.length || 0} ký tự</span>
-                </div>
+                <label className="mb-2 block text-sm font-semibold text-slate-900" htmlFor="write-answer">
+                  Câu trả lời
+                </label>
                 <input
                   ref={inputRef}
                   id="write-answer"
                   value={answer}
                   disabled={isCorrect}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   onChange={(event) => setAnswer(event.target.value)}
                   placeholder={currentQuestionFailed ? "Thử lại" : "Gõ từ tiếng Anh"}
-                  className={`mt-2 w-full max-w-2xl rounded-2xl border px-5 py-4 text-lg font-semibold text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-primary disabled:bg-slate-50 md:w-2/3 ${
-                    result && isCorrect ? "border-emerald-300 bg-emerald-50" : result ? "border-red-300 bg-red-50" : "border-slate-200"
+                  className={`ui-field ${
+                    result ? (isCorrect ? "!border-emerald-700 !bg-emerald-50" : "!border-red-700") : ""
                   } ${shakeInput ? "animate-pulse" : ""}`}
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowHint((value) => !value)}
-                  className="ui-btn ui-btn-outline ui-btn-lg"
-                >
-                  Gợi ý
-                </button>
-                <button
-                  type="button"
-                  onClick={skip}
-                  disabled={isCorrect}
-                  className="ui-btn ui-btn-outline ui-btn-lg"
-                >
-                  Bỏ qua
-                </button>
-                <button
-                  type="submit"
-                  disabled={!answer.trim() && !isCorrect}
-                  className="ui-btn ui-btn-primary ui-btn-lg min-w-44"
-                >
-                  {isCorrect ? "Tiếp tục" : currentQuestionFailed ? "Thử lại" : "Kiểm tra"}
-                </button>
-              </div>
+              {showHint ? (
+                <p className="rounded-xl bg-primary-light p-4 text-slate-900">
+                  <span className="font-semibold">Gợi ý:</span> {hint} ({correctTerm.length || 0} ký tự)
+                </p>
+              ) : null}
 
-              {showHint && (
-                <div className="rounded-2xl bg-amber-50 p-4 text-sm font-bold text-amber-700 ring-1 ring-amber-100">
-                  Gợi ý: {hint}
+              {isCorrect ? null : (
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button type="submit" disabled={!answer.trim()} className="ui-btn ui-btn-primary">
+                    {currentQuestionFailed ? "Thử lại" : "Kiểm tra"}
+                  </button>
+                  <button type="button" onClick={() => setShowHint((value) => !value)} className="ui-btn ui-btn-outline">
+                    <Lightbulb className="h-5 w-5" aria-hidden="true" />
+                    {showHint ? "Ẩn gợi ý" : "Gợi ý"}
+                  </button>
+                  <button type="button" onClick={skip} className="ui-btn ui-btn-ghost">
+                    Bỏ qua
+                  </button>
                 </div>
               )}
             </form>
           </section>
 
-          {result && (
-            <section className={`rounded-2xl p-6 transition ${isCorrect ? "bg-emerald-50 ring-1 ring-emerald-200" : "bg-red-50 ring-1 ring-red-200"}`}>
-              <p className={`text-2xl font-bold ${isCorrect ? "text-emerald-700" : "text-red-700"}`}>
+          {result ? (
+            <section className="soft-card p-5 sm:p-6">
+              <p className={`font-bold ${isCorrect ? "text-emerald-700" : "text-red-700"}`}>
                 {isCorrect ? "Chính xác" : "Chưa đúng, thử lại nhé"}
               </p>
 
-              {!isCorrect && (
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <p className="text-sm font-bold text-red-700">Đáp án đúng</p>
+              {isCorrect || showIncorrectAnswer ? (
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words text-xl font-bold text-slate-900">{result.correctAnswer ?? correctTerm}</p>
+                    <p className="text-sm text-slate-600">
+                      {[pronunciation && `/${pronunciation.replace(/^\/|\/$/g, "")}/`, partOfSpeech].filter(Boolean).join(" ")}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setShowIncorrectAnswer((value) => !value)}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-700"
-                    aria-label={showIncorrectAnswer ? "Ẩn đáp án đúng" : "Xem đáp án đúng"}
-                    title={showIncorrectAnswer ? "Ẩn đáp án đúng" : "Xem đáp án đúng"}
+                    onClick={() => playPronunciation(question)}
+                    className="ui-btn ui-btn-outline ui-btn-icon shrink-0"
+                    aria-label={`Nghe phát âm ${result.correctAnswer ?? correctTerm}`}
                   >
-                    {showIncorrectAnswer ? "Ẩn" : "Xem"}
+                    <Volume2 className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
-              )}
+              ) : null}
 
-              {(isCorrect || showIncorrectAnswer) ? (
-                <>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <p className="text-3xl font-bold text-slate-900">{result.correctAnswer ?? correctTerm}</p>
-                    <button
-                      type="button"
-                      onClick={() => playPronunciation(question)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-lg shadow-sm ring-1 ring-slate-200 transition hover:bg-blue-50"
-                      aria-label={`Nghe phát âm ${result.correctAnswer ?? correctTerm}`}
-                      title="Nghe phát âm"
-                    >
-                      <Volume2 className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                  </div>
+              {/* The example contains the word, so it waits until the answer may be seen. */}
+              {example && (isCorrect || showIncorrectAnswer) ? (
+                <p className="mt-3 rounded-xl bg-slate-50 p-4 text-slate-900">
+                  {example}
+                  {exampleTranslation ? <span className="mt-1 block text-sm text-slate-600">{exampleTranslation}</span> : null}
+                </p>
+              ) : null}
 
-                  <div className="mt-2 flex flex-wrap gap-2 text-sm">
-                    {pronunciation && <span className="rounded-full bg-white px-3 py-1 font-bold text-slate-600">/{pronunciation.replace(/^\/|\/$/g, "")}/</span>}
-                    {partOfSpeech && <span className="rounded-full bg-white px-3 py-1 font-bold text-blue-700">{partOfSpeech}</span>}
-                  </div>
-                </>
-              ) : (
-                <div className="mt-3 rounded-2xl bg-white/70 p-4 text-sm font-bold text-slate-500 ring-1 ring-white">
-                  Đáp án đúng đang được ẩn. Bấm Xem để hiện.
-                </div>
-              )}
-
-              <p className="mt-4 text-sm font-bold text-slate-500">Nghĩa</p>
-              <p className="mt-1 text-base font-semibold text-slate-800">{definition}</p>
-
-              {example && (
-                <div className="mt-4 rounded-2xl bg-white/80 p-4">
-                  <p className="text-xs font-bold text-slate-500">Ví dụ</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-700">{example}</p>
-                  {exampleTranslation && <p className="mt-2 text-sm font-medium italic text-slate-500">{exampleTranslation}</p>}
-                </div>
-              )}
-
-              <button type="button" onClick={next} className="ui-btn ui-btn-outline ui-btn-lg mt-5 min-w-44">
-                {isCorrect ? "Tiếp tục" : "Bỏ qua câu này"}
-              </button>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                {isCorrect ? null : (
+                  <button type="button" onClick={() => setShowIncorrectAnswer((value) => !value)} className="ui-btn ui-btn-outline">
+                    {showIncorrectAnswer ? "Ẩn đáp án" : "Xem đáp án"}
+                  </button>
+                )}
+                <button type="button" onClick={next} className={`ui-btn ${isCorrect ? "ui-btn-primary" : "ui-btn-ghost"}`}>
+                  {isCorrect ? "Tiếp tục" : "Bỏ qua câu này"}
+                </button>
+              </div>
             </section>
-          )}
+          ) : null}
+
+          <dl className="soft-card flex flex-wrap gap-x-8 gap-y-3 p-5 sm:p-6">
+            {[
+              ["Đúng", correctCount],
+              ["Sai", incorrectCount],
+              ["Tỉ lệ đúng", `${accuracy}%`],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-slate-600">{label}</dt>
+                <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
     </DashboardLayout>

@@ -1,9 +1,10 @@
 "use client";
 
+import DashboardLayout from "@/components/dashboard/Layout";
+import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+
 import { use } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
@@ -60,42 +61,31 @@ export default function MockIntroPage(props: {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-14">
-      <Link
-        href={STUDENT_ROUTES.PRACTICE_BOOK(params.bookId)}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-primary-hover"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Danh sách bài test
-      </Link>
-      <div className="soft-card space-y-6 p-6 sm:p-10">
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{meta.title}</h1>
-        
-        <div className="flex gap-10 border-y border-border py-4 text-slate-600">
-          <div>
-            <p className="text-sm">Thời gian</p>
-            <p className="text-xl font-bold text-slate-900">{meta.duration_minutes} phút</p>
-          </div>
-          <div>
-            <p className="text-sm">Số câu hỏi</p>
-            <p className="text-xl font-bold text-slate-900">{meta.total_questions} câu</p>
-          </div>
-        </div>
-
-        <div className="pt-2">
-          <Button 
-            size="lg" 
-            onClick={handleStart} 
-            disabled={starting}
-            className="w-full sm:w-auto"
-          >
-            {starting ? "Đang chuẩn bị..." : "Bắt đầu làm bài thi"}
-          </Button>
-          <p className="text-sm text-gray-500 mt-4">
-            Lưu ý: Thời gian sẽ bắt đầu đếm ngược ngay khi bạn nhấn Bắt đầu.
-          </p>
-        </div>
+    <DashboardLayout
+      requiredRole="student"
+      roleLabel="Học viên"
+      title={meta.title}
+      subtitle="Thi thử như bài thi thật."
+      back={{ label: "Danh sách bài test", href: STUDENT_ROUTES.PRACTICE_BOOK(params.bookId) }}
+      sidebarItems={STUDENT_SIDEBAR_ITEMS}
+    >
+      <div className="soft-card max-w-[720px] space-y-5 p-5 sm:p-6">
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          {[
+            ["Thời gian", `${meta.duration_minutes} phút`],
+            ["Số câu hỏi", `${meta.total_questions} câu`],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-slate-600">{label}</dt>
+              <dd className="text-[1.375rem] font-bold leading-8 text-slate-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Button onClick={handleStart} disabled={starting} className="w-full sm:w-auto">
+          {starting ? "Đang chuẩn bị..." : "Bắt đầu làm bài thi"}
+        </Button>
+        <p className="text-sm text-slate-600">Đồng hồ bắt đầu chạy ngay khi bạn bấm Bắt đầu.</p>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

@@ -6,6 +6,7 @@ import { BookOpen } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
 import DashboardLayout from "@/components/dashboard/Layout";
 import StatusBadge from "@/components/dashboard/StatusBadge";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -20,35 +21,37 @@ const LEVEL_LABELS: Record<string, string> = {
 function CourseCard({ course }: { course: any }) {
   const levelLabel = LEVEL_LABELS[course.level] ?? course.level ?? "Cơ bản";
   const isActive = course.status === "ACTIVE";
+  const total: number = course.totalSessions ?? 0;
+  const completed: number = course.completedSessions ?? 0;
+  const percent = total ? Math.round((completed / total) * 100) : 0;
 
   return (
-    <article className="soft-card flex flex-col overflow-hidden">
-      {course.thumbnailUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={course.thumbnailUrl} alt="" className="h-40 w-full object-cover" />
+    <article className="soft-card flex flex-col p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="min-w-0 break-words text-lg font-bold leading-snug text-slate-900">{course.className}</h2>
+        <StatusBadge status={isActive ? "active" : "completed"} />
+      </div>
+      <p className="mt-2 text-sm text-slate-600">
+        {course.courseName}, {levelLabel.toLowerCase()}, giảng viên {course.teacherName ?? "chưa xếp"}.
+        {total > 0 ? ` Đã học ${completed}/${total} buổi` : ""}
+      </p>
+      {total > 0 ? (
+        <div className="mt-4 flex items-center gap-3">
+          <Progress
+            value={percent}
+            aria-label={`Tiến độ lớp ${course.className}`}
+            indicatorClassName={percent === 100 ? "bg-emerald-700" : ""}
+          />
+          <span className="text-sm font-semibold tabular-nums text-slate-900">{percent}%</span>
+        </div>
       ) : null}
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={isActive ? "active" : "completed"} />
-          <span className="text-sm text-slate-600">{levelLabel}</span>
-        </div>
-        <h2 className="mt-3 text-lg font-bold leading-snug text-slate-900">{course.className}</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          {course.courseName}, giảng viên {course.teacherName}
-        </p>
-        {course.shortDescription ? (
-          <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
-            {course.shortDescription}
-          </p>
-        ) : null}
-        <div className="mt-auto pt-5">
-          <Link
-            href={`/dashboard/student/my-courses/${course.classId}`}
-            className={`ui-btn w-full ${isActive ? "ui-btn-primary" : "ui-btn-outline"}`}
-          >
-            {isActive ? "Tiếp tục học" : "Xem lại lớp"}
-          </Link>
-        </div>
+      <div className="mt-auto pt-5">
+        <Link
+          href={`/dashboard/student/my-courses/${course.classId}`}
+          className={`ui-btn w-full sm:w-auto ${isActive ? "ui-btn-primary" : "ui-btn-outline"}`}
+        >
+          {isActive ? "Tiếp tục học" : "Xem lại lớp"}
+        </Link>
       </div>
     </article>
   );
@@ -81,11 +84,11 @@ export default function MyCoursesPage() {
       requiredRole="student"
       roleLabel="Học viên"
       title="Lớp học của tôi"
-      subtitle="Danh sách các lớp học bạn đã, đang và sắp tham gia."
+      subtitle="Các lớp bạn đã, đang và sắp tham gia."
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
     >
       {loading ? (
-        <div role="status" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div role="status" className="grid gap-5 md:grid-cols-2">
           <span className="sr-only">Đang tải danh sách lớp...</span>
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-60 rounded-2xl" />
@@ -105,7 +108,7 @@ export default function MyCoursesPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2">
           {courses.map((course) => (
             <CourseCard key={course.classId} course={course} />
           ))}

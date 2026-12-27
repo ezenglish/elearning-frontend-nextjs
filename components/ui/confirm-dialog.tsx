@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, HelpCircle, Trash2, X } from "lucide-react";
+import { AlertTriangle, HelpCircle } from "lucide-react";
 
 export type ConfirmVariant = "danger" | "primary" | "warning";
 
@@ -45,14 +45,14 @@ export function useConfirm(): ConfirmFn {
 }
 
 const CONFIRM_BUTTON: Record<ConfirmVariant, string> = {
-  danger: "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500",
-  warning: "bg-amber-600 text-white hover:bg-amber-700 focus-visible:ring-amber-500",
-  primary: "bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500",
+  danger: "ui-btn-destructive",
+  warning: "ui-btn-primary",
+  primary: "ui-btn-primary",
 };
 
 const ICON_WRAPPER: Record<ConfirmVariant, string> = {
-  danger: "bg-red-50 text-red-600",
-  warning: "bg-amber-50 text-amber-600",
+  danger: "bg-red-100 text-red-700",
+  warning: "bg-amber-100 text-amber-800",
   primary: "bg-blue-50 text-primary-hover",
 };
 
@@ -104,7 +104,7 @@ export function ConfirmDialog({
 
   if (!open || !mounted) return null;
 
-  const Icon = variant === "danger" ? Trash2 : variant === "warning" ? AlertTriangle : HelpCircle;
+  const Icon = variant === "primary" ? HelpCircle : AlertTriangle;
 
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-end justify-center p-4 sm:items-center">
@@ -118,24 +118,15 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby={description ? "confirm-dialog-description" : undefined}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-fade-in"
+        className="relative z-10 w-full max-w-[480px] rounded-3xl bg-white shadow-2xl animate-fade-in"
       >
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label="Đóng hộp thoại"
-          className="absolute right-4 top-4 rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-
-        <div className="flex items-start gap-4">
+        <div className="flex items-start gap-3.5 p-6">
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${ICON_WRAPPER[variant]}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_WRAPPER[variant]}`}
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="min-w-0 flex-1 pr-4">
+          <div className="min-w-0 flex-1">
             <h2
               id="confirm-dialog-title"
               className="text-lg font-bold leading-6 text-slate-900"
@@ -145,7 +136,7 @@ export function ConfirmDialog({
             {description ? (
               <div
                 id="confirm-dialog-description"
-                className="mt-2 text-sm leading-6 text-slate-600"
+                className="mt-1 text-sm leading-5 text-slate-600"
               >
                 {description}
               </div>
@@ -153,19 +144,19 @@ export function ConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
           <button
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            className="ui-btn ui-btn-outline"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${CONFIRM_BUTTON[variant]}`}
+            className={`ui-btn ${CONFIRM_BUTTON[variant]}`}
           >
             {confirmLabel}
           </button>
