@@ -38,66 +38,48 @@ export interface MatchGame {
   pairs: Array<{ termId: string; term: string; definition: string }>;
 }
 
+/** One answered term. */
 export interface StudyHistoryItem {
-  id: string;
-  date: string;
-  mode: string;
-  score: number;
-  created_at?: string;
-  learningMode?: string;
-  learning_mode?: string;
-  studySet?: string;
-  study_set?: string;
-  study_set_title?: string;
-  accuracy?: number;
-  studyTime?: number;
-  study_time?: number;
+  history_id: string;
+  study_mode: string;
+  is_correct: boolean | null;
+  response_time_ms: number | null;
+  created_at: string;
+  study_terms: { term: string; definition: string; study_set_id: string };
 }
 
 export interface StudySetProgress {
-  mastered: number;
-  learning: number;
-  notStudied: number;
-  total: number;
-  weeklyLearning?: any;
-  weekly_learning?: any;
-  accuracyChart?: any;
-  accuracy_chart?: any;
-  learnedWords?: any;
-  learned_words?: any;
-  masteredWords?: number;
-  mastered_words?: number;
-  learningWords?: number;
-  learning_words?: number;
-  needReview?: number;
-  need_review?: number;
-  accuracy?: number;
-  studyStreak?: number;
-  study_streak?: number;
-  totalStudyTime?: number;
-  total_study_time?: number;
+  total_terms: number;
+  mastered_terms: number;
+  learning_terms: number;
+  need_review: number;
+  /** Prisma Decimal, serialized as a string. */
+  accuracy: string;
+}
+
+export interface TermWithProgress {
+  term_id: string;
+  /** At most one row: the current user's. */
+  term_progress: Array<{ starred: boolean | null; mastered: boolean | null }>;
+}
+
+export interface RecentStudySet {
+  study_set_id: string;
+  title: string;
+  description?: string | null;
+  total_terms: number;
+  mastered_terms: number;
+  last_studied_at: string;
 }
 
 export interface StudyStatistics {
-  totalTimeStudied: number;
-  total_time_studied?: number;
-  totalTermsMastered: number;
-  total_terms_mastered?: number;
-  studyStreaks: number;
-  study_streaks?: number;
-  continueLearning?: StudySet;
-  continue_learning?: StudySet;
-  favoriteStudySets?: StudySet[];
-  favorite_study_sets?: StudySet[];
-  recentlyStudied?: StudySet[];
-  recently_studied?: StudySet[];
-  needReview?: number;
-  need_review?: number;
-  wordsLearned?: number;
-  words_learned?: number;
-  accuracy?: number;
-  totalStudyTime?: number;
-  total_study_time?: number;
+  totalMastered: number;
+  totalStudiedTerms: number;
+  totalStudySets: number;
+  completedStudySets: number;
+  totalAnswers: number;
+  overallAccuracy: number;
+  recentlyStudied: RecentStudySet[];
 }
 
 export type TestQuestionType = "MULTIPLE_CHOICE" | "TRUE_FALSE" | "WRITTEN" | "multiple_choice" | "true_false" | "written";

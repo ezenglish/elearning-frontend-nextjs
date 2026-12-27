@@ -21,11 +21,9 @@ function formatLastStudied(date?: string) {
   return new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(date));
 }
 
-function getProgress(set: StudySet) {
-  const raw = (set as StudySet & { progress?: number; mastered_terms?: number }).progress;
-  if (typeof raw === "number") return Math.min(100, Math.max(0, raw));
-  const mastered = (set as StudySet & { mastered_terms?: number }).mastered_terms ?? 0;
-  return set.total_terms ? Math.round((mastered / set.total_terms) * 100) : 0;
+function getProgress(set: { total_terms: number; progress?: number; mastered_terms?: number }) {
+  if (typeof set.progress === "number") return Math.min(100, Math.max(0, set.progress));
+  return set.total_terms ? Math.round(((set.mastered_terms ?? 0) / set.total_terms) * 100) : 0;
 }
 
 function getAuthor(set: StudySet) {
@@ -33,10 +31,6 @@ function getAuthor(set: StudySet) {
     ?? (set as StudySet & { teacher_name?: string }).teacher_name
     ?? (set as StudySet & { created_by?: string }).created_by
     ?? "Elearning";
-}
-
-function statValue(stats: StudyStatistics | undefined, camel: keyof StudyStatistics, snake: keyof StudyStatistics, fallback = 0) {
-  return Number(stats?.[camel] ?? stats?.[snake] ?? fallback);
 }
 
 export default function StudentFlashcardsPage() {
@@ -93,14 +87,8 @@ export default function StudentFlashcardsPage() {
     };
   }, [keyword, retryKey]);
 
-  const continueLearning = statistics?.continueLearning ?? statistics?.continue_learning ?? studySets.find((set) => getProgress(set) > 0) ?? studySets[0];
-  const needReview = Number(
-    (continueLearning as (StudySet & { needReview?: number }) | undefined)?.needReview ??
-      (continueLearning as (StudySet & { need_review?: number }) | undefined)?.need_review ??
-      statValue(statistics, "needReview", "need_review"),
-  );
-  const favoriteStudySets = statistics?.favoriteStudySets ?? statistics?.favorite_study_sets ?? studySets.slice(0, 2);
-  const recentlyStudied = statistics?.recentlyStudied ?? statistics?.recently_studied ?? studySets.slice(0, 3);
+  const recentlyStudied = statistics?.recentlyStudied ?? [];
+  const continueLearning = recentlyStudied[0];
 
   const filteredSets = useMemo(() => {
     return [...studySets]
@@ -154,9 +142,6 @@ export default function StudentFlashcardsPage() {
                   >
                     Học tiếp
                   </Link>
-                  {needReview > 0 ? (
-                    <p className="text-sm font-semibold text-amber-800">{needReview} từ cần ôn lại</p>
-                  ) : null}
                 </div>
               </>
             ) : (
@@ -165,7 +150,7 @@ export default function StudentFlashcardsPage() {
           </div>
 
           <div className="soft-card p-5 sm:p-6">
-            <h2 className="font-bold text-slate-900">Thống kê tuần này</h2>
+            <h2 className="font-bold text-slate-900">Thống kê học tập</h2>
             {statsError ? (
               <div className="mt-4">
                 <ErrorState message={statsError} onRetry={loadStatistics} />
@@ -173,9 +158,9 @@ export default function StudentFlashcardsPage() {
             ) : (
               <dl className="mt-4 divide-y divide-border">
                 {[
-                  ["Từ đã học", statValue(statistics, "wordsLearned", "words_learned")],
-                  ["Tỉ lệ đúng", `${statValue(statistics, "accuracy", "accuracy")}%`],
-                  ["Thời gian học", `${statValue(statistics, "totalStudyTime", "total_study_time")} phút`],
+                  ["Từ đã học", statistics?.totalStudiedTerms ?? "–"],
+                  ["Từ đã thuộc", statistics?.totalMastered ?? "–"],
+                  ["Tỉ lệ đúng", statistics ? `${statistics.overallAccuracy}%` : "–"],
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
                     <dt className="text-slate-600">{label}</dt>
@@ -187,33 +172,26 @@ export default function StudentFlashcardsPage() {
           </div>
         </section>
 
-        <section className="grid gap-5 lg:grid-cols-2">
-          {[
-            { title: "Bộ thẻ yêu thích", sets: favoriteStudySets, note: (set: StudySet) => `${set.total_terms} từ` },
-            { title: "Học gần đây", sets: recentlyStudied, note: (set: StudySet) => `${getProgress(set)}%` },
-          ].map(({ title, sets, note }) => (
-            <div key={title} className="soft-card p-5 sm:p-6">
-              <h2 className="font-bold text-slate-900">{title}</h2>
-              {sets.length ? (
-                <ul className="mt-2 divide-y divide-border">
-                  {sets.map((set) => (
-                    <li key={set.study_set_id}>
-                      <Link
-                        href={`/dashboard/student/flashcards/${set.study_set_id}`}
-                        className="flex min-h-12 items-center justify-between gap-4 py-2 font-semibold text-slate-900 hover:text-primary-hover"
-                      >
-                        <span className="min-w-0 break-words">{set.title}</span>
-                        <span className="shrink-0 text-sm font-normal text-slate-600">{note(set)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-slate-600">Chưa có bộ thẻ nào.</p>
-              )}
-            </div>
-          ))}
-        </section>
+        {recentlyStudied.length ? (
+          <section className="soft-card p-5 sm:p-6">
+            <h2 className="font-bold text-slate-900">Học gần đây</h2>
+            <ul className="mt-2 divide-y divide-border">
+              {recentlyStudied.map((set) => (
+                <li key={set.study_set_id}>
+                  <Link
+                    href={`/dashboard/student/flashcards/${set.study_set_id}`}
+                    className="flex min-h-12 items-center justify-between gap-4 py-2 font-semibold text-slate-900 hover:text-primary-hover"
+                  >
+                    <span className="min-w-0 break-words">{set.title}</span>
+                    <span className="shrink-0 text-sm font-normal text-slate-600">
+                      {formatLastStudied(set.last_studied_at)}, {getProgress(set)}%
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section aria-label="Tất cả bộ thẻ" className="space-y-4">
           <h2 className="text-lg font-bold text-slate-900">Tất cả bộ thẻ</h2>

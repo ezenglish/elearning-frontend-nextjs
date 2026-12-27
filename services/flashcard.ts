@@ -8,6 +8,7 @@ import {
   StudySet,
   StudySetProgress,
   StudyStatistics,
+  TermWithProgress,
   TestAnswer,
   TestQuestion,
   TestQuestionType,
@@ -114,7 +115,7 @@ export const flashcardService = {
   },
 
   unmarkAsMastered: async (termId: string) => {
-    const response = await api.post(`/study-terms/${termId}/unmaster`, {});
+    const response = await api.delete(`/study-terms/${termId}/master`);
     return response.data;
   },
 
@@ -182,28 +183,22 @@ export const flashcardService = {
 
   // --- Progress ---
   getStudySetProgress: async (studySetId: string) => {
-    const response = await api.get<StudySetProgress>(`/study-sets/${studySetId}/progress`);
-    return response.data;
+    const response = await api.get<{ progress: StudySetProgress }>(`/study-sets/${studySetId}/progress`);
+    return response.data.progress;
   },
 
   getTermProgress: async (studySetId: string) => {
-    const response = await api.get(`/study-sets/${studySetId}/term-progress`);
-    return response.data;
+    const response = await api.get<{ terms: TermWithProgress[] }>(`/study-sets/${studySetId}/term-progress`);
+    return response.data.terms;
   },
 
-  getStudyHistory: async (params?: { date?: string; studySetId?: string; mode?: string }) => {
-    const searchParams = new URLSearchParams();
-    if (params?.date) searchParams.append("date", params.date);
-    if (params?.studySetId) searchParams.append("studySetId", params.studySetId);
-    if (params?.mode) searchParams.append("mode", params.mode);
-
-    const query = searchParams.toString();
-    const response = await api.get<StudyHistoryItem[]>(`/study-history${query ? `?${query}` : ""}`);
-    return response.data;
+  getStudyHistory: async (studySetId: string) => {
+    const response = await api.get<{ history: StudyHistoryItem[] }>("/study-history", { params: { studySetId } });
+    return response.data.history;
   },
 
   getStudyStatistics: async () => {
-    const response = await api.get<StudyStatistics>(`/study-statistics`);
-    return response.data;
+    const response = await api.get<{ statistics: StudyStatistics }>(`/study-statistics`);
+    return response.data.statistics;
   }
 };

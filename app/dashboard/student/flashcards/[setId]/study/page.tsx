@@ -43,14 +43,17 @@ export default function FlashcardStudyPage({ params }: PageProps) {
       try {
         setIsLoading(true);
         setLoadError("");
-        const [cardsData, studySetData] = await Promise.all([
+        const [cardsData, studySetData, termProgress] = await Promise.all([
           flashcardService.getStudyFlashcards(setId),
           flashcardService.getPublicStudySetDetails(setId).catch(() => flashcardService.getStudySetDetails(setId)),
+          flashcardService.getTermProgress(setId),
         ]);
 
         setOriginalCards(cardsData);
         setCards(cardsData);
         setStudySet(studySetData);
+        setStarredIds(new Set(termProgress.filter((t) => t.term_progress[0]?.starred).map((t) => t.term_id)));
+        setMasteredIds(new Set(termProgress.filter((t) => t.term_progress[0]?.mastered).map((t) => t.term_id)));
       } catch (error) {
         console.error("Failed to load flashcard study mode", error);
         setLoadError(
