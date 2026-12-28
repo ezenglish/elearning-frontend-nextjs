@@ -1,3 +1,5 @@
+import { homeHref } from "@/constants/dashboard-nav";
+import { canOpen, type Area } from "@/lib/permissions";
 import { storage } from "@/lib/storage";
 
 const SIGNED_OUT_KEY = "signed_out_at";
@@ -34,14 +36,14 @@ export function loginUrl(): string {
 /** Where a signed-in user goes from the login page. */
 export function afterLoginUrl(): string {
   signedOut = false;
-  const user = storage.getUser() as { roles?: string[] } | null;
-  const role = user?.roles?.[0]?.trim().toLowerCase() ?? "";
-  const home = ["student", "teacher", "admin"].includes(role) ? `/dashboard/${role}` : "/";
+  const user = storage.getUser();
+  const home = homeHref(user);
 
   const next = new URLSearchParams(window.location.search).get("next") ?? "";
   // Same-site paths only, otherwise a crafted link could send users elsewhere.
   if (!/^\/(?![/\\])/.test(next) || next.startsWith("/login")) return home;
   // Another role's dashboard, e.g. after signing in with a different account.
-  if (next.startsWith("/dashboard/") && !`${next}/`.startsWith(`${home}/`)) return home;
+  const area = /^\/dashboard\/(student|teacher|admin)(?![\w-])/.exec(next)?.[1] as Area | undefined;
+  if (area && !canOpen(user, area)) return home;
   return next;
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { storage } from "@/lib/storage";
 import { logout } from "@/lib/logout";
+import { canOpen } from "@/lib/permissions";
+import { homeHref } from "@/constants/dashboard-nav";
 import { ACCOUNT_ROUTES } from "@/constants/routes";
+import type { AuthUser } from "@/types/auth.type";
 import BrandLogo from "@/components/BrandLogo";
 import UserDropdown from "@/components/navbar/UserDropdown";
 import NotificationBell from "@/components/notifications/NotificationBell";
@@ -17,20 +20,6 @@ const navLinks = [
   { label: "Hỏi đáp", href: "/#faq" },
   { label: "Liên hệ", href: "/#lien-he" },
 ];
-
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
-function extractRoles(user: unknown): string[] {
-  if (!user || typeof user !== "object") return [];
-  const u = user as { roles?: unknown[]; role?: unknown };
-  const fromRoles = Array.isArray(u.roles)
-    ? u.roles.map((r) => normalizeRole(r)).filter(Boolean)
-    : [];
-  const fallback = normalizeRole(u.role);
-  return fromRoles.length ? fromRoles : fallback ? [fallback] : [];
-}
 
 function displayName(user: unknown): string {
   if (!user || typeof user !== "object") return "";
@@ -45,7 +34,7 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<unknown>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -69,7 +58,6 @@ export default function Navbar() {
 
   const isAuthed = Boolean(token);
   const userLabel = displayName(user);
-  const roles = extractRoles(user);
 
   // Ẩn Global Navbar khi đang ở trang dashboard hoặc teacher
   const isDashboardRoute =
@@ -83,16 +71,8 @@ export default function Navbar() {
   const isAccount = ACCOUNT_ROUTES.includes(pathname ?? "");
   const shouldHideNavbar = isOnPracticeTest || isDashboardRoute || isHomework || isAccount;
 
-  const dashboardHref = useMemo(() => {
-    if (roles.includes("admin")) return "/dashboard/admin";
-    if (roles.includes("teacher")) return "/dashboard/teacher";
-    if (roles.includes("student")) return "/dashboard/student";
-    return "/";
-  }, [roles]);
-
-  const myCoursesHref = roles.includes("student")
-    ? "/dashboard/student/my-courses"
-    : undefined;
+  const dashboardHref = homeHref(user);
+  const myCoursesHref = canOpen(user, "student") ? "/dashboard/student/my-courses" : undefined;
 
   const onLogout = () => {
     logout();

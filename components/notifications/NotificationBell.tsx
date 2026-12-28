@@ -8,6 +8,7 @@ import {
   Bell,
   BellOff,
   BellRing,
+  Bug,
   CalendarClock,
   CalendarX,
   CheckCheck,
@@ -16,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useNotifications } from "@/hooks/useNotifications";
+import { can, canOpen } from "@/lib/permissions";
 import { storage } from "@/lib/storage";
 import type { AppNotification, NotificationType } from "@/services/notification.service";
 
@@ -50,6 +52,11 @@ const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; cla
     icon: BellRing,
     className: "bg-blue-50 text-primary-hover",
   },
+  BUG_REPORT: {
+    label: "Báo lỗi",
+    icon: Bug,
+    className: "bg-amber-50 text-amber-700",
+  },
   CENTER: {
     label: "Trung tâm",
     icon: Megaphone,
@@ -58,9 +65,15 @@ const TYPE_META: Record<NotificationType, { label: string; icon: LucideIcon; cla
 };
 
 /** Where a notification leads, or null when there is nothing (left) to open. */
-function getHref({ type, classId, sessionId, assignmentId }: AppNotification): string | null {
-  const roles = (storage.getUser() as { roles?: string[] } | null)?.roles ?? [];
-  if (!roles.includes("student")) {
+function getHref({ type, classId, sessionId, assignmentId, reportId }: AppNotification): string | null {
+  const user = storage.getUser();
+  if (type === "BUG_REPORT") {
+    if (!reportId) return null;
+    return can(user, "reports.manage")
+      ? `/dashboard/admin/bug-reports/${reportId}`
+      : `/dashboard/bug-reports/${reportId}`;
+  }
+  if (!canOpen(user, "student")) {
     return classId ? `/dashboard/teacher/classes/${classId}` : null;
   }
   if (type === "STUDY_REMINDER") return "/dashboard/student";

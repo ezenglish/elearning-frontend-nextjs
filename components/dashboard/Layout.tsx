@@ -2,16 +2,20 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar, { SidebarItem } from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/Header";
 import StudentTabBar from "@/components/dashboard/StudentTabBar";
+import { canSee, homeHref } from "@/constants/dashboard-nav";
 import { loginUrl } from "@/lib/login-redirect";
+import { canOpen, roleLabel as labelOf, roleNames, type Area } from "@/lib/permissions";
 import { storage } from "@/lib/storage";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
+import type { AuthUser } from "@/types/auth.type";
 
 type DashboardLayoutProps = {
-  requiredRole: "student" | "teacher" | "admin";
+  /** The dashboard this page belongs to. */
+  requiredRole: Area;
   roleLabel: string;
   title: string;
   subtitle?: string;
@@ -23,18 +27,12 @@ type DashboardLayoutProps = {
   layout?: "default" | "focus" | "bare";
 };
 
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
-function extractRoles(user: unknown): string[] {
-  if (!user || typeof user !== "object") return [];
-  const u = user as { roles?: unknown[]; role?: unknown };
-  const fromRoles = Array.isArray(u.roles)
-    ? u.roles.map((r) => normalizeRole(r)).filter(Boolean)
-    : [];
-  const fallback = normalizeRole(u.role);
-  return fromRoles.length ? fromRoles : fallback ? [fallback] : [];
+/** A page needs the permission of the menu item it belongs to. */
+function canOpenPage(user: AuthUser | null, items: SidebarItem[], pathname: string) {
+  const item = items.find(({ href, exact }) =>
+    exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
+  );
+  return !item || canSee(user, item);
 }
 
 export default function DashboardLayout({
@@ -49,6 +47,7 @@ export default function DashboardLayout({
   layout = "default",
 }: DashboardLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = useState(false);
   const auth = useAuthSnapshot();
   const isFocusLayout = layout === "focus";
@@ -60,10 +59,10 @@ export default function DashboardLayout({
       router.replace(loginUrl());
       return;
     }
-    if (!extractRoles(storage.getUser()).includes(requiredRole)) {
-      router.replace("/");
-    }
-  }, [auth, requiredRole, router]);
+    const user = storage.getUser();
+    if (!canOpen(user, requiredRole)) router.replace("/");
+    else if (!canOpenPage(user, sidebarItems, pathname)) router.replace(homeHref(user, requiredRole));
+  }, [auth, pathname, requiredRole, router, sidebarItems]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -81,6 +80,13 @@ export default function DashboardLayout({
     };
   }, [mobileOpen]);
 
+  if (auth.token && !canOpenPage(auth.user, sidebarItems, pathname)) {
+    return <div className="min-h-dvh bg-[var(--background)]" />;
+  }
+  const visibleItems = sidebarItems.filter((item) => canSee(auth.user, item));
+  const names = roleNames(auth.user);
+  const shownRole = names.includes(requiredRole) ? roleLabel : names.map(labelOf).join(", ");
+
   if (layout === "bare") return <>{children}</>;
 
   return (
@@ -89,7 +95,7 @@ export default function DashboardLayout({
       {!isFocusLayout ? (
         <div className="hidden lg:block lg:w-62 lg:shrink-0">
           <div className="sticky top-0 h-screen overflow-y-auto">
-            <Sidebar items={sidebarItems} />
+            <Sidebar items={visibleItems} />
           </div>
         </div>
       ) : null}
@@ -101,11 +107,11 @@ export default function DashboardLayout({
             <DashboardHeader
               title={title}
               subtitle={subtitle}
-              roleLabel={roleLabel}
+              roleLabel={shownRole}
               back={back}
               actions={actions}
               onOpenMobileMenu={!isFocusLayout ? () => setMobileOpen(true) : undefined}
-              dashboardHref={`/dashboard/${requiredRole}`}
+              dashboardHref={homeHref(auth.user, requiredRole)}
             />
             {children}
           </div>
@@ -132,7 +138,7 @@ export default function DashboardLayout({
           />
           <div className="relative z-10 h-full w-72 max-w-[85vw] shadow-2xl bg-white">
             <Sidebar
-              items={sidebarItems}
+              items={visibleItems}
               isMobileDrawer
               onClose={() => setMobileOpen(false)}
               onNavigate={() => setMobileOpen(false)}

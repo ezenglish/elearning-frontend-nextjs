@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -10,6 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+import { bugReportHref } from "@/constants/routes";
 
 type UserDropdownProps = {
   userName: string;
@@ -25,6 +28,7 @@ export default function UserDropdown({
   onLogout,
   myCoursesHref,
 }: UserDropdownProps) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -68,6 +72,9 @@ export default function UserDropdown({
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemClass}>
           <Link href="/profile">Thông tin cá nhân</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href={bugReportHref(pathname)}>Báo lỗi</Link>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="my-1 bg-slate-200" />

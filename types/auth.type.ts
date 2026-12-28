@@ -13,6 +13,7 @@ export interface AuthUser {
   name?: string;
   role?: AuthRole;
   roles?: unknown[];
+  permissions?: string[];
 }
 
 export interface LoginResponse {

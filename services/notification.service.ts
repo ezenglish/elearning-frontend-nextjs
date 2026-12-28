@@ -7,7 +7,8 @@ export type NotificationType =
   | "ASSIGNMENT_UPDATED"
   | "ASSIGNMENT_REMINDER"
   | "CENTER"
-  | "STUDY_REMINDER";
+  | "STUDY_REMINDER"
+  | "BUG_REPORT";
 
 export interface AppNotification {
   id: string;
@@ -17,6 +18,7 @@ export interface AppNotification {
   classId: string | null;
   sessionId: string | null;
   assignmentId: string | null;
+  reportId: string | null;
   createdAt: string;
   read: boolean;
 }
