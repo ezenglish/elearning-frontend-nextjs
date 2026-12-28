@@ -60,8 +60,10 @@ export const materialService = {
   download: async (material: SessionMaterial): Promise<void> => {
     if (material.file_url) {
       try {
-        const res = await api.get(material.file_url, { responseType: "blob" });
-        triggerBlobDownload(res.data as Blob, material.name);
+        // Not through api: that would send the login token to the file host.
+        const res = await fetch(material.file_url);
+        if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+        triggerBlobDownload(await res.blob(), material.name);
         return;
       } catch {
         if (material.file_url.startsWith("http")) {
