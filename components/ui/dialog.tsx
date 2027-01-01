@@ -125,7 +125,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl outline-none sm:p-6 ${className}`}
+        className={`dialog-panel relative z-10 grid max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(calc(100dvh-4rem),42rem)] w-full max-w-[420px] gap-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl outline-none ${className}`}
         {...props}
       >
         {children}
@@ -148,7 +148,7 @@ function DialogHeader({ className = "", ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 function DialogFooter({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`-mx-5 mt-2 flex flex-col-reverse gap-3 border-t border-border px-5 pt-4 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 ${className}`} {...props} />
+  return <div className={`-mx-5 -mb-2 flex flex-col-reverse gap-3 border-t border-border px-5 pt-3 sm:flex-row sm:justify-end ${className}`} {...props} />
 }
 
 function DialogTitle({ className = "", ...props }: React.HTMLAttributes<HTMLHeadingElement>) {

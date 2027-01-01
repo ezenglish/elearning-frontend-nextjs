@@ -1,7 +1,8 @@
 "use client";
 
-import { Flag } from "lucide-react";
+import { Flag, TextSearch } from "lucide-react";
 import { RichText } from "./RichText";
+import { readQuotes } from "@/lib/evidence";
 import { correctOptionId, isTextHidden, optionLabel, visibleOptions } from "@/lib/exam-room";
 import type { QuestionResponse } from "@/types/exam-test";
 
@@ -22,6 +23,8 @@ interface QuestionItemProps {
   onFlag?: (flagged: boolean) => void;
   /** Say "Bỏ qua" when nothing was chosen; only makes sense for a finished test. */
   showSkipped?: boolean;
+  /** Show in the passage or the transcript what the explanation quotes. */
+  onShowEvidence?: () => void;
   /** Save and note buttons, not used in a mock exam. */
   tools?: React.ReactNode;
 }
@@ -46,26 +49,31 @@ export function QuestionItem({
   flagged = false,
   onFlag,
   showSkipped = false,
+  onShowEvidence,
   tools,
 }: QuestionItemProps) {
   const correctId = correctOptionId(question);
   const hideText = isTextHidden(partNo) && !revealed;
   const status = STATUS[!selectedId ? "skipped" : selectedId === correctId ? "correct" : "wrong"];
   const explanation = (showVi && question.explanation_vi) || question.explanation || question.explanation_vi;
+  // Part 1, 2 and 5 have no text besides the question itself.
+  const canShowEvidence =
+    revealed && onShowEvidence && [3, 4, 6, 7].includes(partNo) && readQuotes(question.explanation).sentences.length > 0;
   const readOnly = !onSelect || revealed;
 
   return (
     <section
       aria-label={`Câu ${question.question_no}`}
       onFocus={onFocus}
-      className={`space-y-4 rounded-xl border bg-surface p-4 text-[length:var(--exam-text,1rem)] sm:p-5 ${
-        isCurrent ? "border-primary" : "border-border"
+      className={`space-y-3 border-l-2 bg-surface py-2 pl-3 sm:pl-4 ${
+        isCurrent ? "border-primary" : "border-transparent"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-medium leading-snug text-slate-900">
-            {question.question_no}. {!hideText && question.question_text}
+          <p className="exam-paper flex gap-2">
+            <strong>{question.question_no}.</strong>
+            {!hideText && <span className="min-w-0">{question.question_text}</span>}
           </p>
           {revealed && showVi && question.question_text_vi && (
             <p className="mt-1 text-slate-600">{question.question_text_vi}</p>
@@ -91,23 +99,23 @@ export function QuestionItem({
         )}
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-1.5">
         {visibleOptions(partNo, question.options).map((option, index) => {
           const checked = selectedId === option.option_id;
           const isCorrect = option.option_id === correctId;
           const tone = !revealed
             ? checked
-              ? "border-primary bg-primary-light text-slate-900"
-              : `border-slate-300 bg-surface text-slate-800 ${readOnly ? "" : "hover:border-primary"}`
+              ? "border-primary bg-primary-light"
+              : `border-transparent ${readOnly ? "" : "hover:bg-slate-100"}`
             : isCorrect
               ? "border-green-600 bg-green-50 text-green-900"
               : checked
                 ? "border-red-600 bg-red-50 text-red-900"
-                : "border-border bg-surface text-slate-700";
+                : "border-transparent";
           return (
             <label
               key={option.option_id}
-              className={`flex min-h-12 items-center gap-3 rounded-xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 ${tone} ${
+              className={`flex min-h-11 items-center gap-3 rounded-lg border px-2.5 py-1.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 ${tone} ${
                 readOnly ? "" : disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
               }`}
             >
@@ -120,7 +128,9 @@ export function QuestionItem({
                 onChange={() => onSelect?.(option.option_id)}
               />
               <span className="min-w-0 flex-1">
-                ({optionLabel(option.option_label, index)}) {!hideText && option.option_text}
+                <span className="exam-paper">
+                  ({optionLabel(option.option_label, index)}) {!hideText && option.option_text}
+                </span>
                 {revealed && showVi && option.option_text_vi && (
                   <span className="mt-0.5 block text-slate-600">{option.option_text_vi}</span>
                 )}
@@ -137,6 +147,16 @@ export function QuestionItem({
         <div className="rounded-xl bg-primary-light p-4 text-slate-900">
           <p className="mb-1 text-sm font-semibold text-primary-hover">Lời giải</p>
           <RichText html={explanation} />
+          {canShowEvidence && (
+            <button
+              type="button"
+              onClick={onShowEvidence}
+              className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-primary bg-surface px-3 text-sm font-semibold text-primary-hover hover:bg-slate-50"
+            >
+              <TextSearch className="h-4 w-4" aria-hidden="true" />
+              {partNo < 5 ? "Xem dẫn chứng trong lời thoại" : "Xem dẫn chứng trong bài đọc"}
+            </button>
+          )}
         </div>
       )}
       {revealed && question.skill_name && (

@@ -36,7 +36,7 @@ export default function PasswordField({
           className="font-mono"
         />
       </Field>
-      <Button type="button" variant="outline" className="mt-6.5 !h-12 shrink-0" onClick={() => onChange(randomPassword())}>
+      <Button type="button" variant="outline" className="mt-6.5 shrink-0" onClick={() => onChange(randomPassword())}>
         <RefreshCw className="h-4.5 w-4.5" aria-hidden="true" />
         Tạo mới
       </Button>

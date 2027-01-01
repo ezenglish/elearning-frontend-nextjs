@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Check, FileText, Minus, Plus } from "lucide-react";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { partTone } from "@/constants/tones";
 import { useStartAttempt } from "@/hooks/practice/useStartAttempt";
 import { FULL_TEST_DURATION, LISTENING_DURATION, READING_DURATION, TOEIC_PARTS, partQuestionCount, partDuration } from "@/constants/exam-duration";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -178,7 +179,7 @@ export function TestModeModal({ bookId, testId, testTitle, trigger, defaultTab =
           title={testTitle}
           description="Chọn cách làm bài."
           icon={FileText}
-          width={760}
+          width={600}
           onClose={closeModal}
           footer={
             tab === "practice" ? (
@@ -335,7 +336,10 @@ function PartPicker({ selected, onToggle }: { selected: number[]; onToggle: (id:
             }`}
           >
             <span className="flex items-center justify-between font-semibold text-slate-900">
-              {part.label}
+              <span className="flex items-center gap-2">
+                <span data-tone={partTone(part.id)} aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-tone-strong" />
+                {part.label}
+              </span>
               <span
                 aria-hidden="true"
                 className={`flex h-5 w-5 items-center justify-center rounded-md border ${

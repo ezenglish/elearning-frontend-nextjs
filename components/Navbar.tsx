@@ -86,6 +86,12 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white">
+      <a
+        href="#noi-dung"
+        className="ui-btn ui-btn-primary sr-only focus-visible:not-sr-only focus-visible:!absolute focus-visible:left-4 focus-visible:top-3 focus-visible:z-10 focus-visible:!inline-flex focus-visible:!h-12 focus-visible:!px-5"
+      >
+        Bỏ qua menu, tới nội dung
+      </a>
       <nav className="section-container flex h-18 items-center justify-between">
         <Link href="/" className="shrink-0 rounded-lg">
           <BrandLogo className="h-14" />
@@ -104,13 +110,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="ui-btn ui-btn-outline max-sm:!hidden"
+                className="ui-btn ui-btn-outline !h-11 max-sm:!hidden"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="ui-btn ui-btn-primary max-sm:!h-10 max-sm:!px-3.5 max-sm:!text-sm"
+                className="ui-btn ui-btn-primary !h-11 max-sm:!px-3.5 max-sm:!text-sm"
               >
                 Đăng ký
               </Link>

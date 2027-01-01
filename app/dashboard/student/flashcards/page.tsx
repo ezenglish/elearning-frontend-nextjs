@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
 import { StudySet, StudyStatistics } from "@/types/flashcard";
@@ -121,12 +122,13 @@ export default function StudentFlashcardsPage() {
             <h2 className="text-blue-100">Đang học</h2>
             {continueLearning ? (
               <>
-                <p className="text-[1.75rem] font-bold leading-9">{continueLearning.title}</p>
+                <p className="text-[1.5rem] font-bold leading-8">{continueLearning.title}</p>
                 {continueLearning.description ? (
                   <p className="text-blue-100">{continueLearning.description}</p>
                 ) : null}
                 <div className="mt-5 flex items-center gap-3">
                   <Progress
+                    data-tone={TONES.words}
                     value={getProgress(continueLearning)}
                     aria-label={`Tiến độ ${continueLearning.title}`}
                     className="bg-white/20"
@@ -242,7 +244,7 @@ export default function StudentFlashcardsPage() {
               {filteredSets.map((set) => {
                 const progress = getProgress(set);
                 return (
-                  <li key={set.study_set_id}>
+                  <li key={set.study_set_id} data-tone={TONES.words}>
                     <Link
                       href={`/dashboard/student/flashcards/${set.study_set_id}`}
                       className="soft-card group flex h-full flex-col p-5 transition-colors hover:border-primary"
@@ -253,8 +255,9 @@ export default function StudentFlashcardsPage() {
                       <p className="mt-1 line-clamp-2 text-sm text-slate-600">
                         {set.description || "Không có mô tả"}
                       </p>
-                      <p className="mt-3 text-sm text-slate-600">
-                        {set.total_terms} từ, tạo bởi {getAuthor(set)}
+                      <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-600">
+                        <span className="ui-badge bg-tone-soft text-tone">{set.total_terms} từ</span>
+                        Tạo bởi {getAuthor(set)}
                       </p>
                       <div className="mt-auto pt-4">
                         <div className="mb-1.5 flex justify-between text-sm text-slate-600">

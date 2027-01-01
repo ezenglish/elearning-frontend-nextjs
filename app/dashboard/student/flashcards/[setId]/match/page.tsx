@@ -300,7 +300,7 @@ export default function MatchModePage({ params }: PageProps) {
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm text-slate-600">{label}</dt>
-                  <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
+                  <dd className="text-[1.25rem] font-bold leading-7 tabular-nums text-slate-900">{value}</dd>
                 </div>
               ))}
             </dl>

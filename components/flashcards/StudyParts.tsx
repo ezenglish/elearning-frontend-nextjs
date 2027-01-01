@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { TONES } from "@/constants/tones";
 
 /** "Thẻ 12/50" next to a progress bar, shown above every way to study. */
 export function StudyProgress({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex items-center gap-3">
       <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{label}</span>
-      <Progress value={value} aria-label={label} />
+      <Progress data-tone={TONES.words} value={value} aria-label={label} />
     </div>
   );
 }
@@ -64,12 +65,12 @@ export function StudyFinish({
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
         <Check className="h-8 w-8" aria-hidden="true" />
       </span>
-      <h2 className="text-[1.75rem] font-bold leading-9 text-slate-900">{title}</h2>
+      <h2 className="text-[1.5rem] font-bold leading-8 text-slate-900">{title}</h2>
       <dl className="flex flex-wrap justify-center gap-x-8 gap-y-4">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
+            <dd className="text-[1.25rem] font-bold leading-7 tabular-nums text-slate-900">{value}</dd>
           </div>
         ))}
       </dl>

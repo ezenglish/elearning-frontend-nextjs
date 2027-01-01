@@ -55,7 +55,7 @@ export default function RoleFormDialog({
       title={role ? `Sửa vai trò ${roleLabel(role.role_name)}` : "Tạo vai trò"}
       description={role?.user_count ? `Thay đổi áp dụng ngay cho ${role.user_count} tài khoản.` : undefined}
       icon={ShieldCheck}
-      width={600}
+      width={480}
       onClose={onClose}
       footer={
         <>
@@ -68,7 +68,7 @@ export default function RoleFormDialog({
         </>
       }
     >
-      <form id="role-form" onSubmit={submit} noValidate className="space-y-5">
+      <form id="role-form" onSubmit={submit} noValidate className="space-y-4">
         {role?.built_in ? null : (
           <Field label="Tên vai trò" required error={error}>
             <Input

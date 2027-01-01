@@ -198,7 +198,7 @@ export default function RescheduleModal({
 
   return (
     <FullscreenModal
-      width={680}
+      width={540}
       title="Đổi lịch"
       subtitle={subtitle}
       icon={<CalendarClock className="h-5 w-5" aria-hidden="true" />}
@@ -211,8 +211,8 @@ export default function RescheduleModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="px-6 pb-6 pt-1">
-            <div className="space-y-5">
+          <div className="px-5 pb-5 pt-1">
+            <div className="space-y-4">
               <div>
                 <label
                   htmlFor="reschedule-new-date"
@@ -304,7 +304,7 @@ export default function RescheduleModal({
         </div>
 
         <div className="shrink-0 border-t border-border">
-          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 px-5 py-3 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

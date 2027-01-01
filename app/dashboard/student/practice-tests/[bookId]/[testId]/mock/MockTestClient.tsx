@@ -86,6 +86,9 @@ export function MockTestClient({
   const group = groups[groupIndex];
 
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  /** Practice: the question whose proof is underlined, and how often the student asked to see it. */
+  const [proof, setProof] = useState<{ id: string; asked: number } | null>(null);
+  const [showAllProof, setShowAllProof] = useState(false);
   const [showList, setShowList] = useState(false);
   const [showLeave, setShowLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -180,12 +183,15 @@ export function MockTestClient({
   const questions = group?.questions ?? [];
   const isOpen = (id: string) => !practice || !answers[id];
   // The question the A/B/C/D keys answer: the one in use, else the first blank one.
+  const answeredHere = practice ? questions.filter((q) => answers[q.question_id]) : [];
+  const proven = answeredHere.find((q) => q.question_id === proof?.id) ?? answeredHere.at(-1);
   const current =
     questions.find((q) => q.question_id === focusedId && isOpen(q.question_id)) ??
     questions.find((q) => !answers[q.question_id]);
 
-  // Listening in an exam moves on by itself, as on the real test day.
-  const canMove = practice || (group !== undefined && !isListening(group.part_no));
+  // Listening in an exam moves on by itself, as on the real test day. Without a recording
+  // nothing would ever end, so the student moves.
+  const canMove = practice || (group !== undefined && (!isListening(group.part_no) || !examAudio));
 
   useRoomShortcuts(group !== undefined && !submitting, {
     onChoose: (index) => {
@@ -267,6 +273,7 @@ export function MockTestClient({
       >
         <div
           key={`context-${group.group_id}`}
+          data-context-pane
           className="border-b border-border bg-surface p-4 sm:p-6 md:w-1/2 md:overflow-y-auto md:border-b-0 md:border-r lg:p-8"
         >
           <ReadingToolbar
@@ -279,10 +286,19 @@ export function MockTestClient({
             study={practice}
             // The translation gives answers away, so it waits until every question is answered.
             showVi={preferences.showVi && questions.every((q) => answers[q.question_id])}
+            evidence={
+              proven && {
+                questions: answeredHere,
+                current: answeredHere.indexOf(proven),
+                asked: proof?.asked ?? 0,
+                all: showAllProof,
+                onAllChange: setShowAllProof,
+              }
+            }
           />
         </div>
 
-        <div key={`questions-${group.group_id}`} className="space-y-4 p-4 sm:p-6 md:w-1/2 md:overflow-y-auto lg:p-8">
+        <div key={`questions-${group.group_id}`} className="space-y-6 bg-surface p-4 sm:p-6 md:w-1/2 md:overflow-y-auto lg:p-8">
           {questions.map((question) => {
             const id = question.question_id;
             const revealed = practice && Boolean(answers[id]);
@@ -294,7 +310,11 @@ export function MockTestClient({
                 selectedId={answers[id]}
                 revealed={revealed}
                 showVi={preferences.showVi}
-                onSelect={(optionId) => selectAnswer(id, optionId)}
+                onSelect={(optionId) => {
+                  selectAnswer(id, optionId);
+                  setProof({ id, asked: proof?.asked ?? 0 });
+                }}
+                onShowEvidence={() => setProof({ id, asked: (proof?.asked ?? 0) + 1 })}
                 disabled={submitting}
                 isCurrent={questions.length > 1 && current?.question_id === id}
                 onFocus={() => setFocusedId(id)}

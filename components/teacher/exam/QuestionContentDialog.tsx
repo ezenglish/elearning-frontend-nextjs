@@ -72,7 +72,7 @@ export function QuestionContentDialog({
       title={`Câu ${question.question_no}, Part ${question.part_no}`}
       description="Học viên chỉ thấy lời giải và bản dịch sau khi trả lời."
       icon={Languages}
-      width={680}
+      width={560}
       onClose={onClose}
       footer={
         <>
@@ -85,7 +85,7 @@ export function QuestionContentDialog({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
 
         <div className="rounded-xl bg-slate-50 p-4 text-slate-900">
           {question.question_text && <p className="font-semibold">{question.question_text}</p>}

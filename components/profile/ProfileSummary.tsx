@@ -10,7 +10,7 @@ export default function ProfileSummary({ name, email, user }: { name: string; em
     <aside className="soft-card flex flex-col items-center p-6 text-center">
       <span
         aria-hidden="true"
-        className="flex h-18 w-18 items-center justify-center rounded-full bg-primary text-[1.75rem] font-bold text-white"
+        className="flex h-18 w-18 items-center justify-center rounded-full bg-primary text-[1.5rem] font-bold text-white"
       >
         {getInitials(name)}
       </span>

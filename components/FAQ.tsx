@@ -26,13 +26,13 @@ const faqs = [
 export default function FAQ() {
   return (
     <section id="faq" className="section-spacing scroll-mt-20 bg-slate-50">
-      <div className="section-container grid gap-8">
-        <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">
+      <div className="section-container grid items-start gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+        <h2 className="landing-title">
           Câu hỏi thường gặp
         </h2>
         <div className="divide-y divide-border rounded-2xl border border-border bg-white">
           {faqs.map((item) => (
-            <details key={item.question} className="group px-5 sm:px-6">
+            <details key={item.question} className="unfold group px-5 sm:px-6">
               <summary className="flex min-h-14 list-none items-center justify-between gap-4 py-4 font-bold text-slate-900 [&::-webkit-details-marker]:hidden">
                 {item.question}
                 <ChevronDown

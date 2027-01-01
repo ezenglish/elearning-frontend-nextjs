@@ -15,7 +15,7 @@ export function useReadingPreferences() {
     setSizeIndex: setSize,
     showVi,
     setShowVi,
-    /** Children read it as `text-[length:var(--exam-text)]`. */
+    /** `.exam-paper` reads it. */
     style: { "--exam-text": TEXT_SIZES[index] } as React.CSSProperties,
   };
 }

@@ -41,7 +41,7 @@ export default function Footer() {
     <footer id="lien-he" className="scroll-mt-24 bg-blue-950 text-blue-100">
       <div className="section-container grid gap-10 py-10 md:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="text-lg font-bold text-white">EasyEnglish</p>
+          <p className="font-bold text-white">EasyEnglish</p>
           <p className="mt-3 max-w-md text-sm leading-relaxed">
             Nền tảng học tiếng Anh cho người học nghiêm túc, muốn giao tiếp tự tin trong công việc và học tập.
           </p>
@@ -55,7 +55,7 @@ export default function Footer() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-9 items-center hover:text-white hover:underline"
+                    className="inline-flex min-h-11 items-center md:min-h-9 hover:text-white hover:underline"
                     {...(link.href.startsWith("http")
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}

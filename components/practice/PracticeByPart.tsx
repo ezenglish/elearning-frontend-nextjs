@@ -4,6 +4,7 @@ import { useState } from "react";
 import DataState from "@/components/dashboard/DataState";
 import { Button } from "@/components/ui/button";
 import { TOEIC_PARTS } from "@/constants/exam-duration";
+import { partTone } from "@/constants/tones";
 import { useOpenAttempt } from "@/hooks/practice/useOpenAttempt";
 import type { ExamBookWithTests } from "@/types/practice";
 
@@ -34,15 +35,29 @@ export function PracticeByPart({ books }: { books: ExamBookWithTests[] }) {
             <button
               key={part.id}
               type="button"
+              data-tone={partTone(part.id)}
               aria-pressed={partNo === part.id}
               onClick={() => setPartNo(part.id)}
-              className={`focus-ring rounded-2xl border p-4 text-left ${
+              className={`focus-ring flex items-center gap-3 rounded-2xl border p-3.5 text-left sm:p-4 ${
                 partNo === part.id ? "border-primary bg-primary-light" : "border-border bg-surface hover:border-primary"
               }`}
             >
-              <span className="block font-semibold text-slate-900">Part {part.id}</span>
-              <span className="block text-sm text-slate-600">
-                {PART_NAMES[part.id]}, {part.count} câu
+              <span
+                aria-hidden="true"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold max-[400px]:hidden ${
+                  partNo === part.id ? "bg-tone text-white" : "bg-tone-soft text-tone"
+                }`}
+              >
+                {part.id}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 font-semibold text-slate-900">
+                  <span aria-hidden="true" className="hidden h-2.5 w-2.5 rounded-full bg-tone-strong max-[400px]:block" />
+                  Part {part.id}
+                </span>
+                <span className="block text-sm text-slate-600">
+                  {PART_NAMES[part.id]}, {part.count} câu
+                </span>
               </span>
             </button>
           ))}

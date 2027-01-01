@@ -20,7 +20,10 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
         {...props}
       >
         <div
-          className={`h-full bg-primary transition-all duration-300 ease-in-out ${indicatorClassName}`}
+          // The bar takes the colour of the nearest `data-tone`, unless the caller names one.
+          className={`h-full transition-all duration-300 ease-in-out ${
+            indicatorClassName.includes("bg-") ? "" : "bg-tone-strong"
+          } ${indicatorClassName}`}
           style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
         />
       </div>

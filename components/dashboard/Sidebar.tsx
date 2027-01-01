@@ -7,12 +7,15 @@ import { Bug, LogOut, Settings, User, X } from "lucide-react";
 import { logout } from "@/lib/logout";
 import BrandLogo from "@/components/BrandLogo";
 import { bugReportHref } from "@/constants/routes";
+import type { Tone } from "@/constants/tones";
 import type { Permission } from "@/lib/permissions";
 
 export type SidebarItem = {
   label: string;
   href: string;
   icon?: React.ReactNode;
+  /** Colour of the icon; grey without one. */
+  tone?: Tone;
   group?: string;
   exact?: boolean;
   /** Who sees the item and its pages. "admin": the admin role only. */
@@ -151,9 +154,10 @@ export default function Sidebar({
                       }`}
                     >
                       <span
+                        data-tone={item.tone}
                         className={`shrink-0 ${
-                          isActive
-                            ? "text-primary"
+                          isActive || item.tone
+                            ? "text-tone"
                             : "text-[var(--nav-icon)] group-hover:text-[var(--color-heading)]"
                         }`}
                       >

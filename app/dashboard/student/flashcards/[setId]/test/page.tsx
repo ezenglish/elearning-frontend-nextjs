@@ -373,7 +373,7 @@ export default function TestModePage({ params }: PageProps) {
           {result ? (
             <section className="space-y-5">
               <div className="rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7">
-                <h2 className="text-[1.75rem] font-bold leading-9 sm:text-[2.5rem] sm:leading-[3rem]">
+                <h2 className="text-[1.5rem] font-bold leading-8 sm:text-[2.125rem] sm:leading-[2.5rem]">
                   Đúng {resultCorrectCount}/{questions.length} câu
                 </h2>
                 <p className="mt-2 text-blue-100">
@@ -415,7 +415,7 @@ export default function TestModePage({ params }: PageProps) {
                   return (
                     <li key={type} className="soft-card p-5 sm:p-6">
                       <p className="text-sm text-slate-600">{getTypeMeta(type).fullLabel}</p>
-                      <p className="mb-2 mt-1 text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">
+                      <p className="mb-2 mt-1 text-[1.25rem] font-bold leading-7 tabular-nums text-slate-900">
                         {correct}/{total}
                       </p>
                       <Progress

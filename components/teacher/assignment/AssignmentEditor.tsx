@@ -782,7 +782,7 @@ export default function AssignmentEditor({
           }
           icon={ClipboardList}
           tone="amber"
-          width={560}
+          width={480}
           onClose={() => setDialog(null)}
           footer={
             <>
@@ -890,7 +890,7 @@ function AddPartDialog({
     <Modal
       title="Thêm Part"
       icon={Layers}
-      width={760}
+      width={600}
       onClose={onClose}
       footer={
         <>

@@ -53,7 +53,7 @@ function HistoryRow({ record, isLatest }: { record: AttemptRecord; isLatest?: bo
           {total > 0 ? `, đúng ${correct}/${total} câu` : ""}
         </p>
       </div>
-      <p className="shrink-0 text-[1.375rem] font-bold tabular-nums text-slate-900">{score}</p>
+      <p className="shrink-0 text-[1.25rem] font-bold tabular-nums text-slate-900">{score}</p>
     </li>
   );
 }
@@ -101,13 +101,13 @@ export default function ExamResultPanel({
         Lớp học của tôi
       </Link>
       <div>
-        <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">Kết quả bài tập</h1>
+        <h1 className="text-[1.5rem] font-bold leading-8 text-slate-900">Kết quả bài tập</h1>
         <p className="text-slate-600">{assignmentTitle}</p>
       </div>
       <section className="rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7">
         {summary ? (
           <>
-            <p className="text-[1.75rem] font-bold leading-9 tabular-nums sm:text-[2.5rem] sm:leading-[3rem]">
+            <p className="text-[1.5rem] font-bold leading-8 tabular-nums sm:text-[2.125rem] sm:leading-[2.5rem]">
               {summary.score}/100 điểm
             </p>
             <p className="mt-2 text-blue-100">

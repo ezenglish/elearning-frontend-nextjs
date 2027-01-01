@@ -98,7 +98,7 @@ export default function ConversionTableDialog({
       title="Bảng quy đổi điểm"
       description={`${testTitle}, ${version ? `đang dùng phiên bản ${version}` : "đang dùng bảng chung của hệ thống"}`}
       icon={Calculator}
-      width={560}
+      width={480}
       onClose={onClose}
       footer={
         <>

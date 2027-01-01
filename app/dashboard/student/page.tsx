@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BookOpen, CalendarCheck, ClipboardList, NotebookPen } from "lucide-react";
 import DataState from "@/components/dashboard/DataState";
 import DashboardLayout from "@/components/dashboard/Layout";
 import StatCard from "@/components/dashboard/StatCard";
@@ -9,6 +10,7 @@ import { GoalCard } from "@/components/student/GoalCard";
 import { StudyTime } from "@/components/student/StudyTime";
 import { TodayPanel } from "@/components/student/TodayPanel";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { useApiData } from "@/hooks/useApiData";
 import { studentService } from "@/services/student.service";
 
@@ -46,17 +48,28 @@ export default function StudentDashboardPage() {
       )}
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
-        <StatCard label="Lớp đang học" value={String(classes.data?.length ?? "–")} />
         <StatCard
+          icon={BookOpen}
+          tone={TONES.class}
+          label="Lớp đang học"
+          value={String(classes.data?.length ?? "–")}
+        />
+        <StatCard
+          icon={CalendarCheck}
+          tone={TONES.people}
           label="Chuyên cần"
           value={data?.markedSessions ? `${data.attendedSessions}/${data.markedSessions}` : "–"}
           hint={data?.markedSessions === 0 ? "Chưa có buổi nào được điểm danh" : "Số buổi có mặt / đã điểm danh"}
         />
         <StatCard
+          icon={NotebookPen}
+          tone={TONES.homework}
           label="Bài tập chưa nộp"
           value={data ? String(homework.length) : "–"}
         />
         <StatCard
+          icon={ClipboardList}
+          tone={TONES.exam}
           label="Bài thi gần nhất"
           value={
             data?.lastExam

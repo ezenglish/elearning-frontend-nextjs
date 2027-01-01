@@ -49,7 +49,7 @@ export const materialService = {
   },
 
   update: async (materialId: string, payload: UpdateMaterialRequest): Promise<SessionMaterial> => {
-    const res = await api.patch(`/materials/${materialId}`, payload);
+    const res = await api.patch(`/materials/${materialId}`, { file_name: payload.name });
     return normalizeMaterial(res.data as Record<string, unknown>);
   },
 

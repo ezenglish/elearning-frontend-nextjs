@@ -61,7 +61,7 @@ export function SkillsDialog({
       title="Danh sách dạng câu"
       description="Dùng chung cho mọi đề. Tên này cũng là giá trị của cột skill trong Excel."
       icon={Tags}
-      width={560}
+      width={480}
       onClose={onClose}
       footer={
         <Button variant="outline" onClick={onClose}>

@@ -288,7 +288,7 @@ export default function GenerateScheduleModal({
 
   return (
       <FullscreenModal
-      width={680}
+      width={540}
       title={mode === "regenerate" ? "Điều chỉnh lịch học" : "Tạo lịch học"}
       subtitle={
         mode === "regenerate"
@@ -305,8 +305,8 @@ export default function GenerateScheduleModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="px-6 pb-6 pt-1">
-            <div className="space-y-5">
+          <div className="px-5 pb-5 pt-1">
+            <div className="space-y-4">
               <div>
                 <label
                   htmlFor="generate-start-date"
@@ -447,7 +447,7 @@ export default function GenerateScheduleModal({
 
         {activePreview ? (
           <div role="status" className="shrink-0 border-t border-border bg-primary-light text-sm text-slate-900">
-            <div className="max-h-60 overflow-y-auto px-6 py-4">
+            <div className="max-h-60 overflow-y-auto px-5 py-3">
               <p className="font-semibold">
                 Lịch mới: {activePreview.currentCount} buổi hiện tại, sẽ thành {activePreview.proposedCount} buổi
               </p>
@@ -471,7 +471,7 @@ export default function GenerateScheduleModal({
         ) : null}
 
         <div className="shrink-0 border-t border-border">
-          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 px-5 py-3 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

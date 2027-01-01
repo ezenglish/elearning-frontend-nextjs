@@ -77,7 +77,7 @@ export default function MockIntroPage(props: {
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-sm text-slate-600">{label}</dt>
-              <dd className="text-[1.375rem] font-bold leading-8 text-slate-900">{value}</dd>
+              <dd className="text-[1.25rem] font-bold leading-7 text-slate-900">{value}</dd>
             </div>
           ))}
         </dl>

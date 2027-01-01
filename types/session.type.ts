@@ -39,7 +39,7 @@ export interface ScheduleSession {
   session_id: string;
   session_date: string;
   start_time: string;
-  end_time: string;
+  end_time: string | null;
   room: string | null;
   meeting_url: string | null;
   status: string;

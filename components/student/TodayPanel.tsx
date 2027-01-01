@@ -6,6 +6,7 @@ import { ArrowRight, BookOpenCheck, Check, ClipboardList, Layers, RotateCcw, Tar
 import { StreakStrip } from "@/components/student/StreakStrip";
 import { Button } from "@/components/ui/button";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { TONES, partTone, type Tone } from "@/constants/tones";
 import { useOpenAttempt } from "@/hooks/practice/useOpenAttempt";
 import type { DailyTask, StudentOverview } from "@/services/student.service";
 
@@ -14,6 +15,7 @@ interface Item {
   title: string;
   detail: string;
   icon: typeof Layers;
+  tone: Tone;
   done: boolean;
   /** A page to open, or a practice to start. */
   href?: string;
@@ -36,6 +38,7 @@ function resumeItem(resume: NonNullable<StudentOverview["resume"]>): Item {
         ? `Bài thi thử, còn ${Math.ceil(resume.remainingSeconds / 60)} phút`
         : `${name} đang dở, đã trả lời ${resume.answered} câu`,
     icon: ClipboardList,
+    tone: TONES.exam,
     done: false,
     href: (isExam ? STUDENT_ROUTES.PRACTICE_MOCK_SESSION : STUDENT_ROUTES.PRACTICE_SESSION)(
       resume.bookId,
@@ -61,6 +64,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Nộp bài tập: ${task.homeworkTitle}`,
           detail: `${task.courseTitle}, ${minutes}`,
           icon: BookOpenCheck,
+          tone: TONES.homework,
           href: `/homework/${task.assignmentId}`,
         };
       case "words":
@@ -69,6 +73,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Ôn ${task.target} từ vựng`,
           detail: `Từ đã tới lúc ôn lại, ${minutes}`,
           icon: Layers,
+          tone: TONES.words,
           href: STUDENT_ROUTES.REVIEW_WORDS,
         };
       case "new_words":
@@ -77,6 +82,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Học ${task.target} từ mới`,
           detail: `Chọn một bộ thẻ, ${minutes}`,
           icon: Layers,
+          tone: TONES.words,
           href: STUDENT_ROUTES.FLASHCARDS,
         };
       case "wrong":
@@ -85,6 +91,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Làm lại ${task.target} câu sai`,
           detail: `${task.testTitle}, ${minutes}`,
           icon: RotateCcw,
+          tone: TONES.review,
           start: () => open(test, { mode: "retry_wrong", questionLimit: task.target }),
         };
       case "skill":
@@ -93,6 +100,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Luyện dạng câu hay sai: ${task.skillName}`,
           detail: `${task.target} câu, ${minutes}`,
           icon: Target,
+          tone: TONES.exam,
           start: () => open(test, { mode: "practice", skillId: task.skillId! }),
         };
       case "part":
@@ -101,6 +109,7 @@ export function TodayPanel({ data, tasks }: { data: StudentOverview; tasks: Dail
           title: `Luyện Part ${task.partNo}`,
           detail: `${task.target} câu, ${task.testTitle}, ${minutes}`,
           icon: ClipboardList,
+          tone: partTone(task.partNo!),
           start: () => open(test, { mode: "practice", selectedParts: [task.partNo!] }),
         };
     }
@@ -182,8 +191,9 @@ function TaskRow({ item, disabled }: { item: Item; disabled: boolean }) {
   const content = (
     <>
       <span
+        data-tone={item.tone}
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-          item.done ? "bg-emerald-700 text-white" : "bg-primary-light text-primary-hover"
+          item.done ? "bg-emerald-700 text-white" : "bg-tone-soft text-tone"
         }`}
       >
         {item.done ? <Check className="h-5 w-5" aria-hidden="true" /> : <item.icon className="h-5 w-5" aria-hidden="true" />}

@@ -145,7 +145,7 @@ function WordSession() {
 
       <div className="soft-card flex min-h-[340px] flex-col !rounded-[20px] items-center justify-center p-6 text-center">
         <div className="flex items-center gap-2">
-          <h2 className="break-words text-3xl font-bold leading-tight text-slate-900 sm:text-[2.5rem]">{term.term}</h2>
+          <h2 className="break-words text-3xl font-bold leading-tight text-slate-900 sm:text-[2.125rem]">{term.term}</h2>
           <button
             type="button"
             aria-label={`Nghe phát âm ${term.term}`}
@@ -161,7 +161,7 @@ function WordSession() {
         <p className="mt-1 text-sm text-slate-600">{term.study_set_title}</p>
         {flipped ? (
           <div className="mt-6 w-full border-t border-border pt-6">
-            <p className="text-[1.75rem] font-bold leading-9 text-primary-hover">{term.definition}</p>
+            <p className="text-[1.5rem] font-bold leading-8 text-primary-hover">{term.definition}</p>
             {term.example && <p className="mt-4 text-slate-700">{term.example}</p>}
             {term.example_translation && <p className="mt-1 text-sm text-slate-600">{term.example_translation}</p>}
           </div>

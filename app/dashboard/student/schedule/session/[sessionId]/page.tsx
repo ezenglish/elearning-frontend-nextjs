@@ -86,7 +86,7 @@ export default function StudentSessionDetailPage({
         <div className="space-y-5">
           <section className="flex flex-col gap-5 rounded-[20px] bg-blue-950 p-5 text-white sm:px-8 sm:py-7 lg:flex-row lg:items-center">
             <div className="min-w-0 flex-1">
-              <h2 className="text-[1.375rem] font-bold leading-8 first-letter:uppercase sm:text-[1.75rem] sm:leading-9">
+              <h2 className="text-[1.25rem] font-bold leading-7 first-letter:uppercase sm:text-[1.5rem] sm:leading-8">
                 {new Date(session.date).toLocaleDateString("vi-VN", {
                   weekday: "long",
                   day: "2-digit",

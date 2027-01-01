@@ -26,6 +26,7 @@ export function ReviewQuestionCard({
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [revealed, setRevealed] = useState(false);
+  const [asked, setAsked] = useState(0);
   const [saved, setSaved] = useState(item.bookmarked);
   const [note, setNote] = useState(item.note);
 
@@ -68,7 +69,13 @@ export function ReviewQuestionCard({
 
       {open && (
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <QuestionContext group={item.group} partNo={item.part_no} study showVi={revealed && hasTranslation} />
+          <QuestionContext
+            group={item.group}
+            partNo={item.part_no}
+            study
+            showVi={revealed && hasTranslation}
+            evidence={revealed ? { questions: [item], current: 0, asked } : undefined}
+          />
           <QuestionItem
             question={item}
             partNo={item.part_no}
@@ -79,6 +86,7 @@ export function ReviewQuestionCard({
               setSelected(optionId);
               setRevealed(true);
             }}
+            onShowEvidence={() => setAsked(asked + 1)}
             tools={
               <QuestionTools
                 bookmarked={saved}

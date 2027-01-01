@@ -89,7 +89,7 @@ export default function UserFormDialog({
     <Modal
       title={user ? "Sửa tài khoản" : "Tạo tài khoản"}
       icon={UserRound}
-      width={600}
+      width={500}
       onClose={onClose}
       footer={
         <>
@@ -102,11 +102,11 @@ export default function UserFormDialog({
         </>
       }
     >
-      <form id="user-form" onSubmit={submit} noValidate className="space-y-5">
+      <form id="user-form" onSubmit={submit} noValidate className="space-y-4">
         <Field label="Họ và tên" required error={errors.full_name}>
           <Input {...bind("full_name")} maxLength={120} />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Email" required error={errors.email} hint={user ? "Dùng để đăng nhập." : undefined}>
             <Input {...bind("email")} type="email" maxLength={120} autoComplete="off" />
           </Field>

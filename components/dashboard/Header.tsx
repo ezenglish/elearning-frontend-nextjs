@@ -81,7 +81,7 @@ export default function DashboardHeader({
             {back.label}
           </Link>
         ) : null}
-        <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">{title}</h1>
+        <h1 className="text-[1.5rem] font-bold leading-8 text-slate-900">{title}</h1>
         {subtitle ? <p className="text-sm text-slate-600 lg:text-base">{subtitle}</p> : null}
       </div>
 

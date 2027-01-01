@@ -39,6 +39,9 @@ export default function ReviewSessionPage(props: {
   const [showList, setShowList] = useState(false);
   const [chosenFilter, setChosenFilter] = useState<Filter | null>(null);
   const [index, setIndex] = useState(0);
+  /** The question whose proof is underlined, and how often the student asked to see it. */
+  const [proof, setProof] = useState<{ id: string; asked: number } | null>(null);
+  const [showAllProof, setShowAllProof] = useState(false);
   const { containerRef, rightPercent, dragging, startDrag } = useSplitPane();
   const contentRef = useRef<HTMLDivElement | null>(null);
 
@@ -100,6 +103,9 @@ export default function ReviewSessionPage(props: {
 
   const groupIndex = Math.min(index, Math.max(groups.length - 1, 0));
   const group = groups[groupIndex];
+  const proven = group?.questions.find((q) => q.question_id === proof?.id) ?? group?.questions[0];
+  // All questions of the text, also those the filter leaves out.
+  const textQuestions = allGroups.find((g) => g.group_id === group?.group_id)?.questions ?? [];
 
   const goTo = (next: number) => {
     setIndex(next);
@@ -169,12 +175,27 @@ export default function ReviewSessionPage(props: {
           >
             <div
               key={`context-${group.group_id}`}
+              data-context-pane
               style={{ "--pane": `${100 - rightPercent}%` } as React.CSSProperties}
               className="shrink-0 bg-surface p-4 md:w-[var(--pane)] md:overflow-y-auto md:p-6"
             >
               <ReadingToolbar preferences={preferences} canTranslate={allGroups.some(groupHasTranslation)} />
               <p className="mb-3 text-sm font-semibold text-slate-600">Part {group.part_no}</p>
-              <QuestionContext group={group} partNo={group.part_no} study showVi={preferences.showVi} />
+              <QuestionContext
+                group={group}
+                partNo={group.part_no}
+                study
+                showVi={preferences.showVi}
+                evidence={
+                  proven && {
+                    questions: textQuestions,
+                    current: textQuestions.findIndex((q) => q.question_id === proven.question_id),
+                    asked: proof?.asked ?? 0,
+                    all: showAllProof,
+                    onAllChange: setShowAllProof,
+                  }
+                }
+              />
             </div>
             <div
               aria-hidden="true"
@@ -187,7 +208,7 @@ export default function ReviewSessionPage(props: {
             </div>
             <div
               key={`questions-${group.group_id}-${filter}`}
-              className="min-w-0 flex-1 space-y-4 p-4 md:overflow-y-auto md:p-6"
+              className="min-w-0 flex-1 space-y-6 bg-surface p-4 md:overflow-y-auto md:p-6"
             >
               {group.questions.map((question) => (
                 <QuestionItem
@@ -197,6 +218,8 @@ export default function ReviewSessionPage(props: {
                   selectedId={answers[question.question_id]}
                   revealed
                   showSkipped
+                  isCurrent={group.questions.length > 1 && proven?.question_id === question.question_id}
+                  onShowEvidence={() => setProof({ id: question.question_id, asked: (proof?.asked ?? 0) + 1 })}
                   showVi={preferences.showVi}
                   tools={
                     marks && (

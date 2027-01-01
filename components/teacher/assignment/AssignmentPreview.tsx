@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidingThumb } from "@/components/ui/SlidingThumb";
 import { useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import ExamQuestionContent from "@/components/homework/ExamQuestionContent";
@@ -32,9 +33,10 @@ export default function AssignmentPreview({
           <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
           Về soạn bài
         </button>
-        <h1 className="text-[1.75rem] font-bold leading-9 text-slate-900">Xem trước</h1>
+        <h1 className="text-[1.5rem] font-bold leading-8 text-slate-900">Xem trước</h1>
         <p className="text-slate-600">{assignment.title}. Đây là phần câu hỏi học viên sẽ thấy, câu trả lời ở đây không được lưu.</p>
-        <div className="my-5 hidden w-fit rounded-xl bg-[#E9EEF5] p-1 md:flex" role="group" aria-label="Cỡ màn hình">
+        <div className="relative isolate my-5 hidden w-fit rounded-xl bg-[#E9EEF5] p-1 md:flex" role="group" aria-label="Cỡ màn hình">
+          <SlidingThumb />
           {["Máy tính", "Điện thoại"].map((label, i) => (
             <button
               key={label}

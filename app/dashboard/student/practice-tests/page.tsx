@@ -11,6 +11,7 @@ import { PracticeBySkill } from "@/components/practice/PracticeBySkill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { cycleTone } from "@/constants/tones";
 import { useExamBooksWithTests } from "@/hooks/practice/useExamBooksWithTests";
 import { useApiData } from "@/hooks/useApiData";
 import { useTabParam } from "@/hooks/useTabParam";
@@ -75,7 +76,7 @@ function PracticeTabs() {
         {bookState ?? (
           <div className="space-y-4">
             {books.map((book, index) => (
-              <CollapsibleBookCard key={book.id} book={book} defaultExpanded={index === 0} />
+              <CollapsibleBookCard key={book.id} book={book} defaultExpanded={index === 0} tone={cycleTone(index)} />
             ))}
           </div>
         )}

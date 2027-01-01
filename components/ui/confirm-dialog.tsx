@@ -118,11 +118,11 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby={description ? "confirm-dialog-description" : undefined}
-        className="relative z-10 w-full max-w-[480px] rounded-3xl bg-white shadow-2xl animate-fade-in"
+        className="dialog-panel relative z-10 w-full max-w-[420px] rounded-2xl bg-white shadow-2xl animate-fade-in"
       >
-        <div className="flex items-start gap-3.5 p-6">
+        <div className="flex items-start gap-3 p-5">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ICON_WRAPPER[variant]}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${ICON_WRAPPER[variant]}`}
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -144,7 +144,7 @@ export function ConfirmDialog({
           </div>
         </div>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 border-t border-border px-5 py-3 sm:flex-row sm:justify-end">
           <button
             ref={cancelRef}
             type="button"

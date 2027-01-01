@@ -32,7 +32,7 @@ export default function PasteDialog({
       title="Dán nhiều câu"
       description="Mỗi câu gồm nội dung, các đáp án và dòng “Đáp án: B”. Dán bảng Excel thì mỗi câu một dòng."
       icon={ClipboardPaste}
-      width={920}
+      width={800}
       onClose={onClose}
       footer={
         <>
@@ -50,7 +50,7 @@ export default function PasteDialog({
         </>
       }
     >
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-sm font-semibold text-slate-900">Nội dung dán vào</span>
           <textarea

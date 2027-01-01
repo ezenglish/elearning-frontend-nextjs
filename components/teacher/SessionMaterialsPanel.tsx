@@ -245,7 +245,7 @@ export default function SessionMaterialsPanel({
 
   return (
     <FullscreenModal
-      width={640}
+      width={560}
       title="Tài liệu buổi học"
       subtitle={getSessionLabel(session)}
       icon={<FolderOpen className="h-5 w-5" aria-hidden="true" />}
@@ -253,7 +253,7 @@ export default function SessionMaterialsPanel({
       closing={isClosing}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="px-6 pb-6 pt-1">
+        <div className="px-5 pb-5 pt-1">
           <div
             onDragEnter={(e) => {
               e.preventDefault();

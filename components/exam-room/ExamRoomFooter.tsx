@@ -23,13 +23,14 @@ export function ExamRoomFooter({
 }) {
   return (
     <footer className="z-10 border-t border-border bg-surface px-3 py-2.5 sm:px-6">
+      {/* Phones have no room for the arrows next to the three labels. */}
       <div className="flex items-center justify-between gap-2">
-        <Button variant="outline" className="h-11" onClick={onPrevious} disabled={!hasPrevious}>
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        <Button variant="outline" className="h-11 max-sm:px-3" onClick={onPrevious} disabled={!hasPrevious}>
+          <ChevronLeft className="hidden h-5 w-5 sm:block" aria-hidden="true" />
           Trước
         </Button>
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="h-11" onClick={onOpenList}>
+          <Button variant="ghost" className="h-11 max-sm:px-2" onClick={onOpenList}>
             <Grid className="h-4 w-4" aria-hidden="true" />
             Danh sách câu{position ? `, ${position}` : ""}
           </Button>
@@ -47,9 +48,9 @@ export function ExamRoomFooter({
             phím mũi tên để chuyển câu
           </p>
         </div>
-        <Button variant="outline" className="h-11" onClick={onNext} disabled={!hasNext}>
+        <Button variant="outline" className="h-11 max-sm:px-3" onClick={onNext} disabled={!hasNext}>
           Sau
-          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          <ChevronRight className="hidden h-5 w-5 sm:block" aria-hidden="true" />
         </Button>
       </div>
     </footer>

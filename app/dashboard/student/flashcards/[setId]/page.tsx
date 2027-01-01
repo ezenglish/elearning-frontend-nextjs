@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
 import { Flashcard, StudySet } from "@/types/flashcard";
@@ -17,11 +18,11 @@ type PageProps = {
 };
 
 const modes = [
-  { title: "Học theo câu hỏi", description: "Chọn nghĩa đúng cho từng từ.", icon: Lightbulb, href: "learn" },
-  { title: "Viết", description: "Gõ lại từ theo nghĩa cho sẵn.", icon: PencilLine, href: "write" },
-  { title: "Ghép cặp", description: "Ghép từ với nghĩa, có tính giờ.", icon: Shuffle, href: "match" },
-  { title: "Kiểm tra", description: "Làm bài kiểm tra cả bộ thẻ.", icon: ClipboardCheck, href: "test" },
-  { title: "Tiến độ", description: "Xem kết quả và lịch sử học.", icon: ChartColumn, href: "progress" },
+  { title: "Học theo câu hỏi", description: "Chọn nghĩa đúng cho từng từ.", icon: Lightbulb, tone: "blue", href: "learn" },
+  { title: "Viết", description: "Gõ lại từ theo nghĩa cho sẵn.", icon: PencilLine, tone: "orange", href: "write" },
+  { title: "Ghép cặp", description: "Ghép từ với nghĩa, có tính giờ.", icon: Shuffle, tone: "pink", href: "match" },
+  { title: "Kiểm tra", description: "Làm bài kiểm tra cả bộ thẻ.", icon: ClipboardCheck, tone: "green", href: "test" },
+  { title: "Tiến độ", description: "Xem kết quả và lịch sử học.", icon: ChartColumn, tone: "cyan", href: "progress" },
 ];
 
 function getMeta(set?: StudySet) {
@@ -121,12 +122,12 @@ export default function StudySetDetailPage({ params }: PageProps) {
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-slate-600">{label}</dt>
-                    <dd className="text-[1.375rem] font-bold leading-8 text-slate-900">{value}</dd>
+                    <dd className="text-[1.25rem] font-bold leading-7 text-slate-900">{value}</dd>
                   </div>
                 ))}
               </dl>
               <div className="mt-5 flex max-w-xl items-center gap-3">
-                <Progress value={meta.progress} aria-label="Tiến độ học bộ thẻ" />
+                <Progress data-tone={TONES.words} value={meta.progress} aria-label="Tiến độ học bộ thẻ" />
                 <span className="text-sm font-semibold tabular-nums text-slate-900">{meta.progress}%</span>
               </div>
             </div>
@@ -145,7 +146,12 @@ export default function StudySetDetailPage({ params }: PageProps) {
                     href={`/dashboard/student/flashcards/${setId}/${mode.href}`}
                     className="soft-card flex h-full items-start gap-3 p-4 transition-colors hover:border-primary xl:flex-col"
                   >
-                    <mode.icon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+                    <span
+                      data-tone={mode.tone}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tone-soft text-tone"
+                    >
+                      <mode.icon className="h-5.5 w-5.5" aria-hidden="true" />
+                    </span>
                     <span>
                       <span className="block font-bold text-slate-900">{mode.title}</span>
                       <span className="mt-0.5 block text-sm text-slate-600">{mode.description}</span>
