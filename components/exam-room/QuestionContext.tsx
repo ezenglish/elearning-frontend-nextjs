@@ -6,6 +6,7 @@ import { AudioPlayer } from "./AudioPlayer";
 import { RichText } from "./RichText";
 import { proofColour, readQuotes, type Proof } from "@/lib/evidence";
 import { PART_INSTRUCTIONS } from "@/lib/exam-room";
+import { LOOKUP_CLICK } from "@/lib/picked-word";
 
 export interface ContextGroup {
   title?: string | null;
@@ -177,12 +178,21 @@ export function QuestionContext({
       {(group.passage_title || group.passage_text) && (
         <div className="border border-slate-900 bg-surface p-4 sm:p-6">
           {group.passage_title && (
-            <h3 className="exam-paper mb-3">
+            <h3 {...LOOKUP_CLICK} className="exam-paper mb-3">
               <strong>{group.passage_title}</strong>
             </h3>
           )}
           {group.passage_text && legend}
-          {group.passage_text && <RichText html={group.passage_text} paper proofs={proofs} separate={all} />}
+          {group.passage_text && (
+            <RichText
+              html={group.passage_text}
+              paper
+              proofs={proofs}
+              separate={all}
+              lookup
+              translation={{ vi: passageVi, allowed: complete }}
+            />
+          )}
         </div>
       )}
 
@@ -237,7 +247,14 @@ export function QuestionContext({
           {showTranscript && (
             <div className="space-y-4 border-t border-border p-4">
               {partNo > 2 && legend}
-              <RichText html={group.transcript} paper proofs={partNo > 2 ? proofs : undefined} separate={all} />
+              <RichText
+                html={group.transcript}
+                paper
+                proofs={partNo > 2 ? proofs : undefined}
+                separate={all}
+                lookup
+                translation={{ vi: group.transcript_vi, allowed: complete }}
+              />
               {showVi && group.transcript_vi && (
                 <RichText
                   html={group.transcript_vi}

@@ -48,7 +48,7 @@ export function ReviewQuestionCard({
   const preview = item.question_text || item.group.title || "Câu nghe, mở để nghe và trả lời";
 
   return (
-    <article className="soft-card overflow-hidden">
+    <article data-test-name={item.test?.title || undefined} className="soft-card overflow-hidden">
       <button
         type="button"
         aria-expanded={open}

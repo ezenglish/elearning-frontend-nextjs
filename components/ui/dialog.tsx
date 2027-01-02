@@ -82,6 +82,12 @@ interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
 function DialogContent({ className = "", children, ...props }: DialogContentProps) {
   const { open, onOpenChange } = useDialog()
   const panelRef = React.useRef<HTMLDivElement>(null)
+  // Callers pass a new function on every render; that must not run the effect below
+  // again, which would take the focus out of the field being typed in.
+  const onOpenChangeRef = React.useRef(onOpenChange)
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange
+  })
 
   React.useEffect(() => {
     if (!open) return
@@ -95,12 +101,13 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
       if (event.key !== "Escape" || event.defaultPrevented) return
       if (openDialogs[openDialogs.length - 1] !== id) return
       event.preventDefault()
-      onOpenChange(false)
+      onOpenChangeRef.current(false)
     }
 
     document.addEventListener("keydown", handleKeyDown)
     const frame = window.requestAnimationFrame(() => {
-      panelRef.current?.focus({ preventScroll: true })
+      // A field with autoFocus keeps it.
+      if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus({ preventScroll: true })
     })
 
     return () => {
@@ -109,7 +116,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
       document.body.style.overflow = previousOverflow
       document.removeEventListener("keydown", handleKeyDown)
     }
-  }, [open, onOpenChange])
+  }, [open])
 
   if (!open || typeof document === "undefined") return null
 

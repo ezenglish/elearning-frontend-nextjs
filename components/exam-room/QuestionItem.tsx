@@ -4,6 +4,7 @@ import { Flag, TextSearch } from "lucide-react";
 import { Explanation } from "./Explanation";
 import { readQuotes } from "@/lib/evidence";
 import { correctOptionId, isTextHidden, optionLabel, visibleOptions } from "@/lib/exam-room";
+import { LOOKUP_CLICK, LOOKUP_SELECT, offersTranslation } from "@/lib/picked-word";
 import type { QuestionResponse } from "@/types/exam-test";
 
 interface QuestionItemProps {
@@ -91,7 +92,11 @@ export function QuestionItem({
             </span>
           )}
         </div>
-        <p className="exam-paper">
+        <p
+          {...LOOKUP_CLICK}
+          ref={offersTranslation(question.question_text, question.question_text_vi, Boolean(revealed))}
+          className="exam-paper"
+        >
           <strong>{question.question_no}.</strong>
           {!hideText && ` ${question.question_text}`}
         </p>
@@ -131,7 +136,11 @@ export function QuestionItem({
                 onKeyDown={(event) => event.key === "Enter" && onSelect?.(option.option_id)}
               />
               <span className="exam-text min-w-0 flex-1">
-                <span className="exam-paper">
+                <span
+                  {...(readOnly ? LOOKUP_CLICK : LOOKUP_SELECT)}
+                  ref={offersTranslation(option.option_text, option.option_text_vi, Boolean(revealed))}
+                  className="exam-paper"
+                >
                   ({optionLabel(option.option_label, index)}) {!hideText && option.option_text}
                 </span>
                 {revealed && showVi && option.option_text_vi && (

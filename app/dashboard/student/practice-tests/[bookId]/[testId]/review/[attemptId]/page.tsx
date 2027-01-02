@@ -9,6 +9,7 @@ import { QuestionTools } from "@/components/exam-room/QuestionTools";
 import { ReadingToolbar, useReadingPreferences } from "@/components/exam-room/ReadingToolbar";
 import { SplitHandle } from "@/components/exam-room/SplitHandle";
 import { ShortcutsButton } from "@/components/exam-room/ShortcutsButton";
+import { WordLookup } from "@/components/exam-room/WordLookup";
 import { QuestionNavigatorDrawer } from "@/components/exam-test/QuestionNavigatorDrawer";
 import { TestHeader } from "@/components/exam-test/TestHeader";
 import { Button } from "@/components/ui/button";
@@ -134,7 +135,7 @@ export default function ReviewSessionPage(props: {
   ];
 
   return (
-    <div className="flex h-dvh flex-col bg-background" style={preferences.style}>
+    <div data-test-name={meta?.title} className="flex h-dvh flex-col bg-background" style={preferences.style}>
       <TestHeader
         meta={meta}
         mode="review"
@@ -280,6 +281,8 @@ export default function ReviewSessionPage(props: {
         showResult
         finished
       />
+
+      <WordLookup />
     </div>
   );
 }

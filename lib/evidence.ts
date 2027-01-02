@@ -370,6 +370,37 @@ export function markTranslation(cleanHtml: string, cleanSource: string, proofs: 
   return paint(text, proofs, proofs.map((proof) => findTranslation(source, text, proof.quotes)), separate);
 }
 
+/**
+ * What the translation of `cleanSource` says for a part of it: the whole sentences the part
+ * touches. Null when the two texts cannot be matched there. Needs a browser.
+ */
+export function translatePart(cleanSource: string, cleanTranslation: string, part: string): string | null {
+  const target = readText(cleanTranslation);
+  const quote = { text: part.replace(/…|\.\.\.|[/|]/g, " ") };
+  const ranges = findTranslation(readText(cleanSource), target, { sentences: [quote], keywords: [], hints: [] });
+  const { words, nodes, line } = target;
+  const chosen = [...new Set(ranges.flatMap(({ from, to }) => words.slice(from, to + 1).map((_, i) => from + i)))].sort(
+    (a, b) => a - b
+  );
+  let text = "";
+  chosen.forEach((index, i) => {
+    const word = words[index];
+    const data = nodes[word.node].data;
+    const before = words[chosen[i - 1]];
+    const goesOn = before && chosen[i - 1] === index - 1;
+    if (!goesOn || line[index] !== line[index - 1]) {
+      // The sentence before keeps its full stop, this one its opening quotation mark.
+      if (before) text += `${/^[^\s\p{L}\p{N}]*/u.exec(nodes[before.node].data.slice(before.end))![0]}${goesOn || line[index] !== line[chosen[i - 1]] ? "\n" : " "}`;
+      text += /[“"‘(]*$/.exec(data.slice(0, word.start))![0];
+    } else if (before.node === word.node) text += data.slice(before.end, word.start);
+    else text += nodes[before.node].data.slice(before.end) + data.slice(0, word.start);
+    text += word.text;
+  });
+  const last = words[chosen[chosen.length - 1]];
+  if (!last) return null;
+  return text + /^[^\s\p{L}\p{N}]*/u.exec(nodes[last.node].data.slice(last.end))![0];
+}
+
 function paint({ box, nodes, words }: ReadText, proofs: Proof[], found: WordRange[][], separate: boolean): string {
   // For every word, the proofs that quote it.
   const sentence = words.map(() => new Set<number>());

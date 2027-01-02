@@ -12,6 +12,7 @@ import { QuestionItem } from "@/components/exam-room/QuestionItem";
 import { QuestionTools } from "@/components/exam-room/QuestionTools";
 import { ReadingToolbar, useReadingPreferences } from "@/components/exam-room/ReadingToolbar";
 import { SplitHandle } from "@/components/exam-room/SplitHandle";
+import { WordLookup } from "@/components/exam-room/WordLookup";
 import { useAudioVolume, useVolumeKeys } from "@/components/exam-room/VolumeControl";
 import { QuestionNavigatorDrawer } from "@/components/exam-test/QuestionNavigatorDrawer";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function MockTestClient({
   // Optional starting part, from the practice intro page.
   const partParam = Number(useSearchParams().get("part"));
 
-  const { fullTest, loading, error } = useExamTest(testId, undefined, practice ? "practice" : "exam");
+  const { meta, fullTest, loading, error } = useExamTest(testId, undefined, practice ? "practice" : "exam");
   const { submit } = useSubmitAttempt();
   const [submitting, setSubmitting] = useState(false);
   const { answers, selectAnswer, restoreAnswers, waitForPendingAnswers, saveError } = useAnswer(attemptId, submitting);
@@ -247,7 +248,7 @@ export function MockTestClient({
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-surface text-base" style={preferences.style}>
+    <div data-test-name={meta?.title} className="flex h-dvh flex-col bg-surface text-base" style={preferences.style}>
       <ExamRoomHeader
         title={
           direction !== null
@@ -407,6 +408,9 @@ export function MockTestClient({
         onLeave={leave}
         onSubmit={confirmSubmit}
       />
+
+      {/* A real exam has no dictionary. */}
+      {practice && <WordLookup />}
 
       {examAudio && (
         <audio

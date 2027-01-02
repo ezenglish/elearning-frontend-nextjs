@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import DashboardLayout from "@/components/dashboard/Layout";
+import { WordLookup } from "@/components/exam-room/WordLookup";
 import { DueWords } from "@/components/review/DueWords";
 import { SavedQuestions } from "@/components/review/SavedQuestions";
 import { WrongQuestions } from "@/components/review/WrongQuestions";
@@ -22,6 +23,7 @@ export default function ReviewPage() {
     >
       <Suspense>
         <ReviewTabs />
+        <WordLookup />
       </Suspense>
     </DashboardLayout>
   );

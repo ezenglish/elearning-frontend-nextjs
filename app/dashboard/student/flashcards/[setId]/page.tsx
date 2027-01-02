@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import { ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Volume2 } from "lucide-react";
+import { ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Trash2, Volume2 } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
+import NotebookNameDialog from "@/components/flashcards/NotebookNameDialog";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
+import { vocabularyService } from "@/services/vocabulary.service";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
 type PageProps = {
@@ -48,6 +53,11 @@ export default function StudySetDetailPage({ params }: PageProps) {
   const [terms, setTerms] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  /** This set is a notebook of the student, who can change it. */
+  const [isNotebook, setIsNotebook] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const confirm = useConfirm();
+  const router = useRouter();
 
   const loadDetail = useCallback(async () => {
     try {
@@ -72,6 +82,48 @@ export default function StudySetDetailPage({ params }: PageProps) {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    vocabularyService
+      .getNotebooks()
+      .then((notebooks) => setIsNotebook(notebooks.some((notebook) => notebook.study_set_id === setId)))
+      .catch((error) => console.error("Failed to load the word notebooks", error));
+  }, [setId]);
+
+  const removeWord = async (term: Flashcard) => {
+    const ok = await confirm({
+      title: `Xóa “${term.term}” khỏi sổ này?`,
+      description: "Kết quả học của từ này cũng bị xóa. Bạn có thể lưu lại từ này sau.",
+      confirmLabel: "Xóa từ",
+      cancelLabel: "Giữ lại",
+      variant: "danger",
+    });
+    if (!ok) return;
+    try {
+      await vocabularyService.remove(term.term_id);
+      setTerms((now) => now.filter((item) => item.term_id !== term.term_id));
+      setStudySet((now) => now && { ...now, total_terms: now.total_terms - 1 });
+    } catch (error) {
+      notify.error(getApiErrorMessage(error, "Chưa xóa được từ này. Vui lòng thử lại."));
+    }
+  };
+
+  const removeNotebook = async () => {
+    const ok = await confirm({
+      title: `Xóa sổ “${studySet?.title}”?`,
+      description: `${terms.length} từ trong sổ và kết quả học của các từ đó cũng bị xóa, không lấy lại được.`,
+      confirmLabel: "Xóa sổ",
+      cancelLabel: "Giữ lại",
+      variant: "danger",
+    });
+    if (!ok) return;
+    try {
+      await vocabularyService.removeNotebook(setId);
+      router.replace("/dashboard/student/flashcards");
+    } catch (error) {
+      notify.error(getApiErrorMessage(error, "Chưa xóa được sổ này. Vui lòng thử lại."));
+    }
+  };
 
   const meta = useMemo(() => getMeta(studySet), [studySet]);
 
@@ -98,6 +150,20 @@ export default function StudySetDetailPage({ params }: PageProps) {
       subtitle={studySet?.description || undefined}
       back={{ label: "Tất cả bộ thẻ", href: "/dashboard/student/flashcards" }}
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
+      actions={
+        isNotebook && studySet ? (
+          <div className="flex gap-2">
+            <button type="button" className="ui-btn ui-btn-outline" onClick={() => setRenaming(true)}>
+              <PencilLine className="h-5 w-5" aria-hidden="true" />
+              Đổi tên
+            </button>
+            <button type="button" className="ui-btn ui-btn-outline" onClick={removeNotebook}>
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+              Xóa sổ
+            </button>
+          </div>
+        ) : undefined
+      }
     >
       {isLoading ? (
         <div role="status" className="space-y-4">
@@ -187,7 +253,26 @@ export default function StudySetDetailPage({ params }: PageProps) {
                         ) : null}
                       </div>
                     </div>
-                    <p className="pl-14 text-slate-900 md:pl-0">{term.definition}</p>
+                    <div className="flex items-start justify-between gap-3 pl-14 md:pl-0">
+                      <div className="min-w-0">
+                        <p className="text-slate-900">{term.definition}</p>
+                        {isNotebook && term.example && (
+                          <p lang="en" className="mt-0.5 text-sm text-slate-600">
+                            {term.example}
+                          </p>
+                        )}
+                      </div>
+                      {isNotebook && (
+                        <button
+                          type="button"
+                          onClick={() => removeWord(term)}
+                          className="ui-btn ui-btn-ghost ui-btn-icon shrink-0"
+                          aria-label={`Xóa ${term.term} khỏi sổ này`}
+                        >
+                          <Trash2 className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -196,6 +281,18 @@ export default function StudySetDetailPage({ params }: PageProps) {
             )}
           </section>
         </div>
+      )}
+      {renaming && studySet && (
+        <NotebookNameDialog
+          title="Đổi tên sổ"
+          submitLabel="Lưu tên"
+          initialName={studySet.title}
+          onClose={() => setRenaming(false)}
+          onSubmit={async (name) => {
+            const { title } = await vocabularyService.renameNotebook(setId, name);
+            setStudySet((now) => now && { ...now, title });
+          }}
+        />
       )}
     </DashboardLayout>
   );

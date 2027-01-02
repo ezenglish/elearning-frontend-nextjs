@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { RichText } from "./RichText";
+import { LOOKUP_SELECT } from "@/lib/picked-word";
 import { readExplanation, type ExplanationKind } from "@/lib/explanation";
 
 /** One colour for each kind of line. */
@@ -46,7 +47,7 @@ export function Explanation({ text }: { text: string }) {
   const lines = useMemo(() => (isHtml ? [] : readExplanation(text)), [isHtml, text]);
   if (isHtml) return <RichText html={text} />;
   return (
-    <div className="exam-text space-y-1.5 leading-relaxed">
+    <div {...LOOKUP_SELECT} className="exam-text space-y-1.5 leading-relaxed">
       {lines.map(({ kind, label, text: content }, index) => (
         <p key={index} className={TONES[kind].text}>
           {label && (
