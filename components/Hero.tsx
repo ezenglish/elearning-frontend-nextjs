@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StudyDay from "@/components/landing/StudyDay";
+import { CONTACT_URL } from "@/constants/contact";
 
 export default function Hero() {
   return (
@@ -15,9 +16,9 @@ export default function Hero() {
             tài khoản.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href="/register" className="ui-btn ui-btn-primary">
-              Bắt đầu ngay hôm nay
-            </Link>
+            <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary">
+              Nhận tư vấn lộ trình
+            </a>
             <Link href="/#khoa-hoc" className="ui-btn border-white/40 text-white hover:border-white hover:bg-white/10">
               Xem khóa học và học phí
             </Link>

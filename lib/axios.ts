@@ -42,7 +42,6 @@ api.interceptors.response.use(
     // Do not intercept refresh or login requests to avoid infinite loops
     if (
       originalRequest.url?.includes("/auth/login") ||
-      originalRequest.url?.includes("/auth/google") ||
       originalRequest.url?.includes("/auth/refresh")
     ) {
       return Promise.reject(error);

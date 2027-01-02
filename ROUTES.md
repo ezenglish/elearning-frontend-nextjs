@@ -10,11 +10,11 @@ Tài liệu này mô tả toàn bộ cấu trúc route thực tế được tri�
 
 ## 1. Route Inventory Overview
 
-Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
+Total Implemented Routes: **47 routes** (verified via `app/**/page.tsx` scan).
 
 ### Categorized Summary:
 - **Public & Marketing (1):** Landing page (`/`).
-- **Authentication & User Profile (6):** `/login`, `/register`, `/forgot-password`, `/reset-password`, `/profile`, `/change-password`.
+- **Authentication & User Profile (5):** `/login`, `/forgot-password`, `/reset-password`, `/profile`, `/change-password`.
 - **Student Dashboard & Learning (21):**
   - General: `/dashboard/student`, `/dashboard/[...slug]` (fallback)
   - Flashcards: `/dashboard/student/flashcards`, `/dashboard/student/flashcards/[setId]`, `/learn`, `/match`, `/progress`, `/study`, `/test`, `/write`
@@ -40,8 +40,7 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 | Route Path | Category | Role Access | Implementation Status | Description |
 |---|---|---|---|---|
 | `/` | Public | All | `IMPLEMENTED` | Landing page, Hero, Courses, Features, Testimonials, FAQ |
-| `/login` | Auth | Public / Guest | `IMPLEMENTED` | User authentication via email/password or Google OAuth |
-| `/register` | Auth | Public / Guest | `IMPLEMENTED` | New student account registration |
+| `/login` | Auth | Public / Guest | `IMPLEMENTED` | User authentication via email/password; accounts are created by an admin |
 | `/forgot-password` | Auth | Public / Guest | `IMPLEMENTED` | Password reset request |
 | `/reset-password` | Auth | Public / Guest | `IMPLEMENTED` | Reset password confirmation |
 | `/change-password` | Auth | Authenticated | `IMPLEMENTED` | Account password update |

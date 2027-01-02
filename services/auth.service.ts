@@ -13,17 +13,6 @@ export const authService = {
     return res.data;
   },
 
-  /** The account name is the e-mail address, as with Google sign-in. */
-  register: async (payload: { full_name: string; email: string; password: string }): Promise<LoginResponse> => {
-    const res = await api.post("/auth/register", { ...payload, username: payload.email.slice(0, 50) });
-    return res.data;
-  },
-
-  googleLogin: async (idToken: string): Promise<LoginResponse> => {
-    const res = await api.post("/auth/google", { idToken });
-    return res.data;
-  },
-
   logout: async () => {
     await api.post("/auth/logout");
   },

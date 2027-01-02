@@ -3,7 +3,6 @@ import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import GoogleProvider from "@/components/providers/GoogleProvider";
 import { ToastProvider } from "@/components/ui/toast";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 
@@ -42,17 +41,15 @@ export default function RootLayout({
       className={`${beVietnamPro.variable} ${lora.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <GoogleProvider>
-          <ToastProvider>
-            <ConfirmProvider>
-              <Navbar />
+        <ToastProvider>
+          <ConfirmProvider>
+            <Navbar />
 
-              <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+            <main id="noi-dung" tabIndex={-1} className="flex-1 outline-none">{children}</main>
 
-              <Footer />
-            </ConfirmProvider>
-          </ToastProvider>
-        </GoogleProvider>
+            <Footer />
+          </ConfirmProvider>
+        </ToastProvider>
       </body>
     </html>
   );

@@ -19,7 +19,6 @@ const columns = [
     links: [
       { label: "Nhắn tư vấn qua Facebook", href: CONTACT_URL },
       { label: "Đăng nhập", href: "/login" },
-      { label: "Tạo tài khoản", href: "/register" },
     ],
   },
 ];

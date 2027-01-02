@@ -107,20 +107,12 @@ export default function Navbar() {
 
         <div className="flex items-center gap-3">
           {!isAuthed ? (
-            <>
-              <Link
-                href="/login"
-                className="ui-btn ui-btn-outline !h-11 max-sm:!hidden"
-              >
-                Đăng nhập
-              </Link>
-              <Link
-                href="/register"
-                className="ui-btn ui-btn-primary !h-11 max-sm:!px-3.5 max-sm:!text-sm"
-              >
-                Đăng ký
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className="ui-btn ui-btn-primary !h-11 max-sm:!px-3.5 max-sm:!text-sm"
+            >
+              Đăng nhập
+            </Link>
           ) : (
             <>
               {/* Notification Center bell */}
@@ -162,15 +154,6 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {!isAuthed ? (
-              <Link
-                href="/login"
-                onClick={() => setMenuOpen(false)}
-                className="ui-btn ui-btn-outline mt-2 sm:!hidden"
-              >
-                Đăng nhập
-              </Link>
-            ) : null}
           </div>
         </div>
       ) : null}

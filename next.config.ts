@@ -5,18 +5,17 @@ const isDev = process.env.NODE_ENV === "development";
 /** Lessons load pictures and sound from storage and from links teachers paste, so those allow any https site. */
 function contentSecurityPolicy() {
   const api = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : "";
-  const google = "https://accounts.google.com/gsi/";
   return [
     "default-src 'self'",
     // Next.js puts inline scripts in every page; React needs eval in development only.
-    `script-src 'self' 'unsafe-inline' ${google}client${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'unsafe-inline' ${google}style`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "font-src 'self' data:",
     // The storage hosts are for downloading class files.
-    `connect-src 'self' ${api} ${google} https://*.r2.cloudflarestorage.com https://*.r2.dev${isDev ? " ws:" : ""}`,
-    `frame-src ${google}`,
+    `connect-src 'self' ${api} https://*.r2.cloudflarestorage.com https://*.r2.dev${isDev ? " ws:" : ""}`,
+    "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -46,6 +45,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Accounts are created by the center; old links still point here.
+      {
+        source: "/register",
+        destination: "/login",
+        permanent: false,
+      },
       {
         source: "/schedule",
         destination: "/dashboard/student/schedule",

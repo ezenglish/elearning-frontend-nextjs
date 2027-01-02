@@ -1,7 +1,6 @@
 /** Pages without the public header and footer, besides the dashboards. */
 export const ACCOUNT_ROUTES = [
   "/login",
-  "/register",
   "/forgot-password",
   "/reset-password",
   "/profile",

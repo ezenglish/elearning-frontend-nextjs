@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { CONTACT_URL } from "@/constants/contact";
 import type { Tone } from "@/constants/tones";
@@ -13,8 +12,6 @@ type ToeicPlan = {
   note?: string;
   badge?: string;
   cta: string;
-  /** Opens the advisor page instead of registration. */
-  contact?: boolean;
   highlight?: boolean;
   /** Learning order, shown as numbered steps. */
   stages?: string[];
@@ -47,7 +44,6 @@ const plans: ToeicPlan[] = [
     price: "4.500.000đ",
     note: "Giảng viên theo sát 1-1, tối ưu tốc độ tiến bộ theo điểm mục tiêu.",
     cta: "Tư vấn ngay",
-    contact: true,
     features: [
       "Phương pháp giải nhanh theo từng dạng bài",
       "Chữa đề chuyên sâu, tăng tốc độ làm bài",
@@ -138,15 +134,9 @@ export default function Pricing() {
                   ))}
                 </ul>
 
-                {plan.contact ? (
-                  <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className={ctaClass}>
-                    {plan.cta}
-                  </a>
-                ) : (
-                  <Link href="/register" className={ctaClass}>
-                    {plan.cta}
-                  </Link>
-                )}
+                <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className={ctaClass}>
+                  {plan.cta}
+                </a>
               </article>
             );
           })}

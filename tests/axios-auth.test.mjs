@@ -68,13 +68,11 @@ assert.strictEqual(config2.headers?.Authorization, undefined);
 function isExcludedUrl(url) {
   return (
     url?.includes("/auth/login") ||
-    url?.includes("/auth/google") ||
     url?.includes("/auth/refresh")
   );
 }
 
 assert.strictEqual(isExcludedUrl("/auth/login"), true);
-assert.strictEqual(isExcludedUrl("/auth/google"), true);
 assert.strictEqual(isExcludedUrl("/auth/refresh"), true);
 assert.strictEqual(isExcludedUrl("/users/profile"), false);
 

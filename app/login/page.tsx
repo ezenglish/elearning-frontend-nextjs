@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthInput from "@/components/auth/AuthInput";
-import SocialLogin from "@/components/auth/SocialLogin";
 import AuthCentered from "@/components/auth/AuthCentered";
 import { authService } from "@/services/auth.service"; 
 import FormError from "@/components/auth/FormError";
@@ -13,6 +12,7 @@ import { notify } from "@/lib/notify";
 import { afterLoginUrl } from "@/lib/login-redirect";
 import { storage } from "@/lib/storage";
 import { useHydrated } from "@/hooks/useHydrated";
+import { CONTACT_URL } from "@/constants/contact";
 
 type LoginForm = {
   email: string;
@@ -89,9 +89,9 @@ export default function LoginPage() {
       footer={
         <>
           Chưa có tài khoản?{" "}
-          <Link href="/register" className="font-bold text-primary-hover hover:underline">
-            Đăng ký ngay
-          </Link>
+          <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-primary-hover hover:underline">
+            Liên hệ trung tâm
+          </a>
         </>
       }
     >
@@ -177,9 +177,6 @@ export default function LoginPage() {
             {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
         </form>
-
-        <SocialLogin />
-
     </AuthCentered>
   );
 }
