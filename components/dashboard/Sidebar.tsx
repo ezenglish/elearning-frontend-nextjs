@@ -3,16 +3,23 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Settings, User, X } from "lucide-react";
+import { Bug, LogOut, Settings, User, X } from "lucide-react";
 import { logout } from "@/lib/logout";
 import BrandLogo from "@/components/BrandLogo";
+import { bugReportHref } from "@/constants/routes";
+import type { Tone } from "@/constants/tones";
+import type { Permission } from "@/lib/permissions";
 
 export type SidebarItem = {
   label: string;
   href: string;
   icon?: React.ReactNode;
+  /** Colour of the icon; grey without one. */
+  tone?: Tone;
   group?: string;
   exact?: boolean;
+  /** Who sees the item and its pages. "admin": the admin role only. */
+  permission?: Permission | "admin";
 };
 
 type SidebarProps = {
@@ -38,7 +45,7 @@ function isSidebarItemActive(
     return pathname === itemPath && activeHash === `#${itemHash}`;
   }
   if (item.exact || EXACT_ROOT_PATHS.has(itemPath)) {
-    return pathname === itemPath && (!activeHash || itemPath !== "/dashboard/admin");
+    return pathname === itemPath;
   }
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
@@ -147,9 +154,10 @@ export default function Sidebar({
                       }`}
                     >
                       <span
+                        data-tone={item.tone}
                         className={`shrink-0 ${
-                          isActive
-                            ? "text-primary"
+                          isActive || item.tone
+                            ? "text-tone"
                             : "text-[var(--nav-icon)] group-hover:text-[var(--color-heading)]"
                         }`}
                       >
@@ -192,6 +200,17 @@ export default function Sidebar({
           >
             <Settings className="h-4 w-4 shrink-0" />
             <span className="flex-1 truncate">Đổi mật khẩu</span>
+          </Link>
+          <Link
+            href={bugReportHref(pathname)}
+            aria-current={pathname.startsWith("/dashboard/bug-reports") ? "page" : undefined}
+            onClick={onNavigate}
+            className={`nav-item-base ${
+              pathname.startsWith("/dashboard/bug-reports") ? "nav-item-active" : "nav-item-inactive"
+            }`}
+          >
+            <Bug className="h-4 w-4 shrink-0" />
+            <span className="flex-1 truncate">Báo lỗi</span>
           </Link>
           <button
             type="button"

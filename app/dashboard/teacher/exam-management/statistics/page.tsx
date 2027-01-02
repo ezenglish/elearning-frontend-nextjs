@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/lib/api-error";
 import api from "@/lib/axios";
+import { TONES, partTone } from "@/constants/tones";
+import { ChartNoAxesColumn, ClipboardList, Target, TrendingDown, TrendingUp, Users } from "lucide-react";
 
 type Book = { book_id: string; title: string };
 type Test = { test_id: string; title: string };
@@ -193,10 +195,10 @@ export default function ExamStatisticsPage() {
         <TabsContent value="book" className="!mt-6 space-y-6">
           {bookSelect("Chọn bộ đề")}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-            <StatCard label="Tổng lượt làm bài" value={String(bookStats?.total_attempts ?? 0)} />
-            <StatCard label="Số học viên" value={String(bookStats?.students ?? 0)} />
-            <StatCard label="Điểm trung bình" value={score(bookStats?.average_score)} />
-            <StatCard label="Điểm cao nhất" value={score(bookStats?.highest_score)} />
+            <StatCard icon={ClipboardList} label="Tổng lượt làm bài" value={String(bookStats?.total_attempts ?? 0)} />
+            <StatCard icon={Users} tone={TONES.people} label="Số học viên" value={String(bookStats?.students ?? 0)} />
+            <StatCard icon={ChartNoAxesColumn} tone="violet" label="Điểm trung bình" value={score(bookStats?.average_score)} />
+            <StatCard icon={TrendingUp} tone="orange" label="Điểm cao nhất" value={score(bookStats?.highest_score)} />
           </div>
         </TabsContent>
 
@@ -208,10 +210,12 @@ export default function ExamStatisticsPage() {
           {testId ? (
             <>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
-                <StatCard label="Điểm trung bình" value={score(testStats?.average_score)} />
-                <StatCard label="Điểm cao nhất" value={score(testStats?.highest_score)} />
-                <StatCard label="Điểm thấp nhất" value={score(testStats?.lowest_score)} />
+                <StatCard icon={ChartNoAxesColumn} tone="violet" label="Điểm trung bình" value={score(testStats?.average_score)} />
+                <StatCard icon={TrendingUp} tone="orange" label="Điểm cao nhất" value={score(testStats?.highest_score)} />
+                <StatCard icon={TrendingDown} tone="cyan" label="Điểm thấp nhất" value={score(testStats?.lowest_score)} />
                 <StatCard
+                  icon={Target}
+                  tone="green"
                   label="Tỉ lệ đạt"
                   value={testStats?.pass_rate == null ? "Chưa có" : `${testStats.pass_rate}%`}
                   hint="Từ 450 điểm trở lên"
@@ -224,7 +228,7 @@ export default function ExamStatisticsPage() {
                 ) : (
                   <ul className="mt-5 space-y-4">
                     {parts.map((item) => (
-                      <li key={item.part} className="flex items-center gap-4 text-sm">
+                      <li key={item.part} data-tone={partTone(item.part)} className="flex items-center gap-4 text-sm">
                         <span className="w-14 shrink-0 font-semibold text-slate-900">Part {item.part}</span>
                         <Progress
                           value={item.correct_rate}

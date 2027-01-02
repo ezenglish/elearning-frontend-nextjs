@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ClipboardCheck } from "lucide-react";
+import { SlidingThumb } from "@/components/ui/SlidingThumb";
 import FullscreenModal from "@/components/ui/FullscreenModal";
 import { useFullscreenModal } from "@/hooks/useFullscreenModal";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -76,14 +77,14 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
 
   return (
     <FullscreenModal
-      width={820}
+      width={700}
       title="Điểm danh"
       subtitle={`Buổi ${session.orderIndex}, ${new Date(session.sessionDate).toLocaleDateString("vi-VN")}${students?.length ? `. Có mặt ${presentCount}/${students.length} học viên` : ""}`}
       icon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
       onClose={onClose}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="px-6 pb-6 pt-1">
+        <div className="px-5 pb-5 pt-1">
           {error ? (
             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {error}
@@ -104,8 +105,9 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
                     <div
                       role="group"
                       aria-label={`Điểm danh ${student.fullName}`}
-                      className="flex w-fit gap-1 rounded-xl bg-[#E9EEF5] p-1"
+                      className="relative isolate flex w-fit gap-1 rounded-xl bg-[#E9EEF5] p-1"
                     >
+                      <SlidingThumb />
                       {[
                         { value: true, label: "Có mặt", tone: "text-emerald-700" },
                         { value: false, label: "Vắng", tone: "text-red-700" },
@@ -142,7 +144,7 @@ export default function AttendanceModal({ session, onClose }: AttendanceModalPro
       </div>
 
       <div className="shrink-0 border-t border-border">
-        <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 px-5 py-3 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onClose}

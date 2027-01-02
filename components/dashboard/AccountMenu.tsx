@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { BookOpen, ChevronDown, House, KeyRound, LogOut, User } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { BookOpen, Bug, ChevronDown, House, KeyRound, LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { bugReportHref } from "@/constants/routes";
 import { getDisplayName, getInitials } from "@/lib/user-display";
 import { logout } from "@/lib/logout";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
@@ -29,6 +30,7 @@ export default function AccountMenu({
   coursesHref?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user } = useAuthSnapshot();
   const name = getDisplayName(user) || "Tài khoản";
 
@@ -81,6 +83,12 @@ export default function AccountMenu({
           <Link href="/change-password">
             <KeyRound className="h-4.5 w-4.5" aria-hidden="true" />
             Đổi mật khẩu
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href={bugReportHref(pathname)}>
+            <Bug className="h-4.5 w-4.5" aria-hidden="true" />
+            Báo lỗi
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator className="my-1 bg-border" />

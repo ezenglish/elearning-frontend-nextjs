@@ -7,6 +7,8 @@ import StatCard from "@/components/dashboard/StatCard";
 import TeacherCourseList from "@/components/teacher/TeacherCourseList";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { TEACHER_ROUTES } from "@/constants/routes";
+import { CalendarDays, ClipboardCheck, NotebookPen, Users } from "lucide-react";
+import { TONES } from "@/constants/tones";
 import { useApiData } from "@/hooks/useApiData";
 import { useAuthSnapshot } from "@/lib/useAuthSnapshot";
 import { getDisplayName } from "@/lib/user-display";
@@ -52,7 +54,7 @@ function NextSession({ session }: { session: ScheduleSession }) {
     <section className="flex flex-col gap-5 rounded-[1.25rem] bg-blue-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
       <div className="min-w-0">
         <p className="text-blue-100">Buổi dạy tiếp theo</p>
-        <h2 className="mt-1 break-words text-2xl font-bold sm:text-[1.75rem] sm:leading-9">
+        <h2 className="mt-1 break-words text-2xl font-bold sm:text-[1.5rem] sm:leading-8">
           {session.class_info.class_name}, {formatTime(session.start_time)} {dayName(session.session_date)}
         </h2>
         <p className="mt-1 text-blue-100">
@@ -97,16 +99,27 @@ export default function TeacherDashboardPage() {
 
         <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
           <StatCard
+            icon={CalendarDays}
+            tone={TONES.class}
             label="Buổi dạy hôm nay"
             value={today.data ? String(today.data.filter((s) => !isCancelled(s)).length) : "–"}
           />
-          <StatCard label="Học viên đang học" value={String(studentCount ?? "–")} />
           <StatCard
+            icon={Users}
+            tone={TONES.people}
+            label="Học viên đang học"
+            value={String(studentCount ?? "–")}
+          />
+          <StatCard
+            icon={ClipboardCheck}
+            tone={TONES.review}
             label="Buổi chưa điểm danh"
             value={String(overview.data?.unmarkedSessions ?? "–")}
             hint="Các buổi đã qua"
           />
           <StatCard
+            icon={NotebookPen}
+            tone={TONES.homework}
             label="Bài tập đã nộp"
             value={String(overview.data?.submissionsLast7Days ?? "–")}
             hint="Trong 7 ngày qua"

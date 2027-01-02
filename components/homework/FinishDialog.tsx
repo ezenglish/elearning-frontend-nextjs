@@ -73,7 +73,7 @@ export default function FinishDialog({
             <button
               type="button"
               onClick={onConfirmSubmit}
-              className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+              className="ui-btn ui-btn-success h-auto flex-1 rounded-xl px-4 py-2.5 text-sm font-medium"
             >
               Thử nộp lại
             </button>
@@ -112,7 +112,7 @@ export default function FinishDialog({
             <button
               type="button"
               onClick={onConfirmSubmit}
-              className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+              className="ui-btn ui-btn-success h-auto flex-1 rounded-xl px-4 py-2.5 text-sm font-medium"
             >
               Nộp bài
             </button>

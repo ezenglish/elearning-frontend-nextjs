@@ -8,6 +8,8 @@ import StatCard from "@/components/dashboard/StatCard";
 import { ScoreChart } from "@/components/practice/ScoreChart";
 import { TEACHER_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
 import { TEACHER_ROUTES } from "@/constants/routes";
+import { TONES } from "@/constants/tones";
+import { CalendarCheck, ChartNoAxesColumn, ClipboardList, NotebookPen } from "lucide-react";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDateTime } from "@/lib/attempt-label";
 import { formatDay } from "@/lib/day";
@@ -64,11 +66,15 @@ function Profile({ data }: { data: StudentReport }) {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
         <StatCard
+          icon={CalendarCheck}
+          tone={TONES.people}
           label="Chuyên cần"
           value={summary.markedSessions ? `${summary.attendedSessions}/${summary.markedSessions}` : "–"}
           hint={summary.markedSessions ? "Số buổi có mặt / đã điểm danh" : "Chưa có buổi nào được điểm danh"}
         />
         <StatCard
+          icon={NotebookPen}
+          tone={TONES.homework}
           label="Bài tập đã nộp"
           value={summary.homeworkAssigned ? `${summary.homeworkSubmitted}/${summary.homeworkAssigned}` : "–"}
           hint={
@@ -80,11 +86,15 @@ function Profile({ data }: { data: StudentReport }) {
           }
         />
         <StatCard
+          icon={ChartNoAxesColumn}
+          tone={TONES.homework}
           label="Điểm bài tập trung bình"
           value={summary.homeworkAverage !== null ? String(summary.homeworkAverage) : "–"}
           hint={summary.homeworkAverage !== null ? "Lần nộp chính thức, thang 100" : "Chưa nộp bài nào"}
         />
         <StatCard
+          icon={ClipboardList}
+          tone={TONES.exam}
           label="Thi thử gần nhất"
           value={summary.lastExamScore !== null ? String(summary.lastExamScore) : "–"}
           hint={

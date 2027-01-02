@@ -8,6 +8,12 @@ export const ACCOUNT_ROUTES = [
   "/change-password",
 ];
 
+/** Where a user reports a problem; `from` is the page they were on. */
+export const bugReportHref = (from: string | null) =>
+  from && !from.startsWith("/dashboard/bug-reports")
+    ? `/dashboard/bug-reports?from=${encodeURIComponent(from)}`
+    : "/dashboard/bug-reports";
+
 export const TEACHER_ROUTES = {
   CLASS: (classId: string) => `/dashboard/teacher/classes/${classId}`,
   STUDENT: (classId: string, studentId: string) =>

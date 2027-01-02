@@ -57,7 +57,7 @@ export function AddTestDialog({
       title={`Thêm test vào ${bookTitle}`}
       description="Test mới thuộc riêng bộ đề này. Bạn nhập câu hỏi sau khi tạo."
       icon={Plus}
-      width={520}
+      width={440}
       onClose={onClose}
       footer={
         <>
@@ -70,7 +70,7 @@ export function AddTestDialog({
         </>
       }
     >
-      <form id="test-form" onSubmit={submit} className="space-y-5">
+      <form id="test-form" onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Số thứ tự" required>
             <Input type="number" min="1" required value={testNo} onChange={(event) => setTestNo(event.target.value)} />
@@ -210,7 +210,7 @@ export function ImportZipDialog({
         test ? ` Trong Excel, test_no phải là ${test.test_no}.` : ""
       }`}
       icon={FileArchive}
-      width={520}
+      width={440}
       onClose={() => !uploading && onClose()}
       footer={
         done ? (

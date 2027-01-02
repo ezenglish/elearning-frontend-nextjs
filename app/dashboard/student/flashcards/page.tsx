@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronRight, NotebookText, Plus, Search } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
+import NotebookNameDialog from "@/components/flashcards/NotebookNameDialog";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { flashcardService } from "@/services/flashcard";
+import { vocabularyService, type WordNotebook } from "@/services/vocabulary.service";
 import { StudySet, StudyStatistics } from "@/types/flashcard";
 
 type SortBy = "newest" | "title" | "terms-desc" | "terms-asc";
@@ -43,6 +46,8 @@ export default function StudentFlashcardsPage() {
   const [loadError, setLoadError] = useState("");
   const [statsError, setStatsError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [notebooks, setNotebooks] = useState<WordNotebook[]>([]);
+  const [addingNotebook, setAddingNotebook] = useState(false);
 
   const loadStatistics = useCallback(async () => {
     try {
@@ -60,6 +65,13 @@ export default function StudentFlashcardsPage() {
   useEffect(() => {
     loadStatistics();
   }, [loadStatistics]);
+
+  useEffect(() => {
+    vocabularyService
+      .getNotebooks()
+      .then(setNotebooks)
+      .catch((error) => console.error("Failed to load the word notebooks", error));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,12 +133,13 @@ export default function StudentFlashcardsPage() {
             <h2 className="text-blue-100">Đang học</h2>
             {continueLearning ? (
               <>
-                <p className="text-[1.75rem] font-bold leading-9">{continueLearning.title}</p>
+                <p className="text-[1.5rem] font-bold leading-8">{continueLearning.title}</p>
                 {continueLearning.description ? (
                   <p className="text-blue-100">{continueLearning.description}</p>
                 ) : null}
                 <div className="mt-5 flex items-center gap-3">
                   <Progress
+                    data-tone={TONES.words}
                     value={getProgress(continueLearning)}
                     aria-label={`Tiến độ ${continueLearning.title}`}
                     className="bg-white/20"
@@ -171,6 +184,55 @@ export default function StudentFlashcardsPage() {
             )}
           </div>
         </section>
+
+        <section className="soft-card p-5 sm:p-6" data-tone={TONES.words}>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-bold text-slate-900">Sổ từ vựng của tôi</h2>
+            <button type="button" className="ui-btn ui-btn-outline shrink-0" onClick={() => setAddingNotebook(true)}>
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Tạo sổ
+            </button>
+          </div>
+          {notebooks.length ? (
+            <ul className="mt-3 grid max-h-96 gap-3 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+              {notebooks.map((notebook) => (
+                <li key={notebook.study_set_id}>
+                  <Link
+                    href={`/dashboard/student/flashcards/${notebook.study_set_id}`}
+                    className="group flex h-full items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tone-soft text-tone">
+                      <NotebookText className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-bold text-slate-900 group-hover:text-primary-hover">
+                        {notebook.title}
+                      </span>
+                      <span className="block text-sm text-slate-600">{notebook.total_terms ?? 0} từ</span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-slate-600">
+              Khi luyện tập hoặc xem lại bài, bấm vào một từ tiếng Anh, chọn “Dịch” rồi “Lưu vào Sổ từ vựng”. Mỗi đề có
+              thể có một sổ riêng, hoặc bạn tự đặt tên.
+            </p>
+          )}
+        </section>
+        {addingNotebook && (
+          <NotebookNameDialog
+            title="Tạo sổ từ vựng"
+            submitLabel="Tạo sổ"
+            onClose={() => setAddingNotebook(false)}
+            onSubmit={async (name) => {
+              const added = await vocabularyService.createNotebook(name);
+              setNotebooks((now) => [added, ...now]);
+            }}
+          />
+        )}
 
         {recentlyStudied.length ? (
           <section className="soft-card p-5 sm:p-6">
@@ -242,7 +304,7 @@ export default function StudentFlashcardsPage() {
               {filteredSets.map((set) => {
                 const progress = getProgress(set);
                 return (
-                  <li key={set.study_set_id}>
+                  <li key={set.study_set_id} data-tone={TONES.words}>
                     <Link
                       href={`/dashboard/student/flashcards/${set.study_set_id}`}
                       className="soft-card group flex h-full flex-col p-5 transition-colors hover:border-primary"
@@ -253,8 +315,9 @@ export default function StudentFlashcardsPage() {
                       <p className="mt-1 line-clamp-2 text-sm text-slate-600">
                         {set.description || "Không có mô tả"}
                       </p>
-                      <p className="mt-3 text-sm text-slate-600">
-                        {set.total_terms} từ, tạo bởi {getAuthor(set)}
+                      <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-600">
+                        <span className="ui-badge bg-tone-soft text-tone">{set.total_terms} từ</span>
+                        Tạo bởi {getAuthor(set)}
                       </p>
                       <div className="mt-auto pt-4">
                         <div className="mb-1.5 flex justify-between text-sm text-slate-600">

@@ -29,7 +29,7 @@ export default function FullscreenModal({
   onClose,
   closing = false,
   tone = "blue",
-  width = 560,
+  width = 500,
   children,
 }: FullscreenModalProps) {
   const titleId = useId();
@@ -48,13 +48,13 @@ export default function FullscreenModal({
         aria-labelledby={titleId}
         className={`${
           closing ? "animate-modal-panel-out" : "animate-modal-panel"
-        } flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl`}
+        } dialog-panel flex max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(calc(100dvh-4rem),42rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}
         style={{ maxWidth: width }}
       >
-        <header className="relative flex shrink-0 items-start gap-3.5 px-6 pb-4 pr-16 pt-6">
+        <header className="relative flex shrink-0 items-start gap-3 px-5 pb-3 pr-14 pt-5">
           {icon ? (
             <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                 tone === "red" ? "bg-red-100 text-red-700" : "bg-primary-light text-primary-hover"
               }`}
             >

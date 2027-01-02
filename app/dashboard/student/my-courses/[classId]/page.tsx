@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { studentService } from "@/services/student.service";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import Link from "next/link";
 import { Calendar, Check, ChevronRight, Video } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
@@ -198,10 +199,10 @@ export default function ClassDetailPage() {
           <aside className="space-y-5">
             <section className="soft-card p-5 sm:p-6">
               <h2 className="text-lg font-bold text-slate-900">Tiến độ</h2>
-              <p className="mb-3 mt-3 text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">
+              <p className="mb-3 mt-3 text-[1.25rem] font-bold leading-7 tabular-nums text-slate-900">
                 {classDetail.progress.completed}/{classDetail.progress.total} buổi
               </p>
-              <Progress value={classDetail.progress.percent} aria-label="Tiến độ lớp học" />
+              <Progress data-tone={TONES.class} value={classDetail.progress.percent} aria-label="Tiến độ lớp học" />
             </section>
             <section className="soft-card p-5 sm:p-6">
               <h2 className="text-lg font-bold text-slate-900">Thông tin lớp</h2>

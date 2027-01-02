@@ -13,6 +13,9 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { teacherService } from "@/services/teacher.service";
 import { ScheduleSession } from "@/types/session.type";
 
+/** Times come as "1970-01-01T19:00:00Z" and are already local. An extra session may have no end. */
+const clock = (value: string | null) => /\d{2}:\d{2}/.exec(value ?? "")?.[0];
+
 export default function TeacherScheduleOverviewPage() {
   const router = useRouter();
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -54,25 +57,12 @@ export default function TeacherScheduleOverviewPage() {
   const filteredEvents = useMemo(() => {
     return scheduleData
       .map(s => {
-        let startStr = s.start_time;
-        if (startStr.startsWith('1970-01-01T')) {
-          startStr = startStr.replace('1970-01-01T', '');
-        }
-        
-        let endStr = s.end_time;
-        if (endStr.startsWith('1970-01-01T')) {
-          endStr = endStr.replace('1970-01-01T', '');
-        }
-
-        const startDt = new Date(`1970-01-01T${startStr.replace('Z', '')}`);
-        const endDt = new Date(`1970-01-01T${endStr.replace('Z', '')}`);
-        
         return {
           id: s.session_id,
           classId: s.class_info.class_id,
           date: s.session_date.split("T")[0],
-          startTime: isNaN(startDt.getHours()) ? "00:00" : `${startDt.getHours().toString().padStart(2, '0')}:${startDt.getMinutes().toString().padStart(2, '0')}`,
-          endTime: isNaN(endDt.getHours()) ? "00:00" : `${endDt.getHours().toString().padStart(2, '0')}:${endDt.getMinutes().toString().padStart(2, '0')}`,
+          startTime: clock(s.start_time) ?? "00:00",
+          endTime: clock(s.end_time),
           type: s.session_type === "NORMAL" ? "Chính thức" : "Bổ trợ",
           className: s.class_info.class_name,
           course: s.class_info.course_title,

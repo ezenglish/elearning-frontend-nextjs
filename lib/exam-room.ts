@@ -78,6 +78,48 @@ export const groupHasTranslation = (group: QuestionGroupResponse) =>
       question.options.some((option) => option.option_text_vi)
   );
 
+/** Parts whose text can hold the sentence that proves an answer. */
+export const groupCanProve = (group: RoomGroup) =>
+  [3, 4, 6, 7].includes(group.part_no) && Boolean(group.transcript || group.passage_text);
+
+/**
+ * The recorded directions of the Listening test: 0 opens the test, 1 to 4 open their part.
+ * The files are public/audio/directions/D0.mp3 to D4.mp3.
+ */
+export const DIRECTIONS: Record<number, { title: string; text: string }> = {
+  0: {
+    title: "Listening Test",
+    text: "Bài nghe gồm 4 phần và kéo dài khoảng 45 phút. Mỗi đoạn ghi âm chỉ phát một lần.",
+  },
+  1: {
+    title: "Part 1",
+    text: "Nhìn tranh, nghe bốn câu và chọn câu tả đúng tranh nhất. Các câu này không in trong đề.",
+  },
+  2: {
+    title: "Part 2",
+    text: "Nghe một câu hỏi hoặc câu nói và ba câu đáp, rồi chọn câu đáp hợp nhất. Các câu này không in trong đề.",
+  },
+  3: {
+    title: "Part 3",
+    text: "Nghe hội thoại giữa hai hoặc ba người. Mỗi hội thoại có ba câu hỏi, chọn đáp án đúng nhất cho từng câu.",
+  },
+  4: {
+    title: "Part 4",
+    text: "Nghe bài nói của một người. Mỗi bài có ba câu hỏi, chọn đáp án đúng nhất cho từng câu.",
+  },
+};
+
+/** The directions to play before the group at `index` in an exam, or null. `heard` lists those already played. */
+export function directionBefore(groups: RoomGroup[], index: number, heard: number[]): number | null {
+  const part = groups[index]?.part_no;
+  if (!part || !isListening(part) || groups[index - 1]?.part_no === part) return null;
+  // Without recordings the student reads at their own pace.
+  if (!groups.some((group) => group.part_no === part && group.audio_url)) return null;
+  const wholeTest = [1, 2, 3, 4].every((no) => groups.some((group) => group.part_no === no));
+  const due = part === 1 && wholeTest ? [0, 1] : [part];
+  return due.find((no) => !heard.includes(no)) ?? null;
+}
+
 /** The part with the lowest accuracy, if any part has a mistake or a blank. */
 export function weakestPart(parts: PracticeResult["parts"]) {
   const open = parts.filter((part) => part.total > 0 && part.accuracy < 100);

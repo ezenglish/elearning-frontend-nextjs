@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { storage } from "@/lib/storage";
 import { logout } from "@/lib/logout";
+import { canOpen } from "@/lib/permissions";
+import { homeHref } from "@/constants/dashboard-nav";
 import { ACCOUNT_ROUTES } from "@/constants/routes";
+import type { AuthUser } from "@/types/auth.type";
 import BrandLogo from "@/components/BrandLogo";
 import UserDropdown from "@/components/navbar/UserDropdown";
 import NotificationBell from "@/components/notifications/NotificationBell";
@@ -17,20 +20,6 @@ const navLinks = [
   { label: "Hỏi đáp", href: "/#faq" },
   { label: "Liên hệ", href: "/#lien-he" },
 ];
-
-function normalizeRole(role: unknown): string {
-  return typeof role === "string" ? role.trim().toLowerCase() : "";
-}
-
-function extractRoles(user: unknown): string[] {
-  if (!user || typeof user !== "object") return [];
-  const u = user as { roles?: unknown[]; role?: unknown };
-  const fromRoles = Array.isArray(u.roles)
-    ? u.roles.map((r) => normalizeRole(r)).filter(Boolean)
-    : [];
-  const fallback = normalizeRole(u.role);
-  return fromRoles.length ? fromRoles : fallback ? [fallback] : [];
-}
 
 function displayName(user: unknown): string {
   if (!user || typeof user !== "object") return "";
@@ -45,7 +34,7 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<unknown>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -69,7 +58,6 @@ export default function Navbar() {
 
   const isAuthed = Boolean(token);
   const userLabel = displayName(user);
-  const roles = extractRoles(user);
 
   // Ẩn Global Navbar khi đang ở trang dashboard hoặc teacher
   const isDashboardRoute =
@@ -83,16 +71,8 @@ export default function Navbar() {
   const isAccount = ACCOUNT_ROUTES.includes(pathname ?? "");
   const shouldHideNavbar = isOnPracticeTest || isDashboardRoute || isHomework || isAccount;
 
-  const dashboardHref = useMemo(() => {
-    if (roles.includes("admin")) return "/dashboard/admin";
-    if (roles.includes("teacher")) return "/dashboard/teacher";
-    if (roles.includes("student")) return "/dashboard/student";
-    return "/";
-  }, [roles]);
-
-  const myCoursesHref = roles.includes("student")
-    ? "/dashboard/student/my-courses"
-    : undefined;
+  const dashboardHref = homeHref(user);
+  const myCoursesHref = canOpen(user, "student") ? "/dashboard/student/my-courses" : undefined;
 
   const onLogout = () => {
     logout();
@@ -106,6 +86,12 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white">
+      <a
+        href="#noi-dung"
+        className="ui-btn ui-btn-primary sr-only focus-visible:not-sr-only focus-visible:!absolute focus-visible:left-4 focus-visible:top-3 focus-visible:z-10 focus-visible:!inline-flex focus-visible:!h-12 focus-visible:!px-5"
+      >
+        Bỏ qua menu, tới nội dung
+      </a>
       <nav className="section-container flex h-18 items-center justify-between">
         <Link href="/" className="shrink-0 rounded-lg">
           <BrandLogo className="h-14" />
@@ -124,13 +110,13 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="ui-btn ui-btn-outline max-sm:!hidden"
+                className="ui-btn ui-btn-outline !h-11 max-sm:!hidden"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/register"
-                className="ui-btn ui-btn-primary max-sm:!h-10 max-sm:!px-3.5 max-sm:!text-sm"
+                className="ui-btn ui-btn-primary !h-11 max-sm:!px-3.5 max-sm:!text-sm"
               >
                 Đăng ký
               </Link>

@@ -109,7 +109,7 @@ export default function ProgressPage({ params }: PageProps) {
             ].map(([label, value]) => (
               <div key={label} className="soft-card p-5">
                 <p className="text-sm text-slate-600">{label}</p>
-                <p className="mt-1 text-[1.75rem] font-bold leading-9 tabular-nums text-slate-900">{value}</p>
+                <p className="mt-1 text-[1.5rem] font-bold leading-8 tabular-nums text-slate-900">{value}</p>
               </div>
             ))}
           </div>

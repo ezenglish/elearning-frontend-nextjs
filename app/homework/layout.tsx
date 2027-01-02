@@ -1,5 +1,9 @@
 import RequireAuth from "@/components/auth/RequireAuth";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <RequireAuth>{children}</RequireAuth>;
+  return (
+    <div className="exam-font">
+      <RequireAuth>{children}</RequireAuth>
+    </div>
+  );
 }

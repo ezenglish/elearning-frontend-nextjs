@@ -8,7 +8,8 @@ export default function BrandLogo({ className = "h-12" }: { className?: string }
       alt="Easy English"
       width={734}
       height={298}
-      priority
+      sizes="160px"
+      loading="eager"
       className={`w-auto object-contain ${className}`}
     />
   );

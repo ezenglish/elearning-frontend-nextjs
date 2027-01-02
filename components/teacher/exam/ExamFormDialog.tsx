@@ -74,7 +74,7 @@ export default function ExamFormDialog({
       title={exam ? "Sửa đề thi" : "Tạo đề thi"}
       description={note ?? (exam ? undefined : "Bạn thêm câu hỏi sau khi tạo.")}
       icon={exam ? Pencil : FilePlus}
-      width={520}
+      width={440}
       onClose={onClose}
       footer={
         <>
@@ -87,7 +87,7 @@ export default function ExamFormDialog({
         </>
       }
     >
-      <form id="exam-form" onSubmit={submit} noValidate className="space-y-5">
+      <form id="exam-form" onSubmit={submit} noValidate className="space-y-4">
         <Field label="Tên đề thi" required error={errors.title}>
           <Input
             value={title}

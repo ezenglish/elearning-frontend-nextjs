@@ -82,6 +82,12 @@ interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
 function DialogContent({ className = "", children, ...props }: DialogContentProps) {
   const { open, onOpenChange } = useDialog()
   const panelRef = React.useRef<HTMLDivElement>(null)
+  // Callers pass a new function on every render; that must not run the effect below
+  // again, which would take the focus out of the field being typed in.
+  const onOpenChangeRef = React.useRef(onOpenChange)
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange
+  })
 
   React.useEffect(() => {
     if (!open) return
@@ -95,12 +101,13 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
       if (event.key !== "Escape" || event.defaultPrevented) return
       if (openDialogs[openDialogs.length - 1] !== id) return
       event.preventDefault()
-      onOpenChange(false)
+      onOpenChangeRef.current(false)
     }
 
     document.addEventListener("keydown", handleKeyDown)
     const frame = window.requestAnimationFrame(() => {
-      panelRef.current?.focus({ preventScroll: true })
+      // A field with autoFocus keeps it.
+      if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus({ preventScroll: true })
     })
 
     return () => {
@@ -109,7 +116,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
       document.body.style.overflow = previousOverflow
       document.removeEventListener("keydown", handleKeyDown)
     }
-  }, [open, onOpenChange])
+  }, [open])
 
   if (!open || typeof document === "undefined") return null
 
@@ -125,7 +132,7 @@ function DialogContent({ className = "", children, ...props }: DialogContentProp
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className={`relative z-10 grid max-h-[calc(100dvh-1.5rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl outline-none sm:p-6 ${className}`}
+        className={`dialog-panel relative z-10 grid max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(calc(100dvh-4rem),42rem)] w-full max-w-[420px] gap-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl outline-none ${className}`}
         {...props}
       >
         {children}
@@ -148,7 +155,7 @@ function DialogHeader({ className = "", ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 function DialogFooter({ className = "", ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`-mx-5 mt-2 flex flex-col-reverse gap-3 border-t border-border px-5 pt-4 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 ${className}`} {...props} />
+  return <div className={`-mx-5 -mb-2 flex flex-col-reverse gap-3 border-t border-border px-5 pt-3 sm:flex-row sm:justify-end ${className}`} {...props} />
 }
 
 function DialogTitle({ className = "", ...props }: React.HTMLAttributes<HTMLHeadingElement>) {

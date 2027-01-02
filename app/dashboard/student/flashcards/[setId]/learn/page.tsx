@@ -333,7 +333,7 @@ export default function LearnModePage({ params }: PageProps) {
           <section className="soft-card p-5 sm:p-6">
             <p className="text-sm text-slate-600">Chọn nghĩa đúng của từ</p>
             <div className="mt-2 flex items-center gap-3">
-              <h2 className="min-w-0 break-words text-[1.75rem] font-bold leading-9 text-slate-900">{vocabularyTerm}</h2>
+              <h2 className="min-w-0 break-words text-[1.5rem] font-bold leading-8 text-slate-900">{vocabularyTerm}</h2>
               <button type="button" onClick={playPronunciation} className="ui-btn ui-btn-outline ui-btn-icon shrink-0" aria-label="Nghe phát âm">
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               </button>

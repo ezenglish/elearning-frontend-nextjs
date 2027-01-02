@@ -43,11 +43,11 @@ export function ExamQuestionContext({ question }: { question: ExamQuestion }) {
         <img
           src={groupImageUrl}
           alt="Hình ảnh đề bài"
-          className="max-h-96 w-full rounded-2xl border border-border bg-white object-contain"
+          className="max-h-96 w-full bg-white object-contain"
         />
       ) : null}
       {groupInstructions ? (
-        <p className="soft-card whitespace-pre-line p-5 text-slate-900 sm:p-6">{groupInstructions}</p>
+        <p className="exam-paper whitespace-pre-line border border-slate-900 bg-white p-4 sm:p-6">{groupInstructions}</p>
       ) : null}
     </div>
   );
@@ -65,7 +65,7 @@ export default function ExamQuestionContent({
 
   function getOptionStyle(opt: ExamOption): string {
     const base =
-      "focus-ring flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-slate-900 transition-colors ";
+      "focus-ring flex min-h-11 w-full items-center gap-3 rounded-lg border px-2.5 py-1.5 text-left transition-colors ";
 
     if (showResult) {
       const isCorrect = opt.id === correctOptionId;
@@ -77,7 +77,7 @@ export default function ExamQuestionContent({
       if (isSelected && !isCorrect) {
         return base + "border-red-700 bg-red-50";
       }
-      return base + "border-border bg-white";
+      return base + "border-transparent";
     }
 
     const isSelected = opt.id === selectedOptionId;
@@ -86,7 +86,7 @@ export default function ExamQuestionContent({
     }
     return (
       base +
-      "border-border bg-white hover:border-primary"
+      "border-transparent hover:bg-slate-100"
     );
   }
 
@@ -95,11 +95,12 @@ export default function ExamQuestionContent({
       {hideContext ? null : <ExamQuestionContext question={question} />}
 
       <section className="soft-card p-5 sm:p-6" aria-label={`Câu ${question.questionNo}`}>
-        <p className="mb-4 whitespace-pre-line font-semibold leading-relaxed text-slate-900">
-          {question.questionNo}. {question.text}
+        <p className="exam-paper mb-3 flex gap-2">
+          <strong>{question.questionNo}.</strong>
+          <span className="min-w-0 whitespace-pre-line">{question.text}</span>
         </p>
 
-        <div className="space-y-2.5">
+        <div className="space-y-1.5">
           {question.options.map((opt) => (
             <button
               key={opt.id}
@@ -119,7 +120,7 @@ export default function ExamQuestionContent({
                       : "border-2 border-slate-400"
                 }`}
               />
-              <span className="min-w-0 flex-1 break-words">
+              <span className="exam-paper min-w-0 flex-1 break-words">
                 ({opt.label}) {opt.text}
               </span>
               {showResult && opt.id === correctOptionId ? (

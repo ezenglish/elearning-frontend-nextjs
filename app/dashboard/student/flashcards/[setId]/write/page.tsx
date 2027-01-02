@@ -344,7 +344,7 @@ export default function WriteModePage({ params }: PageProps) {
 
           <section className="soft-card p-5 sm:p-6">
             <p className="text-sm text-slate-600">Nghĩa</p>
-            <h2 className="mt-1 break-words text-[1.75rem] font-bold leading-9 text-slate-900">{definition || "Chưa có nghĩa"}</h2>
+            <h2 className="mt-1 break-words text-[1.5rem] font-bold leading-8 text-slate-900">{definition || "Chưa có nghĩa"}</h2>
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
@@ -444,7 +444,7 @@ export default function WriteModePage({ params }: PageProps) {
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-slate-600">{label}</dt>
-                <dd className="text-[1.375rem] font-bold leading-8 tabular-nums text-slate-900">{value}</dd>
+                <dd className="text-[1.25rem] font-bold leading-7 tabular-nums text-slate-900">{value}</dd>
               </div>
             ))}
           </dl>

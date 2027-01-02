@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import { ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Volume2 } from "lucide-react";
+import { ChartColumn, ClipboardCheck, Layers, Lightbulb, PencilLine, Shuffle, Trash2, Volume2 } from "lucide-react";
 import ErrorState from "@/components/dashboard/ErrorState";
+import NotebookNameDialog from "@/components/flashcards/NotebookNameDialog";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardLayout from "@/components/dashboard/Layout";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { notify } from "@/lib/notify";
 import { flashcardService } from "@/services/flashcard";
+import { vocabularyService } from "@/services/vocabulary.service";
 import { Flashcard, StudySet } from "@/types/flashcard";
 
 type PageProps = {
@@ -17,11 +23,11 @@ type PageProps = {
 };
 
 const modes = [
-  { title: "Học theo câu hỏi", description: "Chọn nghĩa đúng cho từng từ.", icon: Lightbulb, href: "learn" },
-  { title: "Viết", description: "Gõ lại từ theo nghĩa cho sẵn.", icon: PencilLine, href: "write" },
-  { title: "Ghép cặp", description: "Ghép từ với nghĩa, có tính giờ.", icon: Shuffle, href: "match" },
-  { title: "Kiểm tra", description: "Làm bài kiểm tra cả bộ thẻ.", icon: ClipboardCheck, href: "test" },
-  { title: "Tiến độ", description: "Xem kết quả và lịch sử học.", icon: ChartColumn, href: "progress" },
+  { title: "Học theo câu hỏi", description: "Chọn nghĩa đúng cho từng từ.", icon: Lightbulb, tone: "blue", href: "learn" },
+  { title: "Viết", description: "Gõ lại từ theo nghĩa cho sẵn.", icon: PencilLine, tone: "orange", href: "write" },
+  { title: "Ghép cặp", description: "Ghép từ với nghĩa, có tính giờ.", icon: Shuffle, tone: "pink", href: "match" },
+  { title: "Kiểm tra", description: "Làm bài kiểm tra cả bộ thẻ.", icon: ClipboardCheck, tone: "green", href: "test" },
+  { title: "Tiến độ", description: "Xem kết quả và lịch sử học.", icon: ChartColumn, tone: "cyan", href: "progress" },
 ];
 
 function getMeta(set?: StudySet) {
@@ -47,6 +53,11 @@ export default function StudySetDetailPage({ params }: PageProps) {
   const [terms, setTerms] = useState<Flashcard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  /** This set is a notebook of the student, who can change it. */
+  const [isNotebook, setIsNotebook] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const confirm = useConfirm();
+  const router = useRouter();
 
   const loadDetail = useCallback(async () => {
     try {
@@ -71,6 +82,48 @@ export default function StudySetDetailPage({ params }: PageProps) {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    vocabularyService
+      .getNotebooks()
+      .then((notebooks) => setIsNotebook(notebooks.some((notebook) => notebook.study_set_id === setId)))
+      .catch((error) => console.error("Failed to load the word notebooks", error));
+  }, [setId]);
+
+  const removeWord = async (term: Flashcard) => {
+    const ok = await confirm({
+      title: `Xóa “${term.term}” khỏi sổ này?`,
+      description: "Kết quả học của từ này cũng bị xóa. Bạn có thể lưu lại từ này sau.",
+      confirmLabel: "Xóa từ",
+      cancelLabel: "Giữ lại",
+      variant: "danger",
+    });
+    if (!ok) return;
+    try {
+      await vocabularyService.remove(term.term_id);
+      setTerms((now) => now.filter((item) => item.term_id !== term.term_id));
+      setStudySet((now) => now && { ...now, total_terms: now.total_terms - 1 });
+    } catch (error) {
+      notify.error(getApiErrorMessage(error, "Chưa xóa được từ này. Vui lòng thử lại."));
+    }
+  };
+
+  const removeNotebook = async () => {
+    const ok = await confirm({
+      title: `Xóa sổ “${studySet?.title}”?`,
+      description: `${terms.length} từ trong sổ và kết quả học của các từ đó cũng bị xóa, không lấy lại được.`,
+      confirmLabel: "Xóa sổ",
+      cancelLabel: "Giữ lại",
+      variant: "danger",
+    });
+    if (!ok) return;
+    try {
+      await vocabularyService.removeNotebook(setId);
+      router.replace("/dashboard/student/flashcards");
+    } catch (error) {
+      notify.error(getApiErrorMessage(error, "Chưa xóa được sổ này. Vui lòng thử lại."));
+    }
+  };
 
   const meta = useMemo(() => getMeta(studySet), [studySet]);
 
@@ -97,6 +150,20 @@ export default function StudySetDetailPage({ params }: PageProps) {
       subtitle={studySet?.description || undefined}
       back={{ label: "Tất cả bộ thẻ", href: "/dashboard/student/flashcards" }}
       sidebarItems={STUDENT_SIDEBAR_ITEMS}
+      actions={
+        isNotebook && studySet ? (
+          <div className="flex gap-2">
+            <button type="button" className="ui-btn ui-btn-outline" onClick={() => setRenaming(true)}>
+              <PencilLine className="h-5 w-5" aria-hidden="true" />
+              Đổi tên
+            </button>
+            <button type="button" className="ui-btn ui-btn-outline" onClick={removeNotebook}>
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+              Xóa sổ
+            </button>
+          </div>
+        ) : undefined
+      }
     >
       {isLoading ? (
         <div role="status" className="space-y-4">
@@ -121,12 +188,12 @@ export default function StudySetDetailPage({ params }: PageProps) {
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-slate-600">{label}</dt>
-                    <dd className="text-[1.375rem] font-bold leading-8 text-slate-900">{value}</dd>
+                    <dd className="text-[1.25rem] font-bold leading-7 text-slate-900">{value}</dd>
                   </div>
                 ))}
               </dl>
               <div className="mt-5 flex max-w-xl items-center gap-3">
-                <Progress value={meta.progress} aria-label="Tiến độ học bộ thẻ" />
+                <Progress data-tone={TONES.words} value={meta.progress} aria-label="Tiến độ học bộ thẻ" />
                 <span className="text-sm font-semibold tabular-nums text-slate-900">{meta.progress}%</span>
               </div>
             </div>
@@ -145,7 +212,12 @@ export default function StudySetDetailPage({ params }: PageProps) {
                     href={`/dashboard/student/flashcards/${setId}/${mode.href}`}
                     className="soft-card flex h-full items-start gap-3 p-4 transition-colors hover:border-primary xl:flex-col"
                   >
-                    <mode.icon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+                    <span
+                      data-tone={mode.tone}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tone-soft text-tone"
+                    >
+                      <mode.icon className="h-5.5 w-5.5" aria-hidden="true" />
+                    </span>
                     <span>
                       <span className="block font-bold text-slate-900">{mode.title}</span>
                       <span className="mt-0.5 block text-sm text-slate-600">{mode.description}</span>
@@ -181,7 +253,26 @@ export default function StudySetDetailPage({ params }: PageProps) {
                         ) : null}
                       </div>
                     </div>
-                    <p className="pl-14 text-slate-900 md:pl-0">{term.definition}</p>
+                    <div className="flex items-start justify-between gap-3 pl-14 md:pl-0">
+                      <div className="min-w-0">
+                        <p className="text-slate-900">{term.definition}</p>
+                        {isNotebook && term.example && (
+                          <p lang="en" className="mt-0.5 text-sm text-slate-600">
+                            {term.example}
+                          </p>
+                        )}
+                      </div>
+                      {isNotebook && (
+                        <button
+                          type="button"
+                          onClick={() => removeWord(term)}
+                          className="ui-btn ui-btn-ghost ui-btn-icon shrink-0"
+                          aria-label={`Xóa ${term.term} khỏi sổ này`}
+                        >
+                          <Trash2 className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -190,6 +281,18 @@ export default function StudySetDetailPage({ params }: PageProps) {
             )}
           </section>
         </div>
+      )}
+      {renaming && studySet && (
+        <NotebookNameDialog
+          title="Đổi tên sổ"
+          submitLabel="Lưu tên"
+          initialName={studySet.title}
+          onClose={() => setRenaming(false)}
+          onSubmit={async (name) => {
+            const { title } = await vocabularyService.renameNotebook(setId, name);
+            setStudySet((now) => now && { ...now, title });
+          }}
+        />
       )}
     </DashboardLayout>
   );

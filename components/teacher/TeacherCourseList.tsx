@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { courseService } from "@/services/course.service";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { Course } from "@/types/course.type";
+import type { Tone } from "@/constants/tones";
 
 function formatUpdatedAt(value?: string): string {
   if (!value) return "";
@@ -13,6 +14,12 @@ function formatUpdatedAt(value?: string): string {
   if (Number.isNaN(date.getTime())) return "Chưa có thông tin cập nhật";
   return `Cập nhật ${date.toLocaleDateString("vi-VN")}`;
 }
+
+const LEVEL_TONES: Record<Course["level"], Tone> = {
+  beginner: "green",
+  intermediate: "blue",
+  advanced: "violet",
+};
 
 function formatLevel(level: Course["level"]): string {
   const labels: Record<Course["level"], string> = {
@@ -100,7 +107,7 @@ export default function TeacherCourseList() {
         >
           <div className="flex w-full items-start justify-between gap-3">
             <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">{course.title}</h3>
-            <span className="ui-badge shrink-0 bg-primary-light text-primary-hover">{formatLevel(course.level)}</span>
+            <span data-tone={LEVEL_TONES[course.level]} className="ui-badge shrink-0 bg-tone-soft text-tone">{formatLevel(course.level)}</span>
           </div>
           {course.short_description ? (
             <p className="mt-1 line-clamp-2 text-slate-600">{course.short_description}</p>

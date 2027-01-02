@@ -30,7 +30,8 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
   - Study Sets: `/dashboard/teacher/study-sets`, `/dashboard/teacher/study-sets/create`, `/dashboard/teacher/study-sets/[setId]`
   - Exam Management: `/dashboard/teacher/exam-management`, `/assignments`, `/assignments/[id]`, `/books`, `/books/[id]`, `/statistics`
   - Homework: `/dashboard/teacher/homework/create`
-- **Admin (1):** `/dashboard/admin`
+- **Admin (6):** `/dashboard/admin`, `/users`, `/roles`, `/bug-reports`, `/bug-reports/[reportId]`, `/notifications`
+- **Every signed-in user (2):** `/dashboard/bug-reports`, `/dashboard/bug-reports/[reportId]`
 
 ---
 
@@ -89,6 +90,10 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 | `/dashboard/teacher/exam-management/statistics` | Teacher | Teacher / Admin | `IMPLEMENTED` | Exam score distributions |
 | `/dashboard/teacher/homework/create` | Teacher | Teacher / Admin | `IMPLEMENTED` | Assignment creator |
 | `/dashboard/admin` | Admin | Admin | `IMPLEMENTED` | System administration portal |
+| `/dashboard/admin/users` | Admin | `users.manage` | `IMPLEMENTED` | Accounts: create, edit, reset password, lock, soft delete |
+| `/dashboard/admin/roles` | Admin | Admin | `IMPLEMENTED` | Roles and their permissions |
+| `/dashboard/admin/bug-reports` | Admin | `reports.manage` | `IMPLEMENTED` | Bug reports: answer and change status |
+| `/dashboard/bug-reports` | Account | Signed in | `IMPLEMENTED` | Send a bug report and read the answers |
 | `/dashboard/[...slug]` | Fallback | Authenticated | `IMPLEMENTED` | Catch-all dynamic routing handler |
 
 ---
@@ -103,7 +108,6 @@ Total Implemented Routes: **48 routes** (verified via `app/**/page.tsx` scan).
 | `/pricing` | Public | `PLANNED` | Standalone pricing overview (currently embedded in landing page) |
 | `/about` | Public | `PLANNED` | Standalone about page |
 | `/contact` | Public | `PLANNED` | Standalone contact page |
-| `/admin/users` | Admin | `PLANNED` | Granular user and role administration UI |
 | `/admin/orders` | Admin | `PLANNED` | Order, payment, and transaction administration UI |
 
 ---

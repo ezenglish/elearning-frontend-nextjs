@@ -91,7 +91,7 @@ export default function BookFormDialog<T extends BookValues & { book_id: string 
       title={book ? "Sửa bộ đề" : "Tạo bộ đề"}
       description={book ? undefined : "Bạn thêm các bài test sau khi tạo."}
       icon={Library}
-      width={520}
+      width={440}
       onClose={onClose}
       footer={
         <>
@@ -104,11 +104,11 @@ export default function BookFormDialog<T extends BookValues & { book_id: string 
         </>
       }
     >
-      <form id="book-form" onSubmit={submit} noValidate className="space-y-5">
+      <form id="book-form" onSubmit={submit} noValidate className="space-y-4">
         <Field label="Tên bộ đề" required error={errors.title}>
           <Input {...bind("title")} placeholder="Ví dụ: ETS 2025" />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nhà xuất bản" error={errors.publisher}>
             <Input {...bind("publisher")} placeholder="ETS" />
           </Field>

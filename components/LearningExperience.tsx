@@ -10,16 +10,17 @@ export default function LearningExperience() {
           <div className="soft-card overflow-hidden">
             <Image
               src="https://images.unsplash.com/photo-1571260899304-425eee4c7efc?q=80&w=1200&auto=format&fit=crop"
-              alt="Trải nghiệm lớp học trực tuyến"
+              alt="Học viên trong lớp học, một bạn đứng ôm sách"
               width={1200}
               height={800}
+              sizes="(max-width: 1023px) 100vw, 576px"
               className="aspect-[3/2] w-full object-cover"
             />
           </div>
         </div>
 
         <div>
-          <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">
+          <h2 className="landing-title">
             Như được kèm riêng, ở lớp học trực tuyến
           </h2>
           <p className="mt-4 text-slate-600">

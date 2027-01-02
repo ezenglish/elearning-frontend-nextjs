@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
@@ -57,18 +57,35 @@ function ToastCard({ toast }: { toast: ToastItem }) {
   const Icon = variant.icon;
   const isUrgent = toast.type === "error" || toast.type === "warning";
 
+  // The countdown stops while the pointer or the keyboard is on the toast.
+  const [paused, setPaused] = useState(false);
+  const remaining = useRef(toast.duration);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => dismissToast(toast.id), toast.duration);
-    return () => window.clearTimeout(timer);
-  }, [toast.id, toast.version, toast.duration]);
+    remaining.current = toast.duration;
+  }, [toast.version, toast.duration]);
+
+  useEffect(() => {
+    if (paused) return;
+    const startedAt = Date.now();
+    const timer = window.setTimeout(() => dismissToast(toast.id), remaining.current);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current -= Date.now() - startedAt;
+    };
+  }, [paused, toast.id, toast.version, toast.duration]);
 
   return (
     <div
       role={isUrgent ? "alert" : "status"}
       aria-live={isUrgent ? "assertive" : "polite"}
-      className={`pointer-events-auto flex w-full items-start gap-3 rounded-xl border border-l-4 bg-white px-4 py-3.5 text-sm font-semibold text-slate-900 shadow-lg animate-fade-in ${variant.container}`}
+      onPointerEnter={(event) => event.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={`pointer-events-auto relative flex w-full items-start gap-3 rounded-xl border border-l-4 bg-white overflow-hidden px-4 py-3.5 text-sm font-semibold text-slate-900 shadow-lg animate-fade-in ${variant.container}`}
     >
-      <Icon className={`h-5 w-5 shrink-0 ${variant.iconColor}`} aria-hidden="true" />
+      <Icon className={`h-5 w-5 shrink-0 ${variant.iconColor} ${toast.type === "success" ? "toast-check" : ""}`} aria-hidden="true" />
       <span className="min-w-0 flex-1 break-words leading-5">{toast.message}</span>
       <button
         type="button"
@@ -78,6 +95,12 @@ function ToastCard({ toast }: { toast: ToastItem }) {
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
+      <span
+        key={toast.version}
+        aria-hidden="true"
+        className={`toast-timer ${variant.iconColor}`}
+        style={{ animationDuration: `${toast.duration}ms`, animationPlayState: paused ? "paused" : "running" }}
+      />
     </div>
   );
 }

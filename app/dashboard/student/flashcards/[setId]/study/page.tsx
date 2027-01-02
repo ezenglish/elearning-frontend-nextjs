@@ -327,7 +327,7 @@ export default function FlashcardStudyPage({ params }: PageProps) {
               >
                 <div className={`relative h-full w-full transition-transform duration-[380ms] [transform-style:preserve-3d] motion-reduce:transition-none ${isFlipped ? "[transform:rotateY(180deg)]" : ""}`}>
                   <div aria-hidden={isFlipped} className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[20px] border border-border bg-white px-6 py-16 text-center [backface-visibility:hidden]">
-                    <span className="max-w-full break-words text-3xl font-bold leading-tight text-slate-900 sm:text-[2.5rem]">{currentCard.term}</span>
+                    <span className="max-w-full break-words text-3xl font-bold leading-tight text-slate-900 sm:text-[2.125rem]">{currentCard.term}</span>
                     <span className="text-slate-600">
                       {[currentCard.pronunciation, currentCard.part_of_speech].filter(Boolean).join(" ")}
                     </span>
@@ -342,7 +342,7 @@ export default function FlashcardStudyPage({ params }: PageProps) {
                           ? `, ${[currentCard.pronunciation, currentCard.part_of_speech].filter(Boolean).join(" ")}`
                           : ""}
                       </span>
-                      <span className="max-w-full break-words text-2xl font-bold leading-tight text-slate-900 sm:text-[2rem]">
+                      <span className="max-w-full break-words text-2xl font-bold leading-tight text-slate-900 sm:text-[1.75rem]">
                         {hideDefinition ? "Nghĩa đang ẩn" : currentCard.definition}
                       </span>
                       {currentCard.example ? (

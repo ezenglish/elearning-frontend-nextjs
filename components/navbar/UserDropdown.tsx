@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -10,6 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+import { bugReportHref } from "@/constants/routes";
+import { getInitials } from "@/lib/user-display";
 
 type UserDropdownProps = {
   userName: string;
@@ -25,6 +29,7 @@ export default function UserDropdown({
   onLogout,
   myCoursesHref,
 }: UserDropdownProps) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -45,7 +50,11 @@ export default function UserDropdown({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} hover={isDesktop}>
       <DropdownMenuTrigger className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-primary/50 hover:text-primary">
-        <span className="max-w-32 truncate">{userName || "Tài khoản"}</span>
+        {/* A phone has no room for the whole name next to the logo, the bell and the menu. */}
+        <span className="sm:hidden" aria-hidden="true">
+          {getInitials(userName)}
+        </span>
+        <span className="max-w-32 truncate max-sm:sr-only">{userName || "Tài khoản"}</span>
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </DropdownMenuTrigger>
 
@@ -68,6 +77,9 @@ export default function UserDropdown({
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemClass}>
           <Link href="/profile">Thông tin cá nhân</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href={bugReportHref(pathname)}>Báo lỗi</Link>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="my-1 bg-slate-200" />

@@ -16,7 +16,7 @@ export default function Modal({
   description,
   icon: Icon,
   tone = "blue",
-  width = 480,
+  width = 420,
   footer,
   onClose,
   children,
@@ -38,9 +38,9 @@ export default function Modal({
         className="!flex !flex-col !gap-0 !overflow-hidden !p-0"
         style={{ maxWidth: width }}
       >
-        <div className="flex items-start gap-3.5 px-6 pb-4 pr-14 pt-6">
+        <div className="flex items-start gap-3 px-5 pb-3 pr-14 pt-5">
           {Icon ? (
-            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${TONES[tone]}`}>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${TONES[tone]}`}>
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
           ) : null}
@@ -49,9 +49,9 @@ export default function Modal({
             {description ? <p className="mt-1 text-sm text-slate-600">{description}</p> : null}
           </div>
         </div>
-        {children ? <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{children}</div> : null}
+        {children ? <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div> : null}
         {footer ? (
-          <div className="flex flex-col-reverse gap-3 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 border-t border-border px-5 py-3 sm:flex-row sm:justify-end">
             {footer}
           </div>
         ) : null}

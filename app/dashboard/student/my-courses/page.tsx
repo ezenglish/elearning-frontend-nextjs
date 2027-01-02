@@ -9,6 +9,7 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STUDENT_SIDEBAR_ITEMS } from "@/constants/dashboard-nav";
+import { TONES } from "@/constants/tones";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { studentService } from "@/services/student.service";
 
@@ -26,7 +27,7 @@ function CourseCard({ course }: { course: any }) {
   const percent = total ? Math.round((completed / total) * 100) : 0;
 
   return (
-    <article className="soft-card flex flex-col p-5 sm:p-6">
+    <article data-tone={percent === 100 ? "green" : TONES.class} className="soft-card flex flex-col p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <h2 className="min-w-0 break-words text-lg font-bold leading-snug text-slate-900">{course.className}</h2>
         <StatusBadge status={isActive ? "active" : "completed"} />
@@ -37,11 +38,7 @@ function CourseCard({ course }: { course: any }) {
       </p>
       {total > 0 ? (
         <div className="mt-4 flex items-center gap-3">
-          <Progress
-            value={percent}
-            aria-label={`Tiến độ lớp ${course.className}`}
-            indicatorClassName={percent === 100 ? "bg-emerald-700" : ""}
-          />
+          <Progress value={percent} aria-label={`Tiến độ lớp ${course.className}`} />
           <span className="text-sm font-semibold tabular-nums text-slate-900">{percent}%</span>
         </div>
       ) : null}

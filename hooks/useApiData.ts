@@ -20,5 +20,5 @@ export function useApiData<T>(load: () => Promise<T>) {
     };
   }, [load]);
 
-  return { data, error, loading: !data && !error };
+  return { data, setData, error, loading: !data && !error };
 }

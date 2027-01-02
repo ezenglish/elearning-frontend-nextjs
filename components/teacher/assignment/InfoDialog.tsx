@@ -44,7 +44,7 @@ export default function InfoDialog({
     <Modal
       title="Sửa thông tin bài tập"
       icon={Pencil}
-      width={640}
+      width={500}
       onClose={onClose}
       footer={
         <>
@@ -53,7 +53,7 @@ export default function InfoDialog({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <InfoFields form={form} onChange={setForm} showErrors={tried} />
       </div>
     </Modal>

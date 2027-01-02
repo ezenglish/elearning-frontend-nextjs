@@ -86,7 +86,7 @@ export function SupplementDialog({
       title="Nhập bổ sung từ Excel"
       description="Thêm lời giải, bản dịch và dạng câu. Câu hỏi và đáp án đúng không bị thay đổi."
       icon={Upload}
-      width={600}
+      width={500}
       onClose={close}
       footer={
         <>
@@ -100,7 +100,7 @@ export function SupplementDialog({
       }
     >
 
-        <ol className="list-decimal space-y-5 pl-5 text-slate-900 marker:font-bold">
+        <ol className="list-decimal space-y-4 pl-5 text-slate-900 marker:font-bold">
           <li>
             <p>
               Tải file của đề, điền các cột <code>explanation</code>, <code>explanation_vi</code>,{" "}

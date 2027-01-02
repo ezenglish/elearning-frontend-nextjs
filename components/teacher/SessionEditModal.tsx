@@ -187,7 +187,7 @@ export default function SessionEditModal({
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="px-6 pb-6 pt-1">
+          <div className="px-5 pb-5 pt-1">
             <div className="space-y-4">
               {/* Title */}
               <div>
@@ -234,7 +234,7 @@ export default function SessionEditModal({
 
         {/* Footer actions */}
         <div className="shrink-0 border-t border-border">
-          <div className="flex flex-col-reverse gap-3 px-6 py-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 px-5 py-3 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={requestClose}

@@ -7,7 +7,7 @@ import { getApiErrorMessage } from "@/lib/api-error";
 const MAX_NOTE = 2000;
 
 const toolButton =
-  "inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold hover:bg-slate-100";
+  "inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 @max-sm:px-1.5 text-sm font-semibold hover:bg-slate-100";
 
 /** A text box that saves itself when the student leaves it. */
 export function NoteBox({
@@ -77,7 +77,10 @@ export function NoteBox({
   );
 }
 
-/** Save a question and write a note on it. */
+/**
+ * Save a question and write a note on it. Goes in a wrapping flex row: the buttons stand in
+ * the row, the note takes a line of its own below it. A narrow column keeps only the icons.
+ */
 export function QuestionTools({
   bookmarked,
   note,
@@ -90,11 +93,10 @@ export function QuestionTools({
   onSaveNote: (content: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
-  const open = editing || Boolean(note);
 
   return (
-    <div className="border-t border-border pt-2">
-      <div className="-ml-2.5 flex flex-wrap gap-1">
+    <>
+      <div className="flex shrink-0">
         <button
           type="button"
           aria-pressed={bookmarked}
@@ -102,20 +104,29 @@ export function QuestionTools({
           className={`${toolButton} ${bookmarked ? "text-primary-hover" : "text-slate-700"}`}
         >
           <Bookmark className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`} aria-hidden="true" />
-          {bookmarked ? "Đã lưu câu" : "Lưu câu"}
+          <span className="@max-lg:sr-only">{bookmarked ? "Đã lưu câu" : "Lưu câu"}</span>
         </button>
-        {!open && (
-          <button type="button" onClick={() => setEditing(true)} className={`${toolButton} text-slate-700`}>
-            <NotebookPen className="h-4 w-4" aria-hidden="true" />
-            Ghi chú
-          </button>
-        )}
+        <button
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+          className={`${toolButton} ${editing || note ? "text-primary-hover" : "text-slate-700"}`}
+        >
+          <NotebookPen className="h-4 w-4" aria-hidden="true" />
+          <span className="@max-lg:sr-only">Ghi chú</span>
+        </button>
       </div>
-      {open && (
-        <div className="mt-2">
-          <NoteBox label="Ghi chú của bạn" value={note} onSave={onSaveNote} autoFocus={editing && !note} />
+      {editing ? (
+        <div className="order-last w-full">
+          <NoteBox label="Ghi chú của bạn" value={note} onSave={onSaveNote} autoFocus />
         </div>
+      ) : (
+        note && (
+          <p className="order-last w-full whitespace-pre-line rounded-lg bg-amber-50 px-3 py-2 text-sm text-slate-800">
+            <strong className="font-semibold">Ghi chú:</strong> {note}
+          </p>
+        )
       )}
-    </div>
+    </>
   );
 }

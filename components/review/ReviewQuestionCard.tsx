@@ -5,8 +5,10 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { QuestionContext } from "@/components/exam-room/QuestionContext";
 import { QuestionItem } from "@/components/exam-room/QuestionItem";
+import { useReadingPreferences } from "@/components/exam-room/ReadingToolbar";
 import { QuestionTools } from "@/components/exam-room/QuestionTools";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { useProof } from "@/hooks/practice/useProof";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { notify } from "@/lib/notify";
 import { reviewService } from "@/services/review.service";
@@ -26,6 +28,8 @@ export function ReviewQuestionCard({
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [revealed, setRevealed] = useState(false);
+  const proof = useProof(false);
+  const { style } = useReadingPreferences();
   const [saved, setSaved] = useState(item.bookmarked);
   const [note, setNote] = useState(item.note);
 
@@ -44,7 +48,7 @@ export function ReviewQuestionCard({
   const preview = item.question_text || item.group.title || "Câu nghe, mở để nghe và trả lời";
 
   return (
-    <article className="soft-card overflow-hidden">
+    <article data-test-name={item.test?.title || undefined} className="soft-card overflow-hidden">
       <button
         type="button"
         aria-expanded={open}
@@ -67,8 +71,25 @@ export function ReviewQuestionCard({
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <QuestionContext group={item.group} partNo={item.part_no} study showVi={revealed && hasTranslation} />
+        <div style={style} className="space-y-4 border-t border-border p-4 sm:p-5">
+          <QuestionContext
+            group={item.group}
+            partNo={item.part_no}
+            study
+            showVi={revealed && hasTranslation}
+            evidence={
+              revealed
+                ? {
+                    questions: [item],
+                    current: proof.id === item.question_id ? 0 : -1,
+                    requested: proof.id === item.question_id,
+                    asked: proof.asked,
+                    all: false,
+                    complete: true,
+                  }
+                : undefined
+            }
+          />
           <QuestionItem
             question={item}
             partNo={item.part_no}
@@ -79,6 +100,8 @@ export function ReviewQuestionCard({
               setSelected(optionId);
               setRevealed(true);
             }}
+            onShowEvidence={() => proof.toggle(item.question_id)}
+            evidenceShown={proof.isShown(item.question_id)}
             tools={
               <QuestionTools
                 bookmarked={saved}

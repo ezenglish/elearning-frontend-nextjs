@@ -5,6 +5,7 @@ import DataState from "@/components/dashboard/DataState";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDuration } from "@/lib/attempt-label";
 import { studentService, type StatsRange, type StudyStats } from "@/services/student.service";
+import { TONES } from "@/constants/tones";
 
 const RANGES: { days: StatsRange; label: string }[] = [
   { days: 1, label: "Hôm nay" },
@@ -66,14 +67,14 @@ export function StudyTime() {
         <div className={loaded.range === range ? "" : "opacity-60"}>
           <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
             {[
-              ["Thời gian", stats.seconds ? duration(stats.seconds) : "0 phút"],
-              ["Câu đã làm", stats.questions],
-              ["Từ đã học", stats.words],
-              ...(loaded.range > 1 ? [["Số ngày có học", `${stats.activeDays}/${loaded.range}`]] : []),
-            ].map(([label, value]) => (
-              <div key={label}>
+              ["Thời gian", stats.seconds ? duration(stats.seconds) : "0 phút", TONES.exam],
+              ["Câu đã làm", stats.questions, TONES.exam],
+              ["Từ đã học", stats.words, TONES.words],
+              ...(loaded.range > 1 ? [["Số ngày có học", `${stats.activeDays}/${loaded.range}`, TONES.people]] : []),
+            ].map(([label, value, tone]) => (
+              <div key={label} data-tone={tone}>
                 <dt className="text-sm text-slate-600">{label}</dt>
-                <dd className="text-xl font-bold tabular-nums text-slate-900">{value}</dd>
+                <dd className="text-xl font-bold tabular-nums text-tone">{value}</dd>
               </div>
             ))}
           </dl>
