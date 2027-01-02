@@ -1,5 +1,6 @@
-import { Clock, LogOut, Volume2, VolumeX } from "lucide-react";
+import { Clock, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VolumeControl } from "./VolumeControl";
 import { formatClock } from "@/lib/exam-room";
 
 const iconButton =
@@ -8,25 +9,21 @@ const iconButton =
 export function ExamRoomHeader({
   title,
   subtitle,
-  answered,
-  total,
   clock,
   onLeave,
   onSubmit,
   busy,
-  mute,
+  volume = false,
 }: {
   title: string;
   subtitle?: string;
-  answered: number;
-  total: number;
   /** `seconds` is null until the server has told how much time is left. */
   clock: { label: string; seconds: number | null; urgent?: boolean };
   onLeave: () => void;
   onSubmit: () => void;
   busy: boolean;
   /** Only while audio plays on its own, in the listening parts of an exam. */
-  mute?: { muted: boolean; onToggle: () => void };
+  volume?: boolean;
 }) {
   return (
     <header className="z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-blue-950 px-3 py-2.5 text-white sm:px-6">
@@ -39,20 +36,7 @@ export function ExamRoomHeader({
         {subtitle && <p className="truncate text-sm text-blue-100">{subtitle}</p>}
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
-        {mute && (
-          <button
-            type="button"
-            aria-label={mute.muted ? "Bật âm thanh" : "Tắt âm thanh"}
-            aria-pressed={mute.muted}
-            onClick={mute.onToggle}
-            className={iconButton}
-          >
-            {mute.muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-          </button>
-        )}
-        <span className="hidden text-sm tabular-nums sm:inline">
-          Đã làm {answered}/{total}
-        </span>
+        {volume && <VolumeControl dark />}
         <span
           role="timer"
           aria-label={clock.label}
@@ -68,7 +52,7 @@ export function ExamRoomHeader({
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Thoát</span>
         </button>
-        <Button onClick={onSubmit} disabled={busy}>
+        <Button variant="success" onClick={onSubmit} disabled={busy}>
           Nộp bài
         </Button>
       </div>

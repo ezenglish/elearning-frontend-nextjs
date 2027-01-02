@@ -222,6 +222,8 @@ body {
   .ui-btn-outline:hover { border-color: var(--color-primary); color: var(--color-primary-hover); }
   .ui-btn-ghost { color: var(--color-body); }
   .ui-btn-ghost:hover { background: var(--color-secondary-light); color: var(--color-heading); }
+  .ui-btn-success { background: #15803d; color: #fff; }
+  .ui-btn-success:hover { background: #166534; }
   .ui-btn-destructive { background: var(--color-danger); color: #fff; }
   .ui-btn-destructive:hover { background: #991B1B; }
   .ui-btn-link { height: auto; padding: 0; color: var(--color-primary-hover); }
@@ -245,6 +247,9 @@ body {
     line-height: 1.55;
     color: #000;
   }
+
+  /* Explanations and translations: they follow the text size the student chose. */
+  .exam-text { font-size: var(--exam-text, var(--text-base)); }
 
   /* The sentence of the text that proves an answer, and the words that decide. */
   mark.evidence,

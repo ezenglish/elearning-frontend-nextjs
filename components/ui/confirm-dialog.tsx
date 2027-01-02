@@ -13,7 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { AlertTriangle, HelpCircle } from "lucide-react";
 
-export type ConfirmVariant = "danger" | "primary" | "warning";
+export type ConfirmVariant = "danger" | "primary" | "warning" | "submit";
 
 export type ConfirmOptions = {
   title: string;
@@ -48,12 +48,14 @@ const CONFIRM_BUTTON: Record<ConfirmVariant, string> = {
   danger: "ui-btn-destructive",
   warning: "ui-btn-primary",
   primary: "ui-btn-primary",
+  submit: "ui-btn-success",
 };
 
 const ICON_WRAPPER: Record<ConfirmVariant, string> = {
   danger: "bg-red-100 text-red-700",
   warning: "bg-amber-100 text-amber-800",
   primary: "bg-blue-50 text-primary-hover",
+  submit: "bg-amber-100 text-amber-800",
 };
 
 export function ConfirmDialog({

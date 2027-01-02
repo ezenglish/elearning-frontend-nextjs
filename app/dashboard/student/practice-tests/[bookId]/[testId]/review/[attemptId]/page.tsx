@@ -1,30 +1,36 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { QuestionContext } from "@/components/exam-room/QuestionContext";
 import { QuestionItem } from "@/components/exam-room/QuestionItem";
 import { QuestionTools } from "@/components/exam-room/QuestionTools";
 import { ReadingToolbar, useReadingPreferences } from "@/components/exam-room/ReadingToolbar";
+import { SplitHandle } from "@/components/exam-room/SplitHandle";
+import { ShortcutsButton } from "@/components/exam-room/ShortcutsButton";
 import { QuestionNavigatorDrawer } from "@/components/exam-test/QuestionNavigatorDrawer";
 import { TestHeader } from "@/components/exam-test/TestHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STUDENT_ROUTES } from "@/constants/routes";
+import { useProof } from "@/hooks/practice/useProof";
+import { useFlags } from "@/hooks/practice/useFlags";
 import { useExamTest } from "@/hooks/practice/useExamTest";
 import { useQuestionMarks } from "@/hooks/practice/useQuestionMarks";
 import { useReview } from "@/hooks/practice/useReview";
-import { answerStatus, groupHasTranslation, pickGroups } from "@/lib/exam-room";
+import { useShortcuts } from "@/hooks/practice/useShortcuts";
+import { answerStatus, groupCanProve, groupHasTranslation, pickGroups } from "@/lib/exam-room";
 import type { QuestionResponse } from "@/types/exam-test";
 
-type Filter = "all" | "wrong" | "skipped" | "saved";
+type Filter = "all" | "wrong" | "skipped" | "flagged" | "saved";
 
 const EMPTY_TEXT: Record<Filter, string> = {
   all: "Bài này không có câu hỏi.",
   wrong: "Bạn không sai câu nào trong bài này.",
   skipped: "Bạn không bỏ qua câu nào.",
-  saved: "Chưa có câu nào được lưu. Bấm “Lưu câu” dưới một câu để xem lại sau.",
+  flagged: "Chưa có câu nào được gắn cờ. Bấm “Gắn cờ” ở góc phải của một câu để xem lại sau.",
+  saved: "Chưa có câu nào được lưu. Bấm “Lưu câu” ở phần Lời giải của một câu để xem lại sau.",
 };
 
 export default function ReviewSessionPage(props: {
@@ -35,14 +41,12 @@ export default function ReviewSessionPage(props: {
   const { meta, fullTest, loading, error } = useExamTest(testId, attemptId, "review");
   const { data: attempt, loading: loadingAttempt, error: attemptError } = useReview(attemptId);
   const { marks, setBookmark, saveNote } = useQuestionMarks(testId);
+  const { flags, setFlag } = useFlags(attemptId);
   const preferences = useReadingPreferences();
   const [showList, setShowList] = useState(false);
   const [chosenFilter, setChosenFilter] = useState<Filter | null>(null);
   const [index, setIndex] = useState(0);
-  /** The question whose proof is underlined, and how often the student asked to see it. */
-  const [proof, setProof] = useState<{ id: string; asked: number } | null>(null);
-  const [showAllProof, setShowAllProof] = useState(false);
-  const { containerRef, rightPercent, dragging, startDrag } = useSplitPane();
+  const proof = useProof(preferences.showProof);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   const answers = useMemo<Record<string, string>>(() => attempt?.answers ?? {}, [attempt]);
@@ -54,9 +58,10 @@ export default function ReviewSessionPage(props: {
       all: () => true,
       wrong: (q: QuestionResponse) => answerStatus(q, answers) === "wrong",
       skipped: (q: QuestionResponse) => answerStatus(q, answers) === "skipped",
+      flagged: (q: QuestionResponse) => flags.includes(q.question_id),
       saved: (q: QuestionResponse) => saved.has(q.question_id),
     } satisfies Record<Filter, (q: QuestionResponse) => boolean>;
-  }, [answers, marks]);
+  }, [answers, flags, marks]);
 
   const counts = useMemo(() => {
     const questions = allGroups.flatMap((group) => group.questions);
@@ -64,6 +69,7 @@ export default function ReviewSessionPage(props: {
       all: questions.length,
       wrong: questions.filter(matches.wrong).length,
       skipped: questions.filter(matches.skipped).length,
+      flagged: questions.filter(matches.flagged).length,
       saved: questions.filter(matches.saved).length,
     };
   }, [allGroups, matches]);
@@ -74,6 +80,20 @@ export default function ReviewSessionPage(props: {
     () => (fullTest ? pickGroups(fullTest.parts, { keep: matches[filter] }) : []),
     [fullTest, matches, filter]
   );
+
+  const groupIndex = Math.min(index, Math.max(groups.length - 1, 0));
+
+  const goTo = (next: number) => {
+    setIndex(next);
+    contentRef.current?.scrollTo({ top: 0 });
+  };
+
+  useShortcuts(true, {
+    left: () => goTo(Math.max(groupIndex - 1, 0)),
+    right: () => goTo(Math.min(groupIndex + 1, Math.max(groups.length - 1, 0))),
+    plus: () => preferences.setSizeIndex(preferences.sizeIndex + 1),
+    minus: () => preferences.setSizeIndex(preferences.sizeIndex - 1),
+  });
 
   if (loading || loadingAttempt) {
     return (
@@ -101,21 +121,15 @@ export default function ReviewSessionPage(props: {
     );
   }
 
-  const groupIndex = Math.min(index, Math.max(groups.length - 1, 0));
   const group = groups[groupIndex];
-  const proven = group?.questions.find((q) => q.question_id === proof?.id) ?? group?.questions[0];
   // All questions of the text, also those the filter leaves out.
   const textQuestions = allGroups.find((g) => g.group_id === group?.group_id)?.questions ?? [];
-
-  const goTo = (next: number) => {
-    setIndex(next);
-    contentRef.current?.scrollTo({ top: 0 });
-  };
 
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: "Tất cả" },
     { value: "wrong", label: "Sai" },
     { value: "skipped", label: "Bỏ qua" },
+    { value: "flagged", label: "Gắn cờ" },
     { value: "saved", label: "Đã lưu" },
   ];
 
@@ -167,45 +181,37 @@ export default function ReviewSessionPage(props: {
       ) : (
         <>
           <div
-            ref={(node) => {
-              containerRef.current = node;
-              contentRef.current = node;
-            }}
+            ref={contentRef}
             className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden"
           >
             <div
               key={`context-${group.group_id}`}
               data-context-pane
-              style={{ "--pane": `${100 - rightPercent}%` } as React.CSSProperties}
               className="shrink-0 bg-surface p-4 md:w-[var(--pane)] md:overflow-y-auto md:p-6"
             >
-              <ReadingToolbar preferences={preferences} canTranslate={allGroups.some(groupHasTranslation)} />
+              <ReadingToolbar
+                preferences={preferences}
+                canTranslate={allGroups.some(groupHasTranslation)}
+                canProve={groupCanProve(group)}
+              />
               <p className="mb-3 text-sm font-semibold text-slate-600">Part {group.part_no}</p>
               <QuestionContext
                 group={group}
                 partNo={group.part_no}
                 study
+                shortcuts
                 showVi={preferences.showVi}
-                evidence={
-                  proven && {
-                    questions: textQuestions,
-                    current: textQuestions.findIndex((q) => q.question_id === proven.question_id),
-                    asked: proof?.asked ?? 0,
-                    all: showAllProof,
-                    onAllChange: setShowAllProof,
-                  }
-                }
+                evidence={{
+                  questions: textQuestions,
+                  current: textQuestions.findIndex((q) => q.question_id === proof.id),
+                  requested: group.questions.some((q) => q.question_id === proof.id),
+                  asked: proof.asked,
+                  all: preferences.showProof,
+                  complete: true,
+                }}
               />
             </div>
-            <div
-              aria-hidden="true"
-              className={`hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center md:flex ${
-                dragging ? "bg-primary" : "bg-slate-200 hover:bg-blue-400"
-              }`}
-              onMouseDown={startDrag}
-            >
-              <GripVertical className="h-3 w-3 text-slate-500" />
-            </div>
+            <SplitHandle value={preferences.split} onChange={preferences.setSplit} />
             <div
               key={`questions-${group.group_id}-${filter}`}
               className="min-w-0 flex-1 space-y-6 bg-surface p-4 md:overflow-y-auto md:p-6"
@@ -218,8 +224,11 @@ export default function ReviewSessionPage(props: {
                   selectedId={answers[question.question_id]}
                   revealed
                   showSkipped
-                  isCurrent={group.questions.length > 1 && proven?.question_id === question.question_id}
-                  onShowEvidence={() => setProof({ id: question.question_id, asked: (proof?.asked ?? 0) + 1 })}
+                  flagged={flags.includes(question.question_id)}
+                  onFlag={(flagged) => setFlag(question.question_id, flagged)}
+                  isCurrent={group.questions.length > 1 && proof.id === question.question_id}
+                  onShowEvidence={() => proof.toggle(question.question_id)}
+                  evidenceShown={proof.isShown(question.question_id)}
                   showVi={preferences.showVi}
                   tools={
                     marks && (
@@ -241,9 +250,12 @@ export default function ReviewSessionPage(props: {
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Trước
             </Button>
-            <span className="text-sm tabular-nums text-slate-600">
-              {groupIndex + 1} / {groups.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm tabular-nums text-slate-600">
+                {groupIndex + 1} / {groups.length}
+              </span>
+              <ShortcutsButton />
+            </div>
             <Button
               variant="outline"
               className="h-11"
@@ -263,45 +275,11 @@ export default function ReviewSessionPage(props: {
         groups={groups}
         currentGroupId={group?.group_id}
         userAnswers={answers}
+        flagged={flags}
         onGroupClick={goTo}
         showResult
         finished
       />
     </div>
   );
-}
-
-/** Lets the student drag the border between the passage and the questions. */
-function useSplitPane() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [rightPercent, setRightPercent] = useState(50);
-  const [dragging, setDragging] = useState(false);
-
-  useEffect(() => {
-    if (!dragging) return;
-    const move = (event: MouseEvent) => {
-      const box = containerRef.current?.getBoundingClientRect();
-      if (!box) return;
-      const percent = ((box.right - event.clientX) / box.width) * 100;
-      setRightPercent(Math.max(25, Math.min(75, percent)));
-    };
-    const stop = () => setDragging(false);
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", stop);
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    return () => {
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", stop);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-  }, [dragging]);
-
-  const startDrag = useCallback((event: React.MouseEvent) => {
-    event.preventDefault();
-    setDragging(true);
-  }, []);
-
-  return { containerRef, rightPercent, dragging, startDrag };
 }

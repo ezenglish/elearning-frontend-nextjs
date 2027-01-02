@@ -68,7 +68,7 @@ export default function ExamHeader({
               <LogOut className="h-4.5 w-4.5" aria-hidden="true" />
               <span className="hidden sm:inline">Thoát</span>
             </Link>
-            <button type="button" onClick={onSubmit} className="ui-btn ui-btn-primary ui-btn-sm">
+            <button type="button" onClick={onSubmit} className="ui-btn ui-btn-success ui-btn-sm">
               Nộp bài
             </button>
           </>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Highlighter } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AudioPlayer } from "./AudioPlayer";
 import { RichText } from "./RichText";
 import { proofColour, readQuotes, type Proof } from "@/lib/evidence";
@@ -21,14 +21,16 @@ export interface ContextGroup {
 /** The proof of the answers the student may see. */
 export interface Evidence {
   questions: { question_no?: number; explanation?: string | null }[];
-  /** The one of `questions` to underline while not all are shown. */
+  /** The one of `questions` to bring into view, -1 for none. */
   current: number;
-  /** Goes up each time the student asks to see it: the transcript opens and the page moves there. */
+  /** The student asked about that one, so its proof is worth opening the transcript for. */
+  requested: boolean;
+  /** Goes up each time the student asks about one: the transcript opens and the page moves there. */
   asked: number;
-  /** Show all questions at once. */
-  all?: boolean;
-  /** Without it there is no button for that. */
-  onAllChange?: (all: boolean) => void;
+  /** Underline all of them at once. */
+  all: boolean;
+  /** Every question is answered, so the transcript may open by itself. */
+  complete: boolean;
 }
 
 const hasQuotes = ({ quotes }: Proof) => quotes.sentences.length + quotes.keywords.length > 0;
@@ -46,17 +48,25 @@ export function QuestionContext({
   partNo,
   study,
   showVi = false,
+  viWaits = false,
   evidence,
+  shortcuts,
 }: {
   group: ContextGroup;
   partNo: number;
   study: boolean;
+  /** Show the translation; only once no answer is open any more, because it gives answers away. */
   showVi?: boolean;
+  /** The student wants the translation, but a question is still open. */
+  viWaits?: boolean;
   /** Leave out while no answer may be seen. */
   evidence?: Evidence;
+  /** The keyboard runs the audio. */
+  shortcuts?: boolean;
 }) {
   const asked = evidence?.asked ?? 0;
-  const all = Boolean(evidence?.all && evidence.onAllChange);
+  const all = Boolean(evidence?.all);
+  const complete = Boolean(evidence?.complete);
   // Text, so the marks are only worked out again when an explanation changes, not at every tick of the clock.
   const source = JSON.stringify(evidence?.questions.map((q) => [q.question_no, q.explanation]) ?? []);
   const allProofs = useMemo(
@@ -66,17 +76,25 @@ export function QuestionContext({
       ),
     [source]
   );
-  const current = evidence?.current ?? 0;
+  const current = evidence?.current ?? -1;
   const proofs = useMemo(
-    () => (all ? allProofs : allProofs.slice(current, current + 1)).filter(hasQuotes),
+    () => (all ? allProofs : allProofs.filter((_, index) => index === current)).filter(hasQuotes),
     [all, allProofs, current]
   );
   // Where the current question stands among the marked ones.
   const currentProof = proofs.indexOf(allProofs[current]);
 
-  // What the student chose lasts until they ask for the proof again, which opens the transcript.
-  const [choice, setChoice] = useState({ open: false, asked });
-  const showTranscript = choice.asked === asked ? choice.open : true;
+  // Part 1, 2 and 5 have no text to underline.
+  const hasText = Boolean(group.passage_text) || (partNo > 2 && Boolean(group.transcript));
+  // Asking for the proof opens the transcript; closing it lasts until the student asks again.
+  // While a question is still open the transcript stays closed: it gives the answer away.
+  const requested = Boolean(evidence?.requested);
+  const request = `${asked} ${requested} ${all} ${complete}`;
+  const [choice, setChoice] = useState<{ open: boolean; request: string | null }>({ open: false, request: null });
+  const wantsProof = hasText && (requested || (all && complete));
+  const showTranscript = choice.request === request ? choice.open : choice.open || wantsProof;
+  const [viOpen, setViOpen] = useState(true);
+  const passageVi = group.passage_text ? group.transcript_vi : null;
   const textRef = useRef<HTMLDivElement | null>(null);
   const shownFor = useRef(asked);
 
@@ -102,9 +120,6 @@ export function QuestionContext({
     }
   }, [proofs, currentProof, asked, showTranscript]);
 
-  // Part 1, 2 and 5 have no text to underline.
-  const hasText = Boolean(group.passage_text) || (partNo > 2 && Boolean(group.transcript));
-  const canShowAll = hasText && evidence?.onAllChange && allProofs.filter(hasQuotes).length > 1;
   const legend =
     proofs.length === 0 ? null : all ? (
       <p className="mb-3 flex flex-wrap items-center gap-x-1 gap-y-1.5 text-sm text-slate-600">
@@ -144,7 +159,7 @@ export function QuestionContext({
         )
       )}
 
-      {study && group.audio_url && <AudioPlayer key={group.audio_url} src={group.audio_url} />}
+      {study && group.audio_url && <AudioPlayer key={group.audio_url} src={group.audio_url} shortcuts={shortcuts} />}
 
       {group.image_url && (
         // eslint-disable-next-line @next/next/no-img-element -- size unknown, served by the media host
@@ -155,23 +170,8 @@ export function QuestionContext({
         />
       )}
 
-      {canShowAll && (
-        <button
-          type="button"
-          aria-pressed={all}
-          onClick={() => {
-            if (!all) setChoice({ open: true, asked });
-            evidence.onAllChange?.(!all);
-          }}
-          className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${
-            all
-              ? "border-primary bg-primary-light text-primary-hover"
-              : "border-primary bg-surface text-primary-hover hover:bg-slate-50"
-          }`}
-        >
-          <Highlighter className="h-4 w-4" aria-hidden="true" />
-          {all ? "Ẩn dẫn chứng toàn bài" : "Xem dẫn chứng toàn bài"}
-        </button>
+      {all && hasText && !complete && (
+        <p className="text-sm text-slate-600">Dẫn chứng của mỗi câu hiện ra sau khi bạn trả lời câu đó.</p>
       )}
 
       {(group.passage_title || group.passage_text) && (
@@ -186,12 +186,43 @@ export function QuestionContext({
         </div>
       )}
 
+      {study && passageVi && viWaits && (
+        <p className="text-sm text-slate-600">Bản dịch của bài đọc hiện ra sau khi bạn trả lời hết các câu của bài.</p>
+      )}
+
+      {study && passageVi && group.passage_text && showVi && (
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <button
+            type="button"
+            aria-expanded={viOpen}
+            onClick={() => setViOpen(!viOpen)}
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-base font-semibold hover:bg-slate-50"
+          >
+            Bản dịch
+            <span className="inline-flex items-center gap-1 text-sm text-primary-hover">
+              {viOpen ? "Ẩn" : "Hiện"}
+              <ChevronDown className={`h-4 w-4 transition-transform ${viOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </span>
+          </button>
+          {viOpen && (
+            <RichText
+              html={passageVi}
+              paper
+              proofs={proofs}
+              translationOf={group.passage_text}
+              separate={all}
+              className="overflow-x-auto border-t border-border p-4 sm:p-6"
+            />
+          )}
+        </div>
+      )}
+
       {study && group.transcript && (
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
           <button
             type="button"
             aria-expanded={showTranscript}
-            onClick={() => setChoice({ open: !showTranscript, asked })}
+            onClick={() => setChoice({ open: !showTranscript, request })}
             className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-base font-semibold hover:bg-slate-50"
           >
             Lời thoại
@@ -208,7 +239,13 @@ export function QuestionContext({
               {partNo > 2 && legend}
               <RichText html={group.transcript} paper proofs={partNo > 2 ? proofs : undefined} separate={all} />
               {showVi && group.transcript_vi && (
-                <RichText html={group.transcript_vi} className="border-t border-border pt-4 text-slate-600" />
+                <RichText
+                  html={group.transcript_vi}
+                  proofs={partNo > 2 ? proofs : undefined}
+                  translationOf={group.transcript}
+                  separate={all}
+                  className="border-t border-border pt-4 text-slate-700"
+                />
               )}
             </div>
           )}

@@ -102,7 +102,7 @@ function ConfirmDialog({
           <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
             Xem lại
           </Button>
-          <Button type="button" onClick={onConfirm} disabled={isSubmitting}>
+          <Button type="button" variant="success" onClick={onConfirm} disabled={isSubmitting}>
             {isSubmitting ? "Đang nộp bài..." : submitError ? "Nộp lại" : "Nộp bài"}
           </Button>
         </>
@@ -632,7 +632,7 @@ export default function HomeworkPage({ params }: PageProps) {
                 setSubmitError(null);
                 setShowConfirm(true);
               }}
-              className="ui-btn ui-btn-primary"
+              className="ui-btn ui-btn-success"
             >
               Nộp bài
             </button>

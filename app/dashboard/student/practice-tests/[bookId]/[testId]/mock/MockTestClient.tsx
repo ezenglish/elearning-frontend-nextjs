@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
+import { DirectionScreen } from "@/components/exam-room/DirectionScreen";
 import { ExamRoomFooter } from "@/components/exam-room/ExamRoomFooter";
 import { ExamRoomHeader } from "@/components/exam-room/ExamRoomHeader";
 import { LeaveExamDialog } from "@/components/exam-room/LeaveExamDialog";
@@ -10,6 +11,8 @@ import { QuestionContext } from "@/components/exam-room/QuestionContext";
 import { QuestionItem } from "@/components/exam-room/QuestionItem";
 import { QuestionTools } from "@/components/exam-room/QuestionTools";
 import { ReadingToolbar, useReadingPreferences } from "@/components/exam-room/ReadingToolbar";
+import { SplitHandle } from "@/components/exam-room/SplitHandle";
+import { useAudioVolume, useVolumeKeys } from "@/components/exam-room/VolumeControl";
 import { QuestionNavigatorDrawer } from "@/components/exam-test/QuestionNavigatorDrawer";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -18,16 +21,26 @@ import { STUDENT_ROUTES } from "@/constants/routes";
 import { useAnswer } from "@/hooks/practice/useAnswer";
 import { forgetPracticeTime, useAttemptRoom, type RoomMode } from "@/hooks/practice/useAttemptRoom";
 import { useExamTest } from "@/hooks/practice/useExamTest";
+import { useFlags } from "@/hooks/practice/useFlags";
+import { useProof } from "@/hooks/practice/useProof";
 import { useQuestionMarks } from "@/hooks/practice/useQuestionMarks";
-import { useRoomShortcuts } from "@/hooks/practice/useRoomShortcuts";
+import { useShortcuts } from "@/hooks/practice/useShortcuts";
 import { useSubmitAttempt } from "@/hooks/practice/useSubmitAttempt";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useLocalState } from "@/hooks/useLocalState";
-import { groupHasTranslation, isListening, pickGroups, questionRange, visibleOptions } from "@/lib/exam-room";
+import {
+  DIRECTIONS,
+  directionBefore,
+  groupCanProve,
+  groupHasTranslation,
+  isListening,
+  pickGroups,
+  questionRange,
+} from "@/lib/exam-room";
 import { notify } from "@/lib/notify";
 import type { AttemptState } from "@/types/practice";
 
-const NO_FLAGS: string[] = [];
+const NO_DIRECTIONS: number[] = [];
 
 export function MockTestClient({
   testId,
@@ -59,7 +72,8 @@ export function MockTestClient({
   } = useAttemptRoom({ bookId, testId, attemptId, mode, onLoaded });
   const { marks, setBookmark, saveNote } = useQuestionMarks(testId, practice);
   const preferences = useReadingPreferences();
-  const [flags, setFlags] = useLocalState(`exam-flags:${attemptId}`, NO_FLAGS);
+  const { flags, setFlag } = useFlags(attemptId);
+  const [heard, setHeard] = useLocalState(`exam-directions:${attemptId}`, NO_DIRECTIONS);
 
   const groups = useMemo(() => {
     if (!fullTest || !attempt) return [];
@@ -85,14 +99,10 @@ export function MockTestClient({
   const groupIndex = movedTo ?? startIndex;
   const group = groups[groupIndex];
 
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  /** Practice: the question whose proof is underlined, and how often the student asked to see it. */
-  const [proof, setProof] = useState<{ id: string; asked: number } | null>(null);
-  const [showAllProof, setShowAllProof] = useState(false);
+  const proof = useProof(preferences.showProof);
   const [showList, setShowList] = useState(false);
   const [showLeave, setShowLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [muted, setMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const releaseGuard = useLeaveGuard(deadline !== null, () => setShowLeave(true));
@@ -100,12 +110,17 @@ export function MockTestClient({
   const goTo = (index: number) => {
     if (index < 0 || index >= groups.length) return;
     setMovedTo(index);
-    setFocusedId(null);
     contentRef.current?.scrollTo({ top: 0 });
   };
 
   // An exam plays each recording by itself; in practice the student controls it.
-  const examAudio = practice ? null : group?.audio_url;
+  // The directions come first, unless the student already worked on this group.
+  const direction =
+    practice || group?.questions.some((q) => answers[q.question_id])
+      ? null
+      : directionBefore(groups, groupIndex, heard);
+  const examAudio = practice || direction !== null ? null : group?.audio_url;
+  useAudioVolume(audioRef, `${group?.group_id} ${examAudio}`);
   useEffect(() => {
     if (examAudio) audioRef.current?.play().catch(() => {}); // the browser may block autoplay
   }, [examAudio, group?.group_id]);
@@ -123,7 +138,7 @@ export function MockTestClient({
       await waitForPendingAnswers(); // throws when an answer is not saved; saveError says so
       if (await submit(attemptId, practice ? timeSpent : undefined)) {
         forgetPracticeTime(attemptId);
-        localStorage.removeItem(`exam-flags:${attemptId}`);
+        localStorage.removeItem(`exam-directions:${attemptId}`);
         await releaseGuard();
         router.replace(STUDENT_ROUTES.PRACTICE_MOCK_RESULT(bookId, testId, attemptId));
       }
@@ -140,7 +155,7 @@ export function MockTestClient({
     setShowLeave(false);
     const open = [
       total > answered && `${total - answered} câu chưa trả lời`,
-      !practice && flags.length > 0 && `${flags.length} câu đánh dấu xem lại`,
+      !practice && flags.length > 0 && `${flags.length} câu gắn cờ`,
     ].filter(Boolean);
     if (open.length > 0) {
       const ok = await confirm({
@@ -148,7 +163,7 @@ export function MockTestClient({
         description: `Bạn còn ${open.join(" và ")}. Sau khi nộp, bạn không thể sửa đáp án.`,
         confirmLabel: "Nộp bài",
         cancelLabel: "Làm tiếp",
-        variant: "warning",
+        variant: "submit",
       });
       if (!ok) return;
     }
@@ -181,27 +196,25 @@ export function MockTestClient({
   };
 
   const questions = group?.questions ?? [];
-  const isOpen = (id: string) => !practice || !answers[id];
-  // The question the A/B/C/D keys answer: the one in use, else the first blank one.
   const answeredHere = practice ? questions.filter((q) => answers[q.question_id]) : [];
-  const proven = answeredHere.find((q) => q.question_id === proof?.id) ?? answeredHere.at(-1);
-  const current =
-    questions.find((q) => q.question_id === focusedId && isOpen(q.question_id)) ??
-    questions.find((q) => !answers[q.question_id]);
+  const proven =
+    answeredHere.find((q) => q.question_id === proof.id) ?? (preferences.showProof ? answeredHere.at(-1) : undefined);
+  const allAnswered = questions.every((q) => answers[q.question_id]);
 
   // Listening in an exam moves on by itself, as on the real test day. Without a recording
   // nothing would ever end, so the student moves.
-  const canMove = practice || (group !== undefined && (!isListening(group.part_no) || !examAudio));
+  const canMove =
+    practice || (group !== undefined && direction === null && (!isListening(group.part_no) || !examAudio));
 
-  useRoomShortcuts(group !== undefined && !submitting, {
-    onChoose: (index) => {
-      const option = current && visibleOptions(group.part_no, current.options)[index];
-      if (!option) return;
-      selectAnswer(current.question_id, option.option_id);
-      setFocusedId(null);
-    },
-    onPrevious: canMove ? () => goTo(groupIndex - 1) : undefined,
-    onNext: canMove ? () => goTo(groupIndex + 1) : undefined,
+  // In practice the player has its own keys.
+  const examSound = Boolean(examAudio) || direction !== null;
+  const volumeKeys = useVolumeKeys();
+  useShortcuts(group !== undefined && !submitting, {
+    left: canMove ? () => goTo(groupIndex - 1) : undefined,
+    right: canMove ? () => goTo(groupIndex + 1) : undefined,
+    plus: () => preferences.setSizeIndex(preferences.sizeIndex + 1),
+    minus: () => preferences.setSizeIndex(preferences.sizeIndex - 1),
+    ...(examSound ? volumeKeys : {}),
   });
 
   if (attemptError || error || (fullTest && attempt && !group)) {
@@ -236,7 +249,11 @@ export function MockTestClient({
   return (
     <div className="flex h-dvh flex-col bg-surface text-base" style={preferences.style}>
       <ExamRoomHeader
-        title={`${isListening(group.part_no) ? "Listening" : "Reading"}, câu ${questionRange(questions)}`}
+        title={
+          direction !== null
+            ? `Listening, hướng dẫn${direction === 0 ? "" : ` ${DIRECTIONS[direction].title}`}`
+            : `${isListening(group.part_no) ? "Listening" : "Reading"}, câu ${questionRange(questions)}`
+        }
         subtitle={
           attempt.mode === "retry_wrong"
             ? `Làm lại câu sai, Part ${group.part_no}`
@@ -244,8 +261,6 @@ export function MockTestClient({
               ? `Luyện dạng câu: ${attempt.skill_name}`
             : `${practice ? "Luyện tập, " : ""}Part ${group.part_no}`
         }
-        answered={answered}
-        total={total}
         clock={
           practice
             ? { label: "Thời gian đã làm", seconds: timeSpent }
@@ -258,7 +273,7 @@ export function MockTestClient({
         onLeave={practice ? leave : () => setShowLeave(true)}
         onSubmit={confirmSubmit}
         busy={submitting || leaving}
-        mute={examAudio ? { muted, onToggle: () => setMuted(!muted) } : undefined}
+        volume={examSound}
       />
 
       {saveError && (
@@ -267,90 +282,107 @@ export function MockTestClient({
         </div>
       )}
 
-      <div
-        ref={contentRef}
-        className="flex flex-1 flex-col overflow-y-auto bg-background md:flex-row md:overflow-hidden"
-      >
-        <div
-          key={`context-${group.group_id}`}
-          data-context-pane
-          className="border-b border-border bg-surface p-4 sm:p-6 md:w-1/2 md:overflow-y-auto md:border-b-0 md:border-r lg:p-8"
-        >
-          <ReadingToolbar
-            preferences={preferences}
-            canTranslate={practice && groups.some(groupHasTranslation)}
-          />
-          <QuestionContext
-            group={group}
-            partNo={group.part_no}
-            study={practice}
-            // The translation gives answers away, so it waits until every question is answered.
-            showVi={preferences.showVi && questions.every((q) => answers[q.question_id])}
-            evidence={
-              proven && {
-                questions: answeredHere,
-                current: answeredHere.indexOf(proven),
-                asked: proof?.asked ?? 0,
-                all: showAllProof,
-                onAllChange: setShowAllProof,
-              }
-            }
-          />
-        </div>
-
-        <div key={`questions-${group.group_id}`} className="space-y-6 bg-surface p-4 sm:p-6 md:w-1/2 md:overflow-y-auto lg:p-8">
-          {questions.map((question) => {
-            const id = question.question_id;
-            const revealed = practice && Boolean(answers[id]);
-            return (
-              <QuestionItem
-                key={id}
-                question={question}
-                partNo={group.part_no}
-                selectedId={answers[id]}
-                revealed={revealed}
-                showVi={preferences.showVi}
-                onSelect={(optionId) => {
-                  selectAnswer(id, optionId);
-                  setProof({ id, asked: proof?.asked ?? 0 });
-                }}
-                onShowEvidence={() => setProof({ id, asked: (proof?.asked ?? 0) + 1 })}
-                disabled={submitting}
-                isCurrent={questions.length > 1 && current?.question_id === id}
-                onFocus={() => setFocusedId(id)}
-                flagged={flags.includes(id)}
-                onFlag={
-                  practice
-                    ? undefined
-                    : (flagged) => setFlags(flagged ? [...flags, id] : flags.filter((item) => item !== id))
-                }
-                tools={
-                  practice &&
-                  marks && (
-                    <QuestionTools
-                      bookmarked={marks.bookmarks.includes(id)}
-                      note={marks.notes[id] ?? ""}
-                      onBookmark={(saved) => setBookmark(id, saved)}
-                      onSaveNote={(content) => saveNote(id, content)}
-                    />
-                  )
-                }
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {canMove && (
-        <ExamRoomFooter
-          onPrevious={() => goTo(groupIndex - 1)}
-          onNext={() => goTo(groupIndex + 1)}
-          hasPrevious={groupIndex > 0}
-          hasNext={groupIndex < groups.length - 1}
-          onOpenList={() => setShowList(true)}
-          optionKeys={current ? visibleOptions(group.part_no, current.options).map((option) => option.option_label) : []}
-        />
+      {direction !== null && (
+        <DirectionScreen key={direction} no={direction} onDone={() => setHeard([...heard, direction])} />
       )}
+
+      {direction === null && (
+        <div
+          ref={contentRef}
+          className="flex flex-1 flex-col overflow-y-auto bg-background md:flex-row md:overflow-hidden"
+        >
+          <div
+            key={`context-${group.group_id}`}
+            data-context-pane
+            className="shrink-0 border-b border-border bg-surface p-4 sm:p-6 md:w-[var(--pane)] md:overflow-y-auto md:border-b-0 lg:p-8"
+          >
+            <ReadingToolbar
+              preferences={preferences}
+              canTranslate={practice && groups.some(groupHasTranslation)}
+              canProve={practice && groupCanProve(group)}
+            />
+            <QuestionContext
+              group={group}
+              partNo={group.part_no}
+              study={practice}
+              shortcuts={!submitting}
+              // The translation gives answers away, so it waits until every question is answered.
+              showVi={preferences.showVi && allAnswered}
+              viWaits={preferences.showVi && !allAnswered}
+              evidence={
+                practice
+                  ? {
+                      questions: answeredHere,
+                      current: proven ? answeredHere.indexOf(proven) : -1,
+                      requested: proven !== undefined && proven.question_id === proof.id,
+                      asked: proof.asked,
+                      all: preferences.showProof,
+                      complete: allAnswered,
+                    }
+                  : undefined
+              }
+            />
+          </div>
+
+          <SplitHandle value={preferences.split} onChange={preferences.setSplit} />
+
+          <div
+            key={`questions-${group.group_id}`}
+            className="min-w-0 flex-1 space-y-6 bg-surface p-4 sm:p-6 md:overflow-y-auto lg:p-8"
+          >
+            {questions.map((question) => {
+              const id = question.question_id;
+              const revealed = practice && Boolean(answers[id]);
+              return (
+                <QuestionItem
+                  key={id}
+                  question={question}
+                  partNo={group.part_no}
+                  selectedId={answers[id]}
+                  revealed={revealed}
+                  showVi={preferences.showVi}
+                  onSelect={(optionId) => selectAnswer(id, optionId)}
+                  onShowEvidence={() => proof.toggle(id)}
+                  evidenceShown={proof.isShown(id)}
+                  disabled={submitting}
+                  isCurrent={questions.length > 1 && proof.isShown(id)}
+                  flagged={flags.includes(id)}
+                  onFlag={(flagged) => setFlag(id, flagged)}
+                  tools={
+                    practice &&
+                    marks && (
+                      <QuestionTools
+                        bookmarked={marks.bookmarks.includes(id)}
+                        note={marks.notes[id] ?? ""}
+                        onBookmark={(saved) => setBookmark(id, saved)}
+                        onSaveNote={(content) => saveNote(id, content)}
+                      />
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+
+      )}
+
+      <ExamRoomFooter
+        answered={answered}
+        total={total}
+        exam={!practice}
+        move={
+          canMove
+            ? {
+                onPrevious: () => goTo(groupIndex - 1),
+                onNext: () => goTo(groupIndex + 1),
+                hasPrevious: groupIndex > 0,
+                hasNext: groupIndex < groups.length - 1,
+                onOpenList: () => setShowList(true),
+              }
+            : undefined
+        }
+      />
 
       <QuestionNavigatorDrawer
         isOpen={showList}
@@ -358,7 +390,7 @@ export function MockTestClient({
         groups={groups}
         currentGroupId={group.group_id}
         userAnswers={answers}
-        flagged={practice ? undefined : flags}
+        flagged={flags}
         onGroupClick={goTo}
         showResult={practice}
       />
@@ -381,7 +413,6 @@ export function MockTestClient({
           key={group.group_id}
           ref={audioRef}
           src={examAudio}
-          muted={muted}
           onEnded={() =>
             window.setTimeout(
               () =>

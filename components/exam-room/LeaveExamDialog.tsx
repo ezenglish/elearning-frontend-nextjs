@@ -64,7 +64,7 @@ export function LeaveExamDialog({
           <Button variant="outline" onClick={onLeave} disabled={leaving}>
             {leaving ? "Đang thoát..." : "Thoát, làm tiếp sau"}
           </Button>
-          <Button variant="ghost" onClick={onSubmit} disabled={leaving}>
+          <Button variant="success" onClick={onSubmit} disabled={leaving}>
             Nộp bài và xem kết quả
           </Button>
         </div>

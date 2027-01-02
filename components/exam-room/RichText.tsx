@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { markQuotes, type Proof } from "@/lib/evidence";
+import { markQuotes, markTranslation, type Proof } from "@/lib/evidence";
 import { safeHtml } from "@/lib/safe-html";
 
 /** Teacher content: HTML from the editor, or plain text whose line breaks matter. */
@@ -8,6 +8,7 @@ export function RichText({
   className = "",
   paper = false,
   proofs,
+  translationOf,
   separate = false,
 }: {
   html: string;
@@ -16,17 +17,21 @@ export function RichText({
   paper?: boolean;
   /** Underline what these questions quote from the text. */
   proofs?: Proof[];
+  /** The text `html` translates: what the questions quote is underlined in the translation. */
+  translationOf?: string;
   /** A colour and a number for every question. */
   separate?: boolean;
 }) {
   const isHtml = /<[a-z]/i.test(html);
   const shown = useMemo(() => {
     const clean = safeHtml(html).dangerouslySetInnerHTML.__html;
-    return clean && proofs?.length ? markQuotes(clean, proofs, separate) : clean;
-  }, [html, proofs, separate]);
+    if (!clean || !proofs?.length) return clean;
+    if (translationOf === undefined) return markQuotes(clean, proofs, separate);
+    return markTranslation(clean, safeHtml(translationOf).dangerouslySetInnerHTML.__html, proofs, separate);
+  }, [html, proofs, translationOf, separate]);
   return (
     <div
-      className={`max-w-none ${paper ? "exam-paper" : "leading-relaxed"} ${isHtml ? "" : "whitespace-pre-line"} ${className}`}
+      className={`max-w-none ${paper ? "exam-paper" : "exam-text leading-relaxed"} ${isHtml ? "" : "whitespace-pre-line"} ${className}`}
       dangerouslySetInnerHTML={{ __html: shown }}
     />
   );

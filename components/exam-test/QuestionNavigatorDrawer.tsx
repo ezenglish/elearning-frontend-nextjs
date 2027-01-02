@@ -11,8 +11,8 @@ interface QuestionNavigatorDrawerProps {
   groups: RoomGroup[];
   currentGroupId?: string;
   userAnswers: Record<string, string>;
-  /** Questions marked to look at again. Leave out where flags are not used. */
-  flagged?: string[];
+  /** Questions flagged to look at again. */
+  flagged: string[];
   onGroupClick: (groupIndex: number) => void;
   /** Colour answers right or wrong, instead of only answered or blank. */
   showResult: boolean;
@@ -59,6 +59,41 @@ export function QuestionNavigatorDrawer({
     { label: finished ? "Bỏ qua" : "Chưa trả lời", tone: TONES.blank },
   ];
 
+  const items = groups.flatMap((group, groupIndex) =>
+    group.questions.map((question) => ({ group, groupIndex, question }))
+  );
+  const flaggedItems = items.filter(({ question }) => flagged.includes(question.question_id));
+
+  const renderQuestion = ({ group, groupIndex, question }: (typeof items)[number]) => {
+    const status = answerStatus(question, userAnswers);
+    const tone =
+      group.group_id === currentGroupId
+        ? "current"
+        : status === "skipped"
+          ? "blank"
+          : showResult
+            ? status
+            : "answered";
+    const isFlagged = flagged.includes(question.question_id);
+    return (
+      <button
+        key={question.question_id}
+        type="button"
+        aria-label={`Câu ${question.question_no}${isFlagged ? ", đã gắn cờ" : ""}`}
+        className={`relative flex h-11 w-11 items-center justify-center rounded-lg text-sm font-semibold hover:opacity-85 ${TONES[tone]}`}
+        onClick={() => {
+          onGroupClick(groupIndex);
+          onClose();
+        }}
+      >
+        {question.question_no}
+        {isFlagged && (
+          <Flag className="absolute -right-1 -top-1 h-4 w-4 fill-amber-400 text-amber-700" aria-hidden="true" />
+        )}
+      </button>
+    );
+  };
+
   return (
     <>
       <div className="fixed inset-0 z-40 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
@@ -88,61 +123,30 @@ export function QuestionNavigatorDrawer({
               {label}
             </li>
           ))}
-          {flagged && (
-            <li className="flex items-center gap-1.5">
-              <Flag className="h-4 w-4 fill-amber-400 text-amber-700" aria-hidden="true" />
-              Đánh dấu xem lại
-            </li>
-          )}
+          <li className="flex items-center gap-1.5">
+            <Flag className="h-4 w-4 fill-amber-400 text-amber-700" aria-hidden="true" />
+            Gắn cờ
+          </li>
         </ul>
 
         <div className="flex-1 space-y-6 overflow-y-auto p-4">
+          {flaggedItems.length > 0 && (
+            <div>
+              <h4 className="mb-3 border-b border-border pb-1 text-sm font-semibold text-amber-800">
+                Câu gắn cờ ({flaggedItems.length})
+              </h4>
+              <div className="grid grid-cols-5 gap-2">{flaggedItems.map(renderQuestion)}</div>
+            </div>
+          )}
           {parts.map((partNo) => {
-            const count = groups
-              .filter((group) => group.part_no === partNo)
-              .reduce((sum, group) => sum + group.questions.length, 0);
+            const count = items.filter((item) => item.group.part_no === partNo).length;
             return (
               <div key={partNo}>
                 <h4 className="mb-3 border-b border-border pb-1 text-sm font-semibold text-slate-700">
                   Part {partNo} ({count} câu)
                 </h4>
                 <div className="grid grid-cols-5 gap-2">
-                  {groups.map((group, groupIndex) =>
-                    group.part_no !== partNo
-                      ? null
-                      : group.questions.map((question) => {
-                          const status = answerStatus(question, userAnswers);
-                          const tone =
-                            group.group_id === currentGroupId
-                              ? "current"
-                              : status === "skipped"
-                                ? "blank"
-                                : showResult
-                                  ? status
-                                  : "answered";
-                          const isFlagged = flagged?.includes(question.question_id);
-                          return (
-                            <button
-                              key={question.question_id}
-                              type="button"
-                              aria-label={`Câu ${question.question_no}${isFlagged ? ", đã đánh dấu" : ""}`}
-                              className={`relative flex h-11 w-11 items-center justify-center rounded-lg text-sm font-semibold hover:opacity-85 ${TONES[tone]}`}
-                              onClick={() => {
-                                onGroupClick(groupIndex);
-                                onClose();
-                              }}
-                            >
-                              {question.question_no}
-                              {isFlagged && (
-                                <Flag
-                                  className="absolute -right-1 -top-1 h-4 w-4 fill-amber-400 text-amber-700"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </button>
-                          );
-                        })
-                  )}
+                  {items.filter((item) => item.group.part_no === partNo).map(renderQuestion)}
                 </div>
               </div>
             );

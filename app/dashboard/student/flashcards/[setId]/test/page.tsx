@@ -663,7 +663,7 @@ export default function TestModePage({ params }: PageProps) {
                   type="button"
                   onClick={() => setShowSubmitConfirm(true)}
                   disabled={answeredCount === 0}
-                  className={`ui-btn mt-5 w-full ${unansweredCount > 0 ? "ui-btn-outline" : "ui-btn-primary"}`}
+                  className={`ui-btn mt-5 w-full ${unansweredCount > 0 ? "ui-btn-outline" : "ui-btn-success"}`}
                 >
                   {unansweredCount > 0 ? `Nộp bài (còn ${unansweredCount} câu)` : "Nộp bài"}
                 </button>
@@ -690,7 +690,7 @@ export default function TestModePage({ params }: PageProps) {
                 <button type="button" onClick={() => setShowSubmitConfirm(false)} className="ui-btn ui-btn-outline">
                   Làm tiếp
                 </button>
-                <button type="button" onClick={submit} className="ui-btn ui-btn-primary">
+                <button type="button" onClick={submit} className="ui-btn ui-btn-success">
                   Nộp bài
                 </button>
               </DialogFooter>

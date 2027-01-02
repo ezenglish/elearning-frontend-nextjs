@@ -4,11 +4,17 @@
  * nothing extra is stored.
  */
 
+export interface Quote {
+  text: string;
+  /** Its translation, as the explanation gives it in brackets. */
+  vi?: string;
+}
+
 export interface Quotes {
   /** Sentences that prove the answer. */
-  sentences: string[];
+  sentences: Quote[];
   /** The words that decide, usually inside one of the sentences. */
-  keywords: string[];
+  keywords: Quote[];
   /** Words the reasoning repeats; marked only where they stand in one of the sentences. */
   hints: string[];
 }
@@ -30,6 +36,9 @@ const KEYWORD_LINE = /^[\s•*-]*(?:Từ khóa|Từ khoá|Keywords?|Bài đọc|
 /** What follows an inserted quotation mark when it closes the quotation. */
 const QUOTED = /["“](.+?)["”](?=\s*(?:[([]|→|[-–—…/+,;.]|$))/g;
 
+/** The brackets right after a quotation; one more pair may stand inside. */
+const TRANSLATION = /^["”]?\s*\(((?:[^()]|\([^()]*\))+)\)/;
+
 const BLANK = /^-{3,}/;
 const WORD = /-{3,}\s*\(\d+\)|[\p{L}\p{N}$%£€]+/gu;
 /** A blank can hide a whole sentence. */
@@ -43,8 +52,8 @@ export function splitWords(text: string) {
 const sameWord = (word: string) => word.toLowerCase().replace(/l/g, "i");
 
 export function readQuotes(explanation: string | null | undefined): Quotes {
-  const sentences: string[] = [];
-  const keywords: string[] = [];
+  const sentences: Quote[] = [];
+  const keywords: Quote[] = [];
   const hints: string[] = [];
   const text = (explanation ?? "")
     .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, "\n")
@@ -52,19 +61,29 @@ export function readQuotes(explanation: string | null | undefined): Quotes {
     .replace(/&quot;/g, '"')
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
-  for (const line of text.split("\n")) {
+  const lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
     const whole = line.match(WHOLE_SENTENCE);
     if (whole) {
-      sentences.push(whole[1]);
+      sentences.push({ text: whole[1] });
       continue;
     }
     if (HINT_LINE.test(line)) hints.push(...[...line.matchAll(/["“]([^"“”]+)["”]/g)].map((m) => m[1]));
     const target = SENTENCE_LINE.test(line) ? sentences : KEYWORD_LINE.test(line) ? keywords : null;
     if (!target) continue;
-    const quoted = [...line.matchAll(QUOTED)].map((m) => m[1]);
+    // Starting at a closing mark gives " (bản dịch...", which quotes nothing.
+    const found = [...line.matchAll(QUOTED)].filter((m) => !/^\s*\(/.test(m[1]));
+    const quoted = found.map((m): Quote => {
+      const vi = line.slice(m.index + m[0].length).match(TRANSLATION)?.[1];
+      return vi ? { text: m[1], vi } : { text: m[1] };
+    });
+    // The translation may stand on a line of its own.
+    const last = quoted.at(-1);
+    const below = lines[index + 1]?.match(/^\s*\((?![A-D]\))(.+)\)\s*$/)?.[1];
+    if (last && !last.vi && below) last.vi = below;
     // "Paraphrase: words of the talk (bản dịch) = answer (bản dịch)" has no quotation marks.
-    const plain = quoted.length === 0 && line.match(/Paraphrase:\s*(.+?)\s*[(=]/i);
-    target.push(...quoted, ...(plain ? [plain[1]] : []));
+    const plain = quoted.length === 0 && line.match(/Paraphrase:\s*(.+?)\s*(?:\(([^()]+)\)|[(=])/i);
+    target.push(...quoted, ...(plain ? [{ text: plain[1], vi: plain[2] }] : []));
   }
   return { sentences, keywords, hints };
 }
@@ -115,7 +134,7 @@ export function findQuotes(words: string[], { sentences, keywords, hints }: Quot
   const wordsOf = (quote: string) => splitWords(quote).map((w) => sameWord(w.text));
   const ranges: WordRange[] = [];
 
-  for (const sentence of sentences) {
+  for (const { text: sentence } of sentences) {
     // "first part … second part": each part on its own, close to the one before.
     let last: [number, number] | null = null;
     for (const part of sentence.split(/…|\.\.\.|-{3,}\s*(?:\(\d+\))?| \/ | \| /)) {
@@ -136,7 +155,7 @@ export function findQuotes(words: string[], { sentences, keywords, hints }: Quot
   }
 
   const proof = ranges.map((r): [number, number] => [r.from, r.to]);
-  for (const keyword of keywords) {
+  for (const { text: keyword } of keywords) {
     for (const part of keyword.split(/…|\.\.\./)) {
       const wanted = wordsOf(part);
       if (wanted.length === 0) continue;
@@ -168,6 +187,171 @@ export interface Proof {
 const COLOURS = 5;
 export const proofColour = (index: number) => `proof-${(index % COLOURS) + 1}`;
 
+/** A text as its words, with the line and the sentence each one stands in. */
+interface Words {
+  texts: string[];
+  line: number[];
+  sentence: number[];
+}
+
+/** Where every sentence begins and ends, by its number. */
+function sentenceRanges({ sentence }: Words): Map<number, { from: number; to: number }> {
+  const ranges = new Map<number, { from: number; to: number }>();
+  sentence.forEach((number, i) => {
+    const range = ranges.get(number);
+    if (range) range.to = i;
+    else ranges.set(number, { from: i, to: i });
+  });
+  return ranges;
+}
+
+/**
+ * Where the translation of a text says what `quotes` quote from the text itself. Our texts
+ * and their translations have the same lines and nearly always the same sentences, so a
+ * sentence the explanation translates in other words is still found by its place.
+ */
+export function findTranslation(source: Words, target: Words, quotes: Quotes): WordRange[] {
+  const words = target.texts.map(sameWord);
+  const wordsOf = (text: string) => splitWords(text).map((w) => sameWord(w.text));
+  const aligned = source.line.at(-1) === target.line.at(-1);
+  const sourceRanges = sentenceRanges(source);
+  const targetRanges = sentenceRanges(target);
+  const onLine = (ranges: Map<number, { from: number; to: number }>, lines: number[], line: number) =>
+    [...ranges.values()].filter((range) => lines[range.from] === line);
+  const sentences: WordRange[] = [];
+
+  for (const quote of quotes.sentences) {
+    const before = sentences.length;
+    for (const part of quote.vi?.split(/…|\.\.\./) ?? []) {
+      const wanted = wordsOf(part);
+      if (wanted.length < 2) continue;
+      const places = findAll(words, wanted);
+      const place = places[0] ?? (wanted.length > 6 ? findAll(words, wanted, Math.min(4, Math.ceil(wanted.length / 8)))[0] : undefined);
+      if (place) sentences.push({ from: place[0], to: place[1], kind: "sentence" });
+    }
+    if (sentences.length > before || !aligned) continue;
+
+    const said = new Set(wordsOf(quote.vi ?? ""));
+    const share = (range: { from: number; to: number }) => {
+      let same = 0;
+      for (let i = range.from; i <= range.to; i++) if (said.has(words[i])) same += 1;
+      return same / (range.to - range.from + 1);
+    };
+    const found = new Set<{ from: number; to: number }>();
+    for (const range of findQuotes(source.texts, { sentences: [quote], keywords: [], hints: [] })) {
+      for (let number = source.sentence[range.from]; number <= source.sentence[range.to]; number++) {
+        const own = sourceRanges.get(number);
+        if (!own) continue;
+        const line = source.line[own.from];
+        const from = onLine(sourceRanges, source.line, line);
+        const to = onLine(targetRanges, target.line, line);
+        const index = from.indexOf(own);
+        if (to.length === 0) continue;
+        if (from.length === to.length) {
+          found.add(to[index]);
+          continue;
+        }
+        // The translation cuts the line in other sentences: the one that says the same, or else the one at the same height.
+        const best = to.reduce((a, b) => (share(b) > share(a) ? b : a));
+        const height = (own.from + own.to) / 2 - from[0].from;
+        const scale = (to[to.length - 1].to - to[0].from + 1) / (from[from.length - 1].to - from[0].from + 1);
+        const at = to[0].from + height * scale;
+        found.add(share(best) >= 0.5 ? best : (to.find((r) => at <= r.to + 0.5) ?? to[to.length - 1]));
+      }
+    }
+    for (const range of found) sentences.push({ from: range.from, to: range.to, kind: "sentence" });
+  }
+
+  const keywords: WordRange[] = [];
+  for (const { vi } of quotes.keywords) {
+    for (const part of vi?.split(/…|\.\.\./) ?? []) {
+      const wanted = wordsOf(part);
+      if (wanted.length === 0) continue;
+      const inProof = ([from, to]: [number, number]) => sentences.some((s) => from >= s.from && to <= s.to);
+      const place =
+        findAll(words, wanted).find(inProof) ??
+        (wanted.length > 3 ? findAll(words, wanted, Math.floor(wanted.length / 4)).find(inProof) : undefined);
+      if (place) keywords.push({ from: place[0], to: place[1], kind: "keyword" });
+    }
+  }
+  return [...sentences, ...keywords];
+}
+
+interface ReadText extends Words {
+  box: HTMLTemplateElement;
+  nodes: Text[];
+  words: { text: string; start: number; end: number; node: number }[];
+}
+
+const BLOCK = "p, div, td, th, li, h1, h2, h3, h4, h5, h6, blockquote, pre";
+
+/** Needs a browser. */
+function readText(cleanHtml: string): ReadText {
+  const box = document.createElement("template");
+  box.innerHTML = cleanHtml;
+  const walker = document.createTreeWalker(box.content, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const nodes: Text[] = [];
+  /** What stands between a node and the one before: a line break, or nothing when a word is only bold. */
+  const breaks: string[] = [];
+  let pending = "";
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType !== Node.TEXT_NODE) {
+      if ((node as Element).matches("br, hr")) pending = "\n";
+      continue;
+    }
+    const previous = nodes.at(-1);
+    const sameBlock = previous?.parentElement?.closest(BLOCK) === node.parentElement?.closest(BLOCK);
+    breaks.push(previous && !sameBlock ? "\n" : pending);
+    pending = "";
+    nodes.push(node as Text);
+  }
+  const words = nodes.flatMap((node, index) => splitWords(node.data).map((word) => ({ ...word, node: index })));
+  const texts = words.map((word) => word.text);
+  const places = placeWords(
+    words.map((word, i) => {
+      const previous = words[i - 1];
+      if (!previous) return "";
+      if (previous.node === word.node) return nodes[word.node].data.slice(previous.end, word.start);
+      let between = nodes[previous.node].data.slice(previous.end);
+      for (let n = previous.node + 1; n <= word.node; n++) {
+        between += breaks[n] + (n === word.node ? nodes[n].data.slice(0, word.start) : nodes[n].data);
+      }
+      return between;
+    }),
+    texts
+  );
+  return { box, nodes, words, texts, ...places };
+}
+
+/** Words whose full stop does not end a sentence. */
+const SHORT_FORM = /^(?:Mr|Ms|Mrs|Dr|Prof|St|Ave|Inc|Ltd|Co|Corp|No|Jr|Sr|vs|etc|Dept|ext|[A-Z]|[ap]m?)$/;
+
+/** Line and sentence numbers, from what stands before every word. */
+export function placeWords(gaps: string[], texts: string[]): { line: number[]; sentence: number[] } {
+  let line = 0;
+  let sentence = 0;
+  let lineStart = 0;
+  const places = gaps.map((before, i) => {
+    const newLine = before.includes("\n");
+    // "Nam 1:" at the start of a line is not part of what he says.
+    const afterSpeaker = before.includes(":") && i - lineStart <= 2;
+    if (newLine) {
+      line += 1;
+      lineStart = i;
+    }
+    // "8 A.M. on May 3", "Mr. Lee" and "Inc. said" go on; "8 A.M. We realize" does not.
+    const clock = /^[AP]$/.test(texts[i - 2] ?? "") && texts[i - 1] === "M";
+    const ends =
+      /[.!?…]["”'’)]*\s/.test(before) &&
+      !/^\p{Ll}/u.test(texts[i]) &&
+      (clock || /[!?…]/.test(before) || !SHORT_FORM.test(texts[i - 1] ?? ""));
+    if (newLine || afterSpeaker || ends) sentence += 1;
+    return { line, sentence };
+  });
+  return { line: places.map((p) => p.line), sentence: places.map((p) => p.sentence) };
+}
+
 /**
  * Clean HTML (or plain text already made safe) with the quotations wrapped in
  * <mark class="evidence"> and <mark class="evidence-key">; `data-proof` holds the places
@@ -175,20 +359,24 @@ export const proofColour = (index: number) => `proof-${(index % COLOURS) + 1}`;
  * its number. Needs a browser.
  */
 export function markQuotes(cleanHtml: string, proofs: Proof[], separate: boolean): string {
-  const box = document.createElement("template");
-  box.innerHTML = cleanHtml;
-  const walker = document.createTreeWalker(box.content, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  const text = readText(cleanHtml);
+  return paint(text, proofs, proofs.map((proof) => findQuotes(text.texts, proof.quotes)), separate);
+}
 
-  const words = nodes.flatMap((node, index) => splitWords(node.data).map((word) => ({ ...word, node: index })));
-  const texts = words.map((word) => word.text);
+/** The same marks in the translation of `cleanSource`. */
+export function markTranslation(cleanHtml: string, cleanSource: string, proofs: Proof[], separate: boolean): string {
+  const text = readText(cleanHtml);
+  const source = readText(cleanSource);
+  return paint(text, proofs, proofs.map((proof) => findTranslation(source, text, proof.quotes)), separate);
+}
+
+function paint({ box, nodes, words }: ReadText, proofs: Proof[], found: WordRange[][], separate: boolean): string {
   // For every word, the proofs that quote it.
   const sentence = words.map(() => new Set<number>());
   const keyword = words.map(() => new Set<number>());
   const labels = words.map(() => new Set<number>());
   proofs.forEach((proof, p) => {
-    const ranges = findQuotes(texts, proof.quotes);
+    const ranges = found[p];
     for (const range of ranges) {
       for (let i = range.from; i <= range.to; i++) (range.kind === "sentence" ? sentence : keyword)[i].add(p);
     }

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Repeat, RotateCcw } from "lucide-react";
+import { VolumeControl, useAudioVolume, useVolumeKeys } from "./VolumeControl";
+import { useShortcuts } from "@/hooks/practice/useShortcuts";
 import { useLocalState } from "@/hooks/useLocalState";
 import { formatClock } from "@/lib/exam-room";
 
@@ -10,8 +12,11 @@ const SPEEDS = [0.75, 0.9, 1, 1.1, 1.25];
 const toolButton =
   "inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-slate-700 hover:border-primary";
 
-/** Audio for practice and review. Give it `key={src}` so each file starts fresh. */
-export function AudioPlayer({ src }: { src: string }) {
+/**
+ * Audio for practice and review. Give it `key={src}` so each file starts fresh.
+ * `shortcuts` lets the keyboard run it, for pages that show one player at a time.
+ */
+export function AudioPlayer({ src, shortcuts = false }: { src: string; shortcuts?: boolean }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -19,6 +24,8 @@ export function AudioPlayer({ src }: { src: string }) {
   const [repeat, setRepeat] = useState(false);
   const [failed, setFailed] = useState(false);
   const [speed, setSpeed] = useLocalState("audio-speed", 1);
+
+  useAudioVolume(audioRef);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = speed;
@@ -37,6 +44,15 @@ export function AudioPlayer({ src }: { src: string }) {
     audio.currentTime = Math.max(0, seconds);
     setTime(audio.currentTime);
   };
+
+  const skip = (seconds: number) => seek((audioRef.current?.currentTime ?? 0) + seconds);
+  useShortcuts(shortcuts && !failed, {
+    space: toggle,
+    r: () => setRepeat(!repeat),
+    a: () => skip(-3),
+    d: () => skip(3),
+    ...useVolumeKeys(),
+  });
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
@@ -96,7 +112,7 @@ export function AudioPlayer({ src }: { src: string }) {
             <button
               type="button"
               className={toolButton}
-              onClick={() => seek((audioRef.current?.currentTime ?? 0) - 5)}
+              onClick={() => skip(-5)}
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Lùi 5 giây
@@ -110,12 +126,16 @@ export function AudioPlayer({ src }: { src: string }) {
               <Repeat className="h-4 w-4" aria-hidden="true" />
               Lặp lại
             </button>
+            <VolumeControl />
             <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
               Tốc độ
               <select
                 className="ui-field h-10 w-auto py-0"
                 value={speed}
-                onChange={(event) => setSpeed(Number(event.target.value))}
+                onChange={(event) => {
+                  setSpeed(Number(event.target.value));
+                  event.target.blur(); // gives the keyboard back to the shortcuts
+                }}
               >
                 {SPEEDS.map((value) => (
                   <option key={value} value={value}>
